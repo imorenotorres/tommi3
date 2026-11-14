@@ -276,6 +276,20 @@ body { font-family: system-ui, -apple-system, sans-serif; background: #f8fafc; c
                 <td>Class, Home</td>
                 <td><span class="badge badge-active">Active</span></td>
             </tr>
+            <tr>
+                <td>
+                    <div class="name">Averroes</div>
+                    <div style="font-size:11px;color:#64748b;margin-bottom:4px;">Socratic Tutor</div>
+                    <div class="links"><a href="/static/socratic_tutor_guide.html" class="link-info">Guide</a> <a href="/static/socratic_tutor_demo.html" class="link-test">Demo</a></div>
+                </td>
+                <td>Any (configurable)</td>
+                <td>UMA</td>
+                <td><div class="desc-wrap"><div class="desc-text">An AI-powered Socratic tutor that guides students through dialogue rather than giving direct answers. The teacher configures the topic, learning objective, and system prompt; uploads a knowledge base (RAG); and sets behaviour parameters. The tutor uses the five Socratic question types (clarification, probing assumptions, evidence-seeking, alternative perspectives, implications) to foster critical thinking. Designed as a consolidation tool for students who already have baseline knowledge of the topic. Monitoring panel available for teachers.</div><span class="desc-toggle" onclick="toggleDesc(this)">[+ more]</span></div></td>
+                <td>Yes + RAG</td>
+                <td>No</td>
+                <td>Home</td>
+                <td><span class="badge badge-dev">In development</span></td>
+            </tr>
         </tbody>
     </table>
 </div>
@@ -423,6 +437,12 @@ body { font-family: system-ui, -apple-system, sans-serif; background: #f8fafc; c
                     <td><span class="res-badge res-none">None</span>No persistent data — exercises are stateless and server-verified per check</td>
                     <td><span class="res-badge res-none">None</span></td>
                 </tr>
+                <tr>
+                    <td><strong>Averroes</strong></td>
+                    <td><span class="res-badge res-med">Medium</span>RAG indexing on document upload; retrieval on every student message</td>
+                    <td><span class="res-badge res-med">Medium</span>Uploaded knowledge base documents, RAG index, interaction logs per course</td>
+                    <td><span class="res-badge res-high">High</span>Required — one call per student message (RAG-augmented Socratic dialogue)</td>
+                </tr>
             </tbody>
         </table>
     </div>
@@ -449,6 +469,20 @@ body { font-family: system-ui, -apple-system, sans-serif; background: #f8fafc; c
             <tr><td>Shared secret</td><td>Contact the UNINOVIS ICT team</td></tr>
             <tr><td>Launch container</td><td>Embed</td></tr>
         </table>
+    </div>
+
+    <div class="admin-box">
+        <h3>Averroes (Socratic Tutor) &mdash; registration details</h3>
+        <p style="margin-bottom:12px;"><em>In development &mdash; contact the UNINOVIS ICT team for access to the pilot version.</em></p>
+        <table class="config-table">
+            <tr><th>Field</th><th>Value</th></tr>
+            <tr><td>Tool name</td><td>Averroes</td></tr>
+            <tr><td>Tool URL</td><td><code>https://gloria.uma.es/lti/averroes</code></td></tr>
+            <tr><td>Consumer key</td><td><code>averroes_uma</code></td></tr>
+            <tr><td>Shared secret</td><td>Contact the UNINOVIS ICT team</td></tr>
+            <tr><td>Launch container</td><td>Embed</td></tr>
+        </table>
+        <p style="margin-top:10px;font-size:13px;color:#64748b;">See the <a href="/static/socratic_tutor_guide.html" style="color:#2D3876;font-weight:600;">Teacher Guide</a> for pedagogical and technical setup instructions, or explore the <a href="/static/socratic_tutor_demo.html" style="color:#2D3876;font-weight:600;">interactive demo</a>.</p>
     </div>
 
     <h2 class="section-title" style="margin-top:40px;">For teachers</h2>
