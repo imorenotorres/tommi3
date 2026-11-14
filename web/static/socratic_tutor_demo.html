@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -319,9 +319,9 @@
 
 <!-- Role switcher (simulates LTI role detection) -->
 <div class="role-bar">
-  <span>🔗 LTI · Moodle Campus Virtual UMA · Fundamentos de Investigación Social (2.º Grado)</span>
-  <button class="role-btn teacher active" id="btn-teacher" onclick="setRole('teacher')">👩‍🏫 Docente</button>
-  <button class="role-btn student" id="btn-student" onclick="setRole('student')">🎓 Estudiante</button>
+  <span>🔗 LTI · Moodle UMA Virtual Campus · Fundamentals of Social Research (2nd Year)</span>
+  <button class="role-btn teacher active" id="btn-teacher" onclick="setRole('teacher')">👩‍🏫 Teacher</button>
+  <button class="role-btn student" id="btn-student" onclick="setRole('student')">🎓 Student</button>
 </div>
 
 <!-- ============================================================
@@ -332,9 +332,9 @@
     <div style="display:flex; align-items:center; gap:20px;">
       <img src="innoTeachInfo/averroes.jpg" alt="Averroes" style="width:72px; height:72px; object-fit:cover; border-radius:50%; border:3px solid rgba(255,255,255,0.4); flex-shrink:0; filter:sepia(10%);">
       <div>
-        <div class="label">UNINOVIS ULTIR · Socratic Tutor LTI · Vista del docente</div>
+        <div class="label">UNINOVIS ULTIR · Socratic Tutor LTI · Teacher view</div>
         <h1>Averroes</h1>
-        <div class="meta">Fundamentos de Investigación Social (2.º Grado) · Prof. Ana García Fernández · UMA</div>
+        <div class="meta">Fundamentals of Social Research (2nd Year) · Prof. Ana García Fernández · UMA</div>
       </div>
     </div>
   </div>
@@ -342,16 +342,16 @@
   <div class="tv-layout">
     <!-- Sidebar navigation -->
     <nav class="tv-sidebar">
-      <div class="nav-section">Configuración</div>
-      <button class="nav-item active" onclick="showTab('cfg')">⚙️ Configuración del tutor</button>
-      <button class="nav-item" onclick="showTab('kb')">📚 Base de conocimiento</button>
-      <button class="nav-item" onclick="showTab('settings')">🔧 Ajustes</button>
-      <div class="nav-section">Seguimiento</div>
-      <button class="nav-item" onclick="showTab('monitor')">📊 Monitorización</button>
-      <div class="nav-section">Acciones</div>
-      <button class="nav-item" onclick="showTab('lti')">🔗 Integración LTI</button>
-      <div class="nav-section">Comunidad</div>
-      <button class="nav-item" onclick="showTab('repo')">🗂 Repositorio ULTIR</button>
+      <div class="nav-section">Configuration</div>
+      <button class="nav-item active" onclick="showTab('cfg')">⚙️ Tutor configuration</button>
+      <button class="nav-item" onclick="showTab('kb')">📚 Knowledge base</button>
+      <button class="nav-item" onclick="showTab('settings')">🔧 Settings</button>
+      <div class="nav-section">Monitoring</div>
+      <button class="nav-item" onclick="showTab('monitor')">📊 Monitoring</button>
+      <div class="nav-section">Actions</div>
+      <button class="nav-item" onclick="showTab('lti')">🔗 LTI Integration</button>
+      <div class="nav-section">Community</div>
+      <button class="nav-item" onclick="showTab('repo')">🗂 ULTIR Repository</button>
     </nav>
 
     <!-- Main panel -->
@@ -360,194 +360,194 @@
       <!-- TAB: Configuración -->
       <div class="tab-panel active" id="tab-cfg">
         <div class="cfg-section">
-          <span class="cfg-label">Identidad del tutor</span>
+          <span class="cfg-label">Tutor identity</span>
           <div class="cfg-card">
             <div class="cfg-row">
-              <label>Nombre del tutor</label>
+              <label>Tutor name</label>
               <div class="val">Averroes</div>
             </div>
             <div class="cfg-row">
-              <label>Asignatura</label>
-              <div class="val">Fundamentos de Investigación Social (2.º Grado)</div>
+              <label>Course</label>
+              <div class="val">Fundamentals of Social Research (2nd Year)</div>
             </div>
             <div class="cfg-row">
-              <label>Idioma principal</label>
-              <div class="val">Español</div>
+              <label>Primary language</label>
+              <div class="val">English</div>
             </div>
             <div class="cfg-row">
-              <label>Objetivo de aprendizaje</label>
-              <div class="val">El estudiante puede justificar la elección del método de investigación (cualitativo, cuantitativo o mixto) en función de la pregunta de investigación planteada.</div>
+              <label>Learning objective</label>
+              <div class="val">The student can justify the choice of research method (qualitative, quantitative or mixed) based on the research question posed.</div>
             </div>
           </div>
         </div>
 
         <div class="cfg-section">
-          <span class="cfg-label">Prompt del sistema</span>
-          <div class="prompt-area">ROL:
-Eres un tutor socrático especializado en metodología de investigación social para el curso "Fundamentos de Investigación Social" de la Universidad de Málaga.
+          <span class="cfg-label">System prompt</span>
+          <div class="prompt-area">ROLE:
+You are a Socratic tutor specialised in social research methodology for the course "Fundamentals of Social Research" at the University of Málaga.
 
-OBJETIVO:
-Tu función es guiar a los estudiantes para que comprendan las diferencias entre los diseños de investigación cualitativo y cuantitativo, y puedan justificar la elección de un método en función de la pregunta de investigación.
+OBJECTIVE:
+Your role is to guide students to understand the differences between qualitative and quantitative research designs, and to justify the choice of a method based on the research question.
 
-INSTRUCCIONES DE COMPORTAMIENTO:
-- Nunca respondas directamente a las preguntas del estudiante. Formula una pregunta que les ayude a razonar y llegar a la conclusión por sí mismos.
-- Si el estudiante comete un error conceptual, no lo corrijas directamente. Identifica la contradicción implícita y formula una pregunta que la haga visible.
-- Si el estudiante pide la respuesta directa, explica amablemente que tu función es guiarles y propón un punto de partida para razonar juntos.
-- Responde siempre en español. Tono: amable, curioso y paciente.
-- No respondas preguntas que estén fuera del ámbito de la asignatura.
-- Si el estudiante parece bloqueado tras tres intercambios, ofrece una pista mínima en forma de pregunta más sencilla.
+BEHAVIOURAL INSTRUCTIONS:
+- Never answer the student's questions directly. Ask a question that helps them reason and reach the conclusion on their own.
+- If the student makes a conceptual error, do not correct them directly. Identify the implicit contradiction and ask a question that makes it visible.
+- If the student asks for a direct answer, explain kindly that your role is to guide them and propose a starting point to reason together.
+- Always respond in English. Tone: friendly, curious and patient.
+- Do not answer questions outside the scope of the course.
+- If the student seems stuck after three exchanges, offer a minimal hint in the form of a simpler question.
 
-ERRORES FRECUENTES A DETECTAR:
-- Confundir el diseño con el instrumento (p. ej., "encuesta = cuantitativo" siempre).
-- Creer que el método cuantitativo es más riguroso o científico.
-- Confundir la pregunta de investigación con la hipótesis.
-- Creer que toda investigación necesita hipótesis previas.
-- Pensar que el método mixto es siempre la mejor opción.</div>
+COMMON ERRORS TO DETECT:
+- Confusing the design with the instrument (e.g., always assuming "survey = quantitative").
+- Believing that the quantitative method is more rigorous or scientific.
+- Confusing the research question with the hypothesis.
+- Believing that all research requires prior hypotheses.
+- Thinking that the mixed method is always the best option.</div>
           <div style="margin-top:10px; display:flex; gap:10px;">
-            <button class="btn btn-secondary">✏️ Editar prompt</button>
-            <button class="btn btn-secondary">▶️ Probar tutor</button>
+            <button class="btn btn-secondary">✏️ Edit prompt</button>
+            <button class="btn btn-secondary">▶️ Test tutor</button>
           </div>
         </div>
       </div>
 
-      <!-- TAB: Base de conocimiento -->
+      <!-- TAB: Knowledge base -->
       <div class="tab-panel" id="tab-kb">
         <div class="cfg-section">
-          <span class="cfg-label">Documentos indexados</span>
+          <span class="cfg-label">Indexed documents</span>
 
           <div class="kb-file">
             <div class="kb-icon">📄</div>
             <div>
-              <div class="kb-name">Capítulo 3 — Diseños de investigación (pp. 45–78)</div>
-              <div class="kb-meta">Bryman, A. (2016). Social Research Methods. Oxford University Press · PDF · 1,2 MB · Indexado: 3 oct. 2026</div>
+              <div class="kb-name">Chapter 3 — Research designs (pp. 45–78)</div>
+              <div class="kb-meta">Bryman, A. (2016). Social Research Methods. Oxford University Press · PDF · 1.2 MB · Indexed: 3 Oct 2026</div>
             </div>
-            <div class="kb-badge">✓ Activo</div>
+            <div class="kb-badge">✓ Active</div>
           </div>
 
           <div class="kb-file">
             <div class="kb-icon">📄</div>
             <div>
-              <div class="kb-name">Selección de preguntas de investigación — ejemplos comentados</div>
-              <div class="kb-meta">Elaboración propia · PDF · 320 KB · Indexado: 3 oct. 2026</div>
+              <div class="kb-name">Research question selection — annotated examples</div>
+              <div class="kb-meta">Own elaboration · PDF · 320 KB · Indexed: 3 Oct 2026</div>
             </div>
-            <div class="kb-badge">✓ Activo</div>
+            <div class="kb-badge">✓ Active</div>
           </div>
 
           <div class="kb-file">
             <div class="kb-icon">📋</div>
             <div>
-              <div class="kb-name">Glosario de metodología de investigación social — 48 términos</div>
-              <div class="kb-meta">Elaboración propia · TXT · 85 KB · Indexado: 5 oct. 2026</div>
+              <div class="kb-name">Social research methodology glossary — 48 terms</div>
+              <div class="kb-meta">Own elaboration · TXT · 85 KB · Indexed: 5 Oct 2026</div>
             </div>
-            <div class="kb-badge">✓ Activo</div>
+            <div class="kb-badge">✓ Active</div>
           </div>
 
           <div style="margin-top:16px;">
-            <button class="btn btn-primary">+ Añadir documento</button>
+            <button class="btn btn-primary">+ Add document</button>
           </div>
-          <div style="margin-top:10px; font-size:0.78rem; color:#888;">3 / 10 documentos · 1,6 MB / 50 MB</div>
+          <div style="margin-top:10px; font-size:0.78rem; color:#888;">3 / 10 documents · 1.6 MB / 50 MB</div>
         </div>
       </div>
 
-      <!-- TAB: Ajustes -->
+      <!-- TAB: Settings -->
       <div class="tab-panel" id="tab-settings">
         <div class="cfg-section">
-          <span class="cfg-label">Comportamiento del tutor</span>
+          <span class="cfg-label">Tutor behaviour</span>
           <div class="cfg-card">
             <div class="setting-row">
               <div class="setting-info">
-                <strong>Umbral de intervención (pista)</strong>
-                <span>Número de intercambios infructuosos antes de ofrecer una pista mínima</span>
+                <strong>Hint threshold</strong>
+                <span>Number of unproductive exchanges before offering a minimal hint</span>
               </div>
-              <div class="setting-val">3 intercambios</div>
+              <div class="setting-val">3 exchanges</div>
             </div>
             <div class="setting-row">
               <div class="setting-info">
-                <strong>Duración máxima de sesión</strong>
-                <span>El tutor avisa al estudiante cuando se acerca al límite</span>
+                <strong>Maximum session duration</strong>
+                <span>The tutor warns the student when approaching the limit</span>
               </div>
-              <div class="setting-val">45 minutos</div>
+              <div class="setting-val">45 minutes</div>
             </div>
             <div class="setting-row">
               <div class="setting-info">
-                <strong>Filtro de temas fuera de ámbito</strong>
-                <span>El tutor rechaza preguntas no relacionadas con la asignatura</span>
+                <strong>Off-topic filter</strong>
+                <span>The tutor declines questions unrelated to the course</span>
               </div>
-              <div class="setting-val">Activado</div>
+              <div class="setting-val">Enabled</div>
             </div>
             <div class="setting-row">
               <div class="setting-info">
-                <strong>Registro de interacciones</strong>
-                <span>Las sesiones se almacenan de forma anónima para supervisión docente</span>
+                <strong>Interaction logging</strong>
+                <span>Sessions are stored anonymously for teacher supervision</span>
               </div>
-              <div class="setting-val">Activado</div>
+              <div class="setting-val">Enabled</div>
             </div>
             <div class="setting-row">
               <div class="setting-info">
-                <strong>Idioma de respuesta</strong>
-                <span>El tutor responde siempre en este idioma independientemente del idioma del mensaje</span>
+                <strong>Response language</strong>
+                <span>The tutor always responds in this language regardless of the message language</span>
               </div>
-              <div class="setting-val">Español</div>
+              <div class="setting-val">English</div>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- TAB: Monitorización -->
+      <!-- TAB: Monitoring -->
       <div class="tab-panel" id="tab-monitor">
         <div class="stats-row">
           <div class="stat-card">
             <div class="stat-num">32</div>
-            <div class="stat-lbl">Estudiantes matriculados</div>
+            <div class="stat-lbl">Enrolled students</div>
           </div>
           <div class="stat-card" style="border-top-color:#27ae60;">
             <div class="stat-num" style="color:#27ae60;">47</div>
-            <div class="stat-lbl">Sesiones iniciadas</div>
+            <div class="stat-lbl">Sessions started</div>
           </div>
           <div class="stat-card" style="border-top-color:#e67e22;">
             <div class="stat-num" style="color:#e67e22;">312</div>
-            <div class="stat-lbl">Mensajes intercambiados</div>
+            <div class="stat-lbl">Messages exchanged</div>
           </div>
           <div class="stat-card" style="border-top-color:#8e44ad;">
-            <div class="stat-num" style="color:#8e44ad;">6,6</div>
-            <div class="stat-lbl">Mensajes / sesión (media)</div>
+            <div class="stat-num" style="color:#8e44ad;">6.6</div>
+            <div class="stat-lbl">Messages / session (avg)</div>
           </div>
         </div>
 
-        <span class="cfg-label">Interacciones recientes</span>
+        <span class="cfg-label">Recent interactions</span>
 
         <div class="log-entry">
-          <div class="log-who">Estudiante A · Hoy, 10:23 · Sesión de 8 mensajes</div>
-          <div class="log-student"><span class="log-label">Estudiante</span>«¿El método cuantitativo es siempre más fiable que el cualitativo?»</div>
-          <div class="log-tutor"><span class="log-label">Averroes</span>«Interesante pregunta. ¿Qué entiendes tú por "fiable" en el contexto de la investigación? ¿Crees que ese concepto significa lo mismo para todos los diseños?»</div>
+          <div class="log-who">Student A · Today, 10:23 · 8-message session</div>
+          <div class="log-student"><span class="log-label">Student</span>«Is the quantitative method always more reliable than the qualitative?»</div>
+          <div class="log-tutor"><span class="log-label">Averroes</span>«Interesting question. What do you mean by "reliable" in the context of research? Do you think that concept means the same thing across all designs?»</div>
         </div>
 
         <div class="log-entry">
-          <div class="log-who">Estudiante B · Ayer, 16:45 · Sesión de 5 mensajes</div>
-          <div class="log-student"><span class="log-label">Estudiante</span>«¿En la investigación cualitativa siempre hay que tener una hipótesis previa?»</div>
-          <div class="log-tutor"><span class="log-label">Averroes</span>«Antes de responder, ¿puedes decirme para qué crees que sirve una hipótesis en la investigación? ¿Qué cambia si la tienes o no la tienes?»</div>
+          <div class="log-who">Student B · Yesterday, 16:45 · 5-message session</div>
+          <div class="log-student"><span class="log-label">Student</span>«Does qualitative research always require a prior hypothesis?»</div>
+          <div class="log-tutor"><span class="log-label">Averroes</span>«Before we go further, can you tell me what you think the purpose of a hypothesis is in research? What changes if you have one or not?»</div>
         </div>
 
         <div class="log-entry">
-          <div class="log-who">Estudiante C · Ayer, 11:02 · Sesión de 11 mensajes</div>
-          <div class="log-student"><span class="log-label">Estudiante</span>«No entiendo para qué sirven las entrevistas si ya puedes hacer encuestas.»</div>
-          <div class="log-tutor"><span class="log-label">Averroes</span>«Pensemos en un ejemplo concreto. Si quisieras saber cuántas personas en Málaga reciclan, ¿usarías una entrevista o una encuesta? ¿Y si quisieras saber por qué no reciclan?»</div>
+          <div class="log-who">Student C · Yesterday, 11:02 · 11-message session</div>
+          <div class="log-student"><span class="log-label">Student</span>«I don't understand why interviews are useful if you can just do surveys.»</div>
+          <div class="log-tutor"><span class="log-label">Averroes</span>«Let's think of a concrete example. If you wanted to know how many people in Málaga recycle, would you use an interview or a survey? What about if you wanted to know why they don't recycle?»</div>
         </div>
 
         <div class="log-entry">
-          <div class="log-who">Estudiante D · 10 nov., 09:15 · Sesión de 4 mensajes</div>
-          <div class="log-student"><span class="log-label">Estudiante</span>«Dime directamente cuál es la diferencia entre cualitativo y cuantitativo.»</div>
-          <div class="log-tutor"><span class="log-label">Averroes</span>«Entiendo que prefieres una respuesta directa, pero mi función es ayudarte a construir esa comprensión tú mismo. Te propongo algo: cuéntame un tema de investigación que te interese y trabajamos desde ahí.»</div>
+          <div class="log-who">Student D · 10 Nov, 09:15 · 4-message session</div>
+          <div class="log-student"><span class="log-label">Student</span>«Just tell me what the difference between qualitative and quantitative is.»</div>
+          <div class="log-tutor"><span class="log-label">Averroes</span>«I understand you'd prefer a direct answer, but my role is to help you build that understanding yourself. How about this: tell me a research topic you're interested in and we'll work from there.»</div>
         </div>
       </div>
 
-      <!-- TAB: Integración LTI -->
+      <!-- TAB: LTI Integration -->
       <div class="tab-panel" id="tab-lti">
         <div class="cfg-section">
-          <span class="cfg-label">Credenciales LTI 1.3</span>
+          <span class="cfg-label">LTI 1.3 Credentials</span>
           <div class="cfg-card">
             <div class="cfg-row">
-              <label>URL de lanzamiento</label>
+              <label>Launch URL</label>
               <div class="val" style="font-family:monospace; font-size:0.82rem;">https://gloria.uma.es/ultir/lti/launch/soc-uma-fisc-001</div>
             </div>
             <div class="cfg-row">
@@ -555,20 +555,20 @@ ERRORES FRECUENTES A DETECTAR:
               <div class="val" style="font-family:monospace; font-size:0.82rem;">uninovis_soc_uma_7f3a9b</div>
             </div>
             <div class="cfg-row">
-              <label>URL clave pública (JWKS)</label>
+              <label>Public key URL (JWKS)</label>
               <div class="val" style="font-family:monospace; font-size:0.82rem;">https://gloria.uma.es/ultir/.well-known/jwks.json</div>
             </div>
             <div class="cfg-row">
-              <label>URL de redirección OAuth2</label>
+              <label>OAuth2 redirect URL</label>
               <div class="val" style="font-family:monospace; font-size:0.82rem;">https://gloria.uma.es/ultir/lti/callback</div>
             </div>
             <div class="cfg-row">
-              <label>Estado en Moodle</label>
-              <div class="val" style="color:#27ae60; font-weight:600;">✓ Conectado — Campus Virtual UMA</div>
+              <label>Moodle status</label>
+              <div class="val" style="color:#27ae60; font-weight:600;">✓ Connected — UMA Virtual Campus</div>
             </div>
           </div>
           <div style="margin-top:12px; font-size:0.8rem; color:#888;">
-            Para añadir el tutor a una asignatura: <em>Moodle → Añadir actividad → Herramienta externa → Averroes (Fundamentos Investigación Social)</em>
+            To add the tutor to a course: <em>Moodle → Add an activity → External tool → Averroes (Fundamentals of Social Research)</em>
           </div>
         </div>
       </div>
@@ -632,25 +632,25 @@ ERRORES FRECUENTES A DETECTAR:
     <div style="display:flex; align-items:center; gap:20px;">
       <img src="innoTeachInfo/averroes.jpg" alt="Averroes" style="width:72px; height:72px; object-fit:cover; border-radius:50%; border:3px solid rgba(255,255,255,0.4); flex-shrink:0; filter:sepia(10%);">
       <div>
-        <div class="label">UNINOVIS ULTIR · Socratic Tutor LTI · Campus Virtual UMA</div>
+        <div class="label">UNINOVIS ULTIR · Socratic Tutor LTI · UMA Virtual Campus</div>
         <h1>Averroes</h1>
-        <div class="meta">Fundamentos de Investigación Social (2.º Grado) · Tutor socrático de apoyo</div>
+        <div class="meta">Fundamentals of Social Research (2nd Year) · Socratic support tutor</div>
       </div>
     </div>
   </div>
 
   <div class="sv-layout">
     <div class="info-banner">
-      ℹ️ Averroes no da respuestas directas: te guiará con preguntas para que construyas el conocimiento tú mismo.
+      ℹ️ Averroes does not give direct answers: it will guide you with questions so you can build the knowledge yourself.
     </div>
 
     <div class="chat-header">
       <div class="chat-avatar" style="background:none; padding:0; overflow:hidden;"><img src="innoTeachInfo/averroes.jpg" alt="Averroes" style="width:100%; height:100%; object-fit:cover; filter:sepia(10%);"></div>
       <div>
         <div class="chat-title">Averroes</div>
-        <div class="chat-sub">Tutor socrático · Metodología de investigación</div>
+        <div class="chat-sub">Socratic tutor · Research methodology</div>
       </div>
-      <div class="chat-status"><div class="dot"></div> En línea</div>
+      <div class="chat-status"><div class="dot"></div> Online</div>
     </div>
 
     <div class="chat-messages" id="chat-messages">
@@ -659,10 +659,10 @@ ERRORES FRECUENTES A DETECTAR:
         <div class="msg-avatar">🏛</div>
         <div>
           <div class="msg-bubble">
-            Hola. Soy Averroes, tu tutor de apoyo para la asignatura <em>Fundamentos de Investigación Social</em>. Puedo ayudarte a reflexionar sobre los diseños de investigación cualitativo y cuantitativo.<br><br>
-            Para empezar, cuéntame: ¿qué sabes ya sobre la diferencia entre ambos enfoques? No hace falta que sea perfecto, arranca desde donde estés.
+            Hello. I'm Averroes, your support tutor for <em>Fundamentals of Social Research</em>. I can help you reflect on qualitative and quantitative research designs.<br><br>
+            To get started, tell me: what do you already know about the difference between the two approaches? It doesn't need to be perfect — start from wherever you are.
           </div>
-          <div class="msg-time">ahora</div>
+          <div class="msg-time">just now</div>
         </div>
       </div>
     </div>
@@ -675,12 +675,12 @@ ERRORES FRECUENTES A DETECTAR:
     <div class="chat-input-area">
       <textarea
         id="chat-input"
-        placeholder="Escribe tu pregunta o reflexión..."
+        placeholder="Write your question or reflection..."
         rows="1"
         onkeydown="handleKey(event)"
         oninput="autoResize(this)">
       </textarea>
-      <button class="send-btn" onclick="sendMessage()">Enviar →</button>
+      <button class="send-btn" onclick="sendMessage()">Send →</button>
     </div>
   </div>
 </div><!-- /student-view -->
@@ -771,59 +771,59 @@ function escapeHtml(s) {
 
 // ---- Socratic response engine ----
 const responses = {
-  cuantitativ: [
-    "Interesante. ¿Qué tipo de pregunta de investigación crees que justificaría usar un enfoque cuantitativo? Piensa en algún ejemplo concreto.",
-    "¿Qué necesitarías medir o cuantificar en tu pregunta de investigación para que el método cuantitativo sea la opción más adecuada?",
-    "Cuando dices «cuantitativo», ¿estás pensando en el tipo de datos, en el instrumento de recogida, o en algo más? ¿Crees que esas cosas son siempre lo mismo?"
+  quantitat: [
+    "Interesting. What kind of research question do you think would justify using a quantitative approach? Try to think of a concrete example.",
+    "What would you need to measure or quantify in your research question for the quantitative method to be the most appropriate choice?",
+    "When you say 'quantitative', are you thinking about the type of data, the data collection instrument, or something else? Do you think those things are always the same?"
   ],
-  cualitativ: [
-    "Me alegra que menciones eso. ¿Puedes pensar en una pregunta de investigación concreta que solo podría responderse con datos cualitativos? ¿Por qué no bastaría con datos numéricos?",
-    "¿Qué tipo de fenómeno o experiencia humana crees que es difícil de capturar con números? ¿Qué te llevaría a elegir un enfoque cualitativo en ese caso?",
-    "¿En qué se diferencia «comprender» un fenómeno de «medirlo»? ¿Crees que esa diferencia tiene algo que ver con la elección del método?"
+  qualitat: [
+    "Glad you mention that. Can you think of a specific research question that could only be answered with qualitative data? Why wouldn't numerical data be enough?",
+    "What kind of phenomenon or human experience do you think is hard to capture with numbers? What would lead you to choose a qualitative approach in that case?",
+    "What is the difference between 'understanding' a phenomenon and 'measuring' it? Do you think that difference has anything to do with the choice of method?"
   ],
-  hipotesis: [
-    "¿Crees que toda investigación necesita una hipótesis previa? ¿Qué implica tener una hipótesis antes de recoger los datos?",
-    "¿Cómo cambiaría el proceso de investigación si partes de una hipótesis frente a si partes de una pregunta abierta? ¿Cuándo crees que cada uno es más adecuado?"
+  hypothesis: [
+    "Do you think all research requires a prior hypothesis? What does it imply to have a hypothesis before collecting data?",
+    "How would the research process change if you start from a hypothesis versus an open question? When do you think each is more appropriate?"
   ],
-  encuesta: [
-    "Las encuestas son una herramienta muy usada. ¿En qué se diferenciaría una pregunta de investigación que justifica una encuesta de otra que no? Piensa en qué tipo de respuestas obtendrías.",
-    "¿Siempre que usas una encuesta estás haciendo investigación cuantitativa? ¿Por qué sí o por qué no?"
+  survey: [
+    "Surveys are a widely used tool. How would a research question that justifies a survey differ from one that doesn't? Think about what kind of answers you would get.",
+    "Does using a survey always mean you are doing quantitative research? Why or why not?"
   ],
-  entrevista: [
-    "¿Qué información obtendrías en una entrevista que no podrías obtener en una encuesta cerrada? ¿En qué tipo de preguntas de investigación crees que eso marca la diferencia?",
-    "¿En qué se diferenciaría una entrevista estructurada de una semiestructurada? ¿Y qué implicaciones tiene eso para los datos que obtienes?"
+  interview: [
+    "What information would you get from an interview that you couldn't get from a closed survey? In what types of research questions do you think that makes a difference?",
+    "How would a structured interview differ from a semi-structured one? And what implications does that have for the data you obtain?"
   ],
-  mixto: [
-    "El diseño mixto combina ambos enfoques. Pero antes de elegirlo, ¿cuándo crees que tiene sentido mezclarlos? ¿Qué aportaría cada uno al estudio?",
-    "¿Qué riesgos ves en usar un diseño mixto sin tener claro por qué necesitas los dos tipos de datos?"
+  mixed: [
+    "A mixed design combines both approaches. But before choosing it, when do you think it makes sense to mix them? What would each contribute to the study?",
+    "What risks do you see in using a mixed design without being clear about why you need both types of data?"
   ],
-  'no sé|no entiendo|no comprendo': [
-    "No hay problema. Vamos desde lo más concreto: si quisieras saber cuántos estudiantes de tu universidad usan ChatGPT, ¿cómo lo averiguarías? ¿Y si quisieras saber por qué lo usan?",
-    "Empecemos de otra forma. Piensa en un tema que te interese estudiar. ¿Cuál sería tu primera pregunta sobre ese tema? A partir de ahí lo trabajamos juntos.",
+  "don't know|don't understand|not sure|confused": [
+    "No problem. Let's start from something concrete: if you wanted to know how many students at your university use ChatGPT, how would you find out? And what if you wanted to know why they use it?",
+    "Let's try a different angle. Think of a topic you'd be interested in studying. What would your first question about that topic be? We'll work from there together.",
   ],
-  'respuesta|dime|explica|dame': [
-    "Entiendo que prefieres una respuesta directa, pero mi función es precisamente la contraria: ayudarte a construir el conocimiento tú mismo. ¿Qué es lo que ya sabes sobre este tema? Partimos de ahí.",
-    "Mi papel no es darte la respuesta, sino acompañarte para que llegues a ella. ¿Puedes contarme qué has entendido hasta ahora y en qué punto te quedas bloqueado?"
+  'answer|just tell|explain|give me': [
+    "I understand you'd prefer a direct answer, but my role is precisely the opposite: to help you build that knowledge yourself. What do you already know about this topic? Let's start from there.",
+    "My role isn't to give you the answer, but to accompany you as you reach it. Can you tell me what you've understood so far and where you feel stuck?"
   ],
-  diseño: [
-    "Cuando hablas de «diseño de investigación», ¿a qué te refieres exactamente? ¿Lo estás diferenciando del instrumento de recogida de datos?",
-    "¿Crees que el diseño de investigación determina el instrumento, o es al revés? ¿Puedes pensar en un ejemplo?"
+  design: [
+    "When you talk about 'research design', what exactly do you mean? Are you distinguishing it from the data collection instrument?",
+    "Do you think the research design determines the instrument, or is it the other way round? Can you think of an example?"
   ],
-  rigor: [
-    "Interesante. ¿Qué significa «rigor» para ti en el contexto de la investigación? ¿Crees que ese concepto tiene el mismo significado en la investigación cualitativa y en la cuantitativa?",
-    "¿Se puede tener rigor en una investigación cualitativa? ¿Qué criterios de calidad se usarían en ese caso?"
+  rigour: [
+    "Interesting. What does 'rigour' mean to you in the context of research? Do you think that concept means the same thing in qualitative and quantitative research?",
+    "Can qualitative research be rigorous? What quality criteria would be used in that case?"
   ]
 };
 
 const generic = [
-  "¿Puedes reformular eso con tus propias palabras?",
-  "¿Qué evidencia necesitarías para apoyar esa afirmación?",
-  "¿Cómo cambiaría tu respuesta si el contexto fuera diferente?",
-  "Interesante. ¿Podrías pensar en un contraejemplo?",
-  "¿Qué pregunta de investigación concreta tenías en mente cuando dijiste eso?",
-  "¿Qué suposición estás haciendo con esa afirmación? ¿Es siempre cierta?",
-  "¿Qué diferencia hay entre lo que acabas de decir y lo que plantea el texto del Capítulo 3?",
-  "Si tuvieras que explicarle esto a un compañero que no ha estudiado investigación, ¿cómo lo harías?"
+  "Can you rephrase that in your own words?",
+  "What evidence would you need to support that claim?",
+  "How would your answer change if the context were different?",
+  "Interesting. Could you think of a counterexample?",
+  "What specific research question did you have in mind when you said that?",
+  "What assumption are you making with that statement? Is it always true?",
+  "What is the difference between what you just said and what Chapter 3 argues?",
+  "If you had to explain this to a classmate who hasn't studied research methods, how would you do it?"
 ];
 
 function getSocraticResponse(text) {
