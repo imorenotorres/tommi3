@@ -23,11 +23,14 @@ from collections import Counter
 from io import BytesIO
 from pathlib import Path
 
-from fastapi import APIRouter, Cookie, File, HTTPException, Request, Response, UploadFile
+from fastapi import APIRouter, Cookie, Depends, File, HTTPException, Request, Response, UploadFile
 from fastapi.responses import HTMLResponse, StreamingResponse
 from starlette.concurrency import run_in_threadpool
 
-router = APIRouter(tags=["averroes_designer"])
+# Tool Visibility is enforced on the server for every /api/ route (see auth.tool_access_guard).
+from auth import tool_access_guard as _tool_access_guard
+
+router = APIRouter(tags=["averroes_designer"], dependencies=[Depends(_tool_access_guard("averroes_designer", ()))])
 
 _SCRIPT_DIR   = Path(__file__).parent
 _SESSIONS_DIR = _SCRIPT_DIR / "averroes_designer_sessions"

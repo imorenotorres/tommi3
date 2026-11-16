@@ -72,6 +72,7 @@ _DEFAULT_TOOL_ACCESS = {
     "agent_management":   ["superuser"],
     "tool_visibility":    ["superuser"],
     "feedback":           ["superuser"],
+    "averroes_designer":  ["superuser"],
 }
 
 TOOL_ACCESS_FILE = DATA_DIR / "tool_access.json"
