@@ -479,6 +479,8 @@ from UltiR.stats.lti_provider import router as lti_stats_router
 app.include_router(lti_stats_router)
 from UltiR.bloom.lti_provider import router as lti_bloom_router
 app.include_router(lti_bloom_router)
+from averroes_designer import router as averroes_designer_router
+app.include_router(averroes_designer_router)
 
 @app.get("/ultir")
 async def ultir_catalog():

@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Averroes Designer</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,sans-serif;background:#f0f3f8;color:#1a1a2e;min-height:100vh}
+
+.hdr{background:linear-gradient(135deg,#1a3a6b 0%,#2563a8 100%);color:#fff;padding:20px 32px;display:flex;align-items:center;gap:16px}
+.hdr-title{font-size:1.3rem;font-weight:700}
+.hdr-sub{font-size:.82rem;opacity:.75;margin-top:2px}
+.hdr-badge{background:rgba(255,255,255,.18);font-size:.7rem;font-weight:700;padding:3px 8px;border-radius:20px;margin-left:10px;letter-spacing:.04em}
+
+.progress{background:#fff;border-bottom:2px solid #e2e8f0;padding:0 32px;display:flex;overflow-x:auto}
+.prog-step{padding:14px 20px;font-size:.78rem;font-weight:600;color:#94a3b8;cursor:default;white-space:nowrap;border-bottom:3px solid transparent;transition:all .15s;display:flex;align-items:center;gap:6px}
+.prog-step.done{color:#27ae60}
+.prog-step.done .prog-num{background:#27ae60}
+.prog-step.active{color:#2563a8;border-bottom-color:#2563a8}
+.prog-step.active .prog-num{background:#2563a8}
+.prog-num{width:20px;height:20px;border-radius:50%;background:#cbd5e1;color:#fff;font-size:.7rem;font-weight:700;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+
+.main{max-width:780px;margin:32px auto;padding:0 20px 60px}
+
+.card{background:#fff;border-radius:12px;padding:28px 32px;box-shadow:0 1px 4px rgba(0,0,0,.07);margin-bottom:20px}
+.card-title{font-size:1.1rem;font-weight:700;color:#1a1a2e;margin-bottom:4px}
+.card-sub{font-size:.83rem;color:#64748b;margin-bottom:22px;line-height:1.5}
+
+.field{margin-bottom:18px}
+.field label{display:block;font-size:.8rem;font-weight:700;color:#334155;margin-bottom:6px;letter-spacing:.03em;text-transform:uppercase}
+.field input,.field textarea,.field select{width:100%;border:1px solid #d1dff5;border-radius:8px;padding:9px 13px;font-size:.88rem;font-family:inherit;color:#1a1a2e;outline:none;transition:border .15s;background:#fff}
+.field input:focus,.field textarea:focus,.field select:focus{border-color:#2563a8}
+.field textarea{resize:vertical;line-height:1.55}
+.field .hint{font-size:.75rem;color:#94a3b8;margin-top:4px;line-height:1.4}
+
+#misc-list{counter-reset:misc-counter}
+.misc-row{counter-increment:misc-counter;margin-bottom:16px}
+.misc-card{border:1px solid #d1dff5;border-radius:10px;padding:16px 16px 10px;background:#f8faff}
+.misc-card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.misc-card-num{font-size:.75rem;font-weight:700;color:#2563a8;letter-spacing:.04em}
+.misc-card-num::before{content:"Misconception " counter(misc-counter)}
+.misc-card-remove{padding:4px 8px;border:1px solid #e2e8f0;border-radius:6px;background:#fff;color:#94a3b8;cursor:pointer;font-size:.8rem}
+.misc-card-remove:hover{background:#fee2e2;color:#991b1b;border-color:#fca5a5}
+.add-btn{font-size:.8rem;color:#2563a8;background:none;border:none;cursor:pointer;padding:4px 0;font-weight:600}
+.add-btn:hover{text-decoration:underline}
+
+.dtype-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.dtype-card{border:2px solid #e2e8f0;border-radius:10px;padding:16px 14px;cursor:pointer;transition:all .15s}
+.dtype-card:hover{border-color:#93c5fd}
+.dtype-card.selected{border-color:#2563a8;background:#eff6ff}
+.dtype-icon{font-size:1.4rem;margin-bottom:8px}
+.dtype-name{font-size:.85rem;font-weight:700;color:#1a1a2e;margin-bottom:4px}
+.dtype-desc{font-size:.75rem;color:#64748b;line-height:1.4}
+
+.drop-zone{border:2px dashed #c7d9f5;border-radius:10px;padding:28px 20px;text-align:center;cursor:pointer;transition:all .15s;background:#f8fbff}
+.drop-zone:hover,.drop-zone.drag-over{border-color:#2563a8;background:#eff6ff}
+.drop-zone p{font-size:.85rem;color:#64748b;margin-top:8px}
+.drop-zone .dz-icon{font-size:2rem}
+.doc-list{margin-top:16px}
+.doc-row{display:flex;align-items:center;gap:10px;padding:9px 12px;background:#f8fafc;border-radius:7px;margin-bottom:7px;font-size:.83rem}
+.doc-row .doc-name{flex:1;font-weight:600;color:#1a1a2e;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.doc-row .doc-size{color:#94a3b8;white-space:nowrap}
+.doc-row .doc-del{background:none;border:none;cursor:pointer;color:#94a3b8;padding:2px 6px;border-radius:4px;font-size:.8rem}
+.doc-row .doc-del:hover{background:#fee2e2;color:#991b1b}
+.doc-limit{font-size:.75rem;color:#94a3b8;margin-top:8px}
+
+.prompt-editor{width:100%;border:1px solid #d1dff5;border-radius:8px;padding:14px;font-family:'Courier New',monospace;font-size:.78rem;line-height:1.6;color:#1a1a2e;min-height:380px;resize:vertical;outline:none}
+.prompt-editor:focus{border-color:#2563a8}
+.prompt-actions{display:flex;gap:8px;margin-bottom:10px}
+.btn-sm{padding:6px 14px;border-radius:6px;font-size:.8rem;font-weight:600;cursor:pointer;border:none}
+.btn-regen{background:#eff6ff;color:#2563a8;border:1px solid #c7d9f5}
+.btn-regen:hover{background:#dbeafe}
+
+.test-layout{display:grid;grid-template-columns:1fr 1fr;gap:16px;min-height:420px}
+@media(max-width:620px){.test-layout{grid-template-columns:1fr}}
+.test-panel{background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:16px;display:flex;flex-direction:column}
+.test-panel-title{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#64748b;margin-bottom:10px}
+.chat-msgs{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px;min-height:240px;max-height:320px}
+.msg{max-width:88%;font-size:.85rem;line-height:1.5}
+.msg.tutor{align-self:flex-start}
+.msg.user{align-self:flex-end}
+.msg-bubble{padding:10px 14px;border-radius:12px}
+.msg.tutor .msg-bubble{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.07);border-bottom-left-radius:3px}
+.msg.user .msg-bubble{background:#2563a8;color:#fff;border-bottom-right-radius:3px}
+.typing-ind{display:none;align-self:flex-start;background:#fff;padding:10px 14px;border-radius:12px;border-bottom-left-radius:3px;box-shadow:0 1px 3px rgba(0,0,0,.07)}
+.typing-ind span{display:inline-block;width:6px;height:6px;background:#aaa;border-radius:50%;margin-right:3px;animation:bounce 1.2s infinite}
+.typing-ind span:nth-child(2){animation-delay:.2s}
+.typing-ind span:nth-child(3){animation-delay:.4s}
+@keyframes bounce{0%,80%,100%{transform:translateY(0)}40%{transform:translateY(-5px)}}
+.chat-input-row{display:flex;gap:8px;margin-top:10px}
+.chat-input-row textarea{flex:1;border:1px solid #d1dff5;border-radius:8px;padding:8px 11px;font-size:.85rem;font-family:inherit;resize:none;min-height:38px;max-height:100px;outline:none}
+.chat-input-row textarea:focus{border-color:#2563a8}
+.send-btn{background:#2563a8;color:#fff;border:none;border-radius:8px;padding:8px 16px;font-size:.85rem;font-weight:600;cursor:pointer;flex-shrink:0}
+.send-btn:hover{background:#1a4d8f}
+.send-btn:disabled{background:#94a3b8;cursor:default}
+.api-key-row{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+.api-key-row input{flex:1;border:1px solid #d1dff5;border-radius:8px;padding:7px 11px;font-size:.83rem;font-family:inherit;outline:none}
+.api-key-row input:focus{border-color:#2563a8}
+.api-note{font-size:.72rem;color:#94a3b8;margin-top:4px}
+
+.export-summary{background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:18px 20px;font-size:.83rem;line-height:1.7;color:#334155;margin-bottom:20px;white-space:pre-wrap;font-family:'Courier New',monospace}
+.export-btn{display:inline-flex;align-items:center;gap:8px;padding:12px 28px;background:#2563a8;color:#fff;border:none;border-radius:8px;font-size:.9rem;font-weight:700;cursor:pointer}
+.export-btn:hover{background:#1a4d8f}
+.next-steps{background:#fffbeb;border-left:4px solid #f59e0b;border-radius:6px;padding:14px 18px;font-size:.83rem;color:#78350f;line-height:1.6;margin-top:20px}
+
+.nav{display:flex;justify-content:space-between;align-items:center;padding:20px 0 0}
+.btn-nav{padding:10px 24px;border-radius:8px;font-size:.88rem;font-weight:600;cursor:pointer;border:none;transition:all .15s}
+.btn-back{background:#f1f5f9;color:#334155}
+.btn-back:hover{background:#e2e8f0}
+.btn-next{background:#2563a8;color:#fff}
+.btn-next:hover{background:#1a4d8f}
+.step-indicator{font-size:.78rem;color:#94a3b8}
+
+.alert{padding:10px 14px;border-radius:7px;font-size:.82rem;margin-bottom:12px;display:none}
+.alert.error{background:#fee2e2;color:#991b1b;border-left:3px solid #ef4444}
+.alert.success{background:#dcfce7;color:#166534;border-left:3px solid #22c55e}
+.alert.show{display:block}
+
+.step-panel{display:none}
+.step-panel.active{display:block}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div>
+    <div class="hdr-title">Averroes Designer <span class="hdr-badge">Standalone</span></div>
+    <div class="hdr-sub">Design and test your Socratic Tutor — no server required</div>
+  </div>
+</div>
+
+<div class="progress" id="progress-bar">
+  <div class="prog-step active" data-step="1"><span class="prog-num">1</span> Identity</div>
+  <div class="prog-step" data-step="2"><span class="prog-num">2</span> Objective</div>
+  <div class="prog-step" data-step="3"><span class="prog-num">3</span> Misconceptions</div>
+  <div class="prog-step" data-step="4"><span class="prog-num">4</span> Dialogue type</div>
+  <div class="prog-step" data-step="5"><span class="prog-num">5</span> Knowledge base</div>
+  <div class="prog-step" data-step="6"><span class="prog-num">6</span> System prompt</div>
+  <div class="prog-step" data-step="7"><span class="prog-num">7</span> Test &amp; export</div>
+</div>
+
+<div class="main">
+
+  <!-- STEP 1: Identity -->
+  <div class="step-panel active" id="step-1">
+    <div class="card">
+      <div class="card-title">Tutor identity</div>
+      <div class="card-sub">Basic information about the tutor and the course it will support.</div>
+      <div class="field"><label>Tutor name <span style="color:#64748b;font-weight:400">(what students will see)</span></label>
+        <input id="tutor_name" type="text" placeholder="e.g. Averroes" maxlength="60">
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+        <div class="field"><label>Subject / domain</label>
+          <input id="subject" type="text" placeholder="e.g. Social Research Methods" maxlength="100">
+        </div>
+        <div class="field"><label>Course name</label>
+          <input id="course_name" type="text" placeholder="e.g. Fundamentals of Social Research" maxlength="120">
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+        <div class="field"><label>Institution</label>
+          <input id="institution" type="text" placeholder="e.g. University of Málaga" maxlength="100">
+        </div>
+        <div class="field"><label>Response language</label>
+          <select id="language">
+            <option value="en">English</option>
+            <option value="es">Español</option>
+            <option value="fr">Français</option>
+            <option value="de">Deutsch</option>
+            <option value="it">Italiano</option>
+            <option value="nl">Nederlands</option>
+            <option value="fi">Suomi</option>
+            <option value="lt">Lietuvių</option>
+            <option value="sq">Shqip</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 2: Learning objective -->
+  <div class="step-panel" id="step-2">
+    <div class="card">
+      <div class="card-title">Learning objective</div>
+      <div class="card-sub">State what the student should be able to do or understand after the session. Be precise — the tutor's questions will be driven by this objective.</div>
+      <div class="field">
+        <label>Learning objective</label>
+        <textarea id="learning_objective" rows="4" placeholder="e.g. The student can distinguish between qualitative and quantitative research designs and justify which is more appropriate given a specific research question."></textarea>
+        <div class="hint">Write it as a complete sentence starting with "The student can…"</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 3: Misconceptions -->
+  <div class="step-panel" id="step-3">
+    <div class="card">
+      <div class="card-title">Typical errors and misconceptions</div>
+      <div class="card-sub">List 3–5 of the most common misunderstandings students have on this topic. The tutor needs to know which incorrect ideas to detect — and how to probe them without correcting directly.</div>
+      <div id="misc-list"></div>
+      <button class="add-btn" id="add-misc-btn" onclick="addMisc()">+ Add misconception</button>
+    </div>
+  </div>
+
+  <!-- STEP 4: Dialogue type -->
+  <div class="step-panel" id="step-4">
+    <div class="card">
+      <div class="card-title">Type of Socratic dialogue</div>
+      <div class="card-sub">This determines which question types the tutor will favour. Think about your topic: does it have one correct understanding, multiple valid positions, or is it best explored through a scenario?</div>
+      <div class="dtype-grid">
+        <div class="dtype-card" onclick="selectDialogue('convergent')" id="dt-convergent">
+          <div class="dtype-icon">🎯</div>
+          <div class="dtype-name">Convergent</div>
+          <div class="dtype-desc">The topic has a single correct understanding. Focus on clarification and evidence-seeking questions.</div>
+          <div class="dtype-desc" style="margin-top:6px;color:#2563a8;font-size:.7rem">Examples: scientific definitions, mathematical concepts, legal distinctions</div>
+        </div>
+        <div class="dtype-card" onclick="selectDialogue('divergent')" id="dt-divergent">
+          <div class="dtype-icon">🔀</div>
+          <div class="dtype-name">Divergent</div>
+          <div class="dtype-desc">Multiple valid positions exist. Favour alternative perspectives and implications questions.</div>
+          <div class="dtype-desc" style="margin-top:6px;color:#2563a8;font-size:.7rem">Examples: ethics, policy, interpretation, design choices</div>
+        </div>
+        <div class="dtype-card" onclick="selectDialogue('scenario')" id="dt-scenario">
+          <div class="dtype-icon">📋</div>
+          <div class="dtype-name">Scenario-based</div>
+          <div class="dtype-desc">The student analyses a case or problem. Use all five question types in sequence.</div>
+          <div class="dtype-desc" style="margin-top:6px;color:#2563a8;font-size:.7rem">Examples: case studies, applied problems, design challenges</div>
+        </div>
+      </div>
+      <input type="hidden" id="dialogue_type" value="">
+    </div>
+  </div>
+
+  <!-- STEP 5: Knowledge base -->
+  <div class="step-panel" id="step-5">
+    <div class="card">
+      <div class="card-title">Knowledge base</div>
+      <div class="card-sub">Upload the documents the tutor will draw on when forming questions. Use focused chapters rather than entire textbooks. Supported formats: PDF, TXT, MD. Max 10 files · 20 MB each.<br><strong style="color:#334155">Files are read locally in your browser — nothing is uploaded to any server.</strong></div>
+      <div id="alert-upload" class="alert error"></div>
+      <div class="drop-zone" id="drop-zone" onclick="document.getElementById('file-input').click()" ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="onDrop(event)">
+        <div class="dz-icon">📄</div>
+        <strong style="font-size:.88rem">Click to browse or drag files here</strong>
+        <p>PDF, TXT or MD · Max 20 MB per file</p>
+      </div>
+      <input type="file" id="file-input" multiple accept=".pdf,.txt,.md" style="display:none" onchange="uploadFiles(this.files)">
+      <div class="doc-list" id="doc-list"></div>
+      <div class="doc-limit" id="doc-limit"></div>
+    </div>
+  </div>
+
+  <!-- STEP 6: System prompt -->
+  <div class="step-panel" id="step-6">
+    <div class="card">
+      <div class="card-title">System prompt</div>
+      <div class="card-sub">This prompt has been generated from your canvas. Review and edit it — it is the core behavioural specification of your tutor.</div>
+      <div class="prompt-actions">
+        <button class="btn-sm btn-regen" onclick="regeneratePrompt()">↺ Regenerate from canvas</button>
+      </div>
+      <textarea class="prompt-editor" id="system_prompt"></textarea>
+    </div>
+  </div>
+
+  <!-- STEP 7: Test & export -->
+  <div class="step-panel" id="step-7">
+    <div class="card">
+      <div class="card-title">Test your tutor</div>
+      <div class="card-sub">Enter your Mistral API key to run a live test session. The key is sent directly to the Mistral API from your browser — it never reaches any other server.</div>
+      <div class="api-key-row">
+        <input type="password" id="api_key" placeholder="Mistral API key  (sk-…)">
+      </div>
+      <div class="api-note">Your key goes directly to api.mistral.ai. It is not stored anywhere.</div>
+      <div class="test-layout" style="margin-top:16px">
+        <div class="test-panel">
+          <div class="test-panel-title">System prompt (active)</div>
+          <textarea class="prompt-editor" id="system_prompt_test" style="min-height:180px;flex:1;font-size:.72rem"></textarea>
+        </div>
+        <div class="test-panel">
+          <div class="test-panel-title">Chat</div>
+          <div class="chat-msgs" id="chat-msgs">
+            <div class="msg tutor"><div class="msg-bubble">Hello. I am your Socratic tutor. Tell me about the topic or question you have in mind and we will think through it together.</div></div>
+          </div>
+          <div class="typing-ind" id="typing-ind"><span></span><span></span><span></span></div>
+          <div class="chat-input-row">
+            <textarea id="chat-input" placeholder="Type your message…" rows="1" onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+            <button class="send-btn" id="send-btn" onclick="sendMessage()">Send →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Export &amp; submit</div>
+      <div class="card-sub">Download a ZIP package containing your canvas, system prompt, and knowledge base documents, then send it to the UNINOVIS-UMA team to request deployment.</div>
+      <pre class="export-summary" id="export-summary"></pre>
+      <button class="export-btn" onclick="downloadExport()">⬇ Download ZIP package</button>
+      <div class="next-steps">
+        <strong>Next step:</strong> Send the ZIP to <strong>[CONTACT ADDRESS]</strong> with the subject line <em>"Averroes instance request — [your tutor name]"</em>. The team will deploy the instance and send you LTI credentials to integrate it into Moodle.
+      </div>
+    </div>
+  </div>
+
+  <!-- Navigation -->
+  <div class="nav">
+    <button class="btn-nav btn-back" id="btn-back" onclick="goStep(currentStep - 1)" style="visibility:hidden">← Back</button>
+    <span class="step-indicator" id="step-indicator">Step 1 of 7</span>
+    <button class="btn-nav btn-next" id="btn-next" onclick="goStep(currentStep + 1)">Next →</button>
+  </div>
+
+</div><!-- /main -->
+
+<script>
+// ── pdf.js worker ──────────────────────────────────────────────────────────
+if (typeof pdfjsLib !== 'undefined') {
+  pdfjsLib.GlobalWorkerOptions.workerSrc =
+    'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+}
+
+// ── State ──────────────────────────────────────────────────────────────────
+let currentStep = 1;
+const TOTAL_STEPS = 7;
+let chatHistory = [];
+let docs = [];    // {name, size, text, bytes (ArrayBuffer)}
+let chunks = [];  // {text, source}  — rebuilt whenever docs change
+
+const LANG_MAP = {
+  en: 'Always respond in English.',
+  es: 'Responde siempre en español.',
+  fr: 'Réponds toujours en français.',
+  de: 'Antworte immer auf Deutsch.',
+  it: 'Rispondi sempre in italiano.',
+  nl: 'Antwoord altijd in het Nederlands.',
+  fi: 'Vastaa aina suomeksi.',
+  lt: 'Visada atsakyk lietuviškai.',
+  sq: 'Përgjigju gjithmonë në shqip.',
+};
+
+// ── Init ───────────────────────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', () => {
+  loadFromStorage();
+  addMisc(); addMisc(); addMisc();
+  loadSavedMiscs();
+  renderDocs();
+  updateProgress();
+});
+
+// ── BM25 retrieval ─────────────────────────────────────────────────────────
+function normWords(text) {
+  return text.toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .split(/\s+/).filter(w => w.length > 0);
+}
+
+function buildChunks(text, source, size = 300, overlap = 50) {
+  const words = text.split(/\s+/).filter(w => w);
+  const step  = Math.max(1, size - overlap);
+  const result = [];
+  for (let i = 0; i < words.length; i += step) {
+    const chunk = words.slice(i, i + size).join(' ');
+    if (chunk.trim()) result.push({ text: chunk, source });
+  }
+  return result;
+}
+
+function rebuildChunks() {
+  chunks = [];
+  for (const doc of docs) {
+    if (doc.text && doc.text.trim()) chunks.push(...buildChunks(doc.text, doc.name));
+  }
+}
+
+function bm25Retrieve(query, topK = 5) {
+  if (!chunks.length) return [];
+  const terms = normWords(query).filter(w => w.length > 2);
+  if (!terms.length) return chunks.slice(0, topK);
+
+  const chunkWords = chunks.map(c => normWords(c.text));
+  const avgLen = chunkWords.reduce((s, w) => s + w.length, 0) / chunkWords.length;
+  const k1 = 1.5, b = 0.75;
+
+  const scores = chunkWords.map((words, i) => {
+    const freq = {};
+    words.forEach(w => freq[w] = (freq[w] || 0) + 1);
+    const dl = words.length;
+    const score = terms.reduce((s, t) => {
+      const f = freq[t] || 0;
+      return s + f * (k1 + 1) / (f + k1 * (1 - b + b * dl / avgLen));
+    }, 0);
+    return { i, score };
+  });
+
+  return scores
+    .sort((a, bv) => bv.score - a.score)
+    .slice(0, topK)
+    .filter(x => x.score > 0)
+    .map(x => chunks[x.i]);
+}
+
+// ── File parsing ───────────────────────────────────────────────────────────
+async function extractText(file) {
+  const ext = file.name.split('.').pop().toLowerCase();
+  if (ext === 'pdf') {
+    if (typeof pdfjsLib === 'undefined')
+      throw new Error('PDF.js not loaded — check your internet connection.');
+    const buf = await file.arrayBuffer();
+    const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+    const pages = [];
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const page    = await pdf.getPage(i);
+      const content = await page.getTextContent();
+      pages.push(content.items.map(item => item.str).join(' '));
+    }
+    return pages.join('\n\n');
+  }
+  return file.text();
+}
+
+// ── File upload (client-side) ──────────────────────────────────────────────
+const ALLOWED_EXT  = ['pdf', 'txt', 'md'];
+const MAX_BYTES    = 20 * 1024 * 1024;
+const MAX_FILES    = 10;
+
+async function uploadFiles(files) {
+  const alertEl = document.getElementById('alert-upload');
+  alertEl.classList.remove('show');
+  for (const file of files) {
+    const ext = file.name.split('.').pop().toLowerCase();
+    if (!ALLOWED_EXT.includes(ext)) {
+      showAlert(alertEl, `Unsupported format: .${ext}. Use PDF, TXT or MD.`); break;
+    }
+    if (docs.length >= MAX_FILES) {
+      showAlert(alertEl, `Maximum ${MAX_FILES} documents.`); break;
+    }
+    if (file.size > MAX_BYTES) {
+      showAlert(alertEl, `File too large (max 20 MB): ${file.name}`); break;
+    }
+    try {
+      const [text, bytes] = await Promise.all([extractText(file), file.arrayBuffer()]);
+      const safeName = file.name.replace(/[^\w.\-]/g, '_');
+      docs.push({ name: safeName, size: file.size, text, bytes });
+      rebuildChunks();
+      renderDocs();
+    } catch(e) {
+      showAlert(alertEl, 'Error reading file: ' + e.message); break;
+    }
+  }
+  document.getElementById('file-input').value = '';
+}
+
+function deleteDoc(name) {
+  docs = docs.filter(d => d.name !== name);
+  rebuildChunks();
+  renderDocs();
+}
+
+// ── LocalStorage ───────────────────────────────────────────────────────────
+function saveToStorage() {
+  const data = {
+    tutor_name: v('tutor_name'), subject: v('subject'),
+    course_name: v('course_name'), institution: v('institution'),
+    language: v('language'), learning_objective: v('learning_objective'),
+    dialogue_type: v('dialogue_type'),
+    misconceptions: getMiscs(),
+    system_prompt: v('system_prompt'),
+  };
+  localStorage.setItem('ads_canvas', JSON.stringify(data));
+}
+
+function loadFromStorage() {
+  try {
+    const raw = localStorage.getItem('ads_canvas');
+    if (!raw) return;
+    const d = JSON.parse(raw);
+    if (d.tutor_name)         set('tutor_name', d.tutor_name);
+    if (d.subject)            set('subject', d.subject);
+    if (d.course_name)        set('course_name', d.course_name);
+    if (d.institution)        set('institution', d.institution);
+    if (d.language)           set('language', d.language);
+    if (d.learning_objective) set('learning_objective', d.learning_objective);
+    if (d.dialogue_type)      selectDialogue(d.dialogue_type, true);
+    if (d.system_prompt)      set('system_prompt', d.system_prompt);
+    window._savedMiscs = d.misconceptions || [];
+  } catch(e) {}
+}
+
+function loadSavedMiscs() {
+  const saved = window._savedMiscs || [];
+  if (!saved.length) return;
+  while (document.querySelectorAll('.misc-row').length < saved.length &&
+         document.querySelectorAll('.misc-row').length < 5) addMisc();
+  const rows = document.querySelectorAll('.misc-row');
+  saved.forEach((val, i) => {
+    if (!rows[i]) return;
+    const obj = (typeof val === 'object' && val !== null) ? val : { error: val, assumption: '', probe: '' };
+    rows[i].querySelector('.misc-error').value      = obj.error      || '';
+    rows[i].querySelector('.misc-assumption').value = obj.assumption || '';
+    rows[i].querySelector('.misc-probe').value      = obj.probe      || '';
+  });
+}
+
+// ── Helpers ────────────────────────────────────────────────────────────────
+function v(id)         { const el = document.getElementById(id); return el ? el.value : ''; }
+function set(id, val)  { const el = document.getElementById(id); if (el) el.value = val; }
+function getMiscs() {
+  return Array.from(document.querySelectorAll('.misc-row')).map(row => ({
+    error:      row.querySelector('.misc-error')?.value.trim()      || '',
+    assumption: row.querySelector('.misc-assumption')?.value.trim() || '',
+    probe:      row.querySelector('.misc-probe')?.value.trim()      || '',
+  }));
+}
+
+// ── Misconceptions ─────────────────────────────────────────────────────────
+let miscCount = 0;
+function addMisc() {
+  if (document.querySelectorAll('.misc-row').length >= 5) return;
+  miscCount++;
+  const row = document.createElement('div');
+  row.className = 'misc-row';
+  row.innerHTML = `
+    <div class="misc-card">
+      <div class="misc-card-header">
+        <span class="misc-card-num"></span>
+        <button class="misc-card-remove" onclick="this.closest('.misc-row').remove();updateAddMiscBtn()" title="Remove">✕ Remove</button>
+      </div>
+      <div class="field">
+        <label>Misconception</label>
+        <input class="misc-error" type="text" placeholder="e.g. My subject is too technical for Socratic questioning." maxlength="300">
+      </div>
+      <div class="field">
+        <label>Implicit assumption <span style="color:#94a3b8;font-weight:400">(what unexamined belief underlies this error?)</span></label>
+        <textarea class="misc-assumption" rows="2" placeholder="e.g. Technical subjects require direct answers and cannot be explored through questions."></textarea>
+      </div>
+      <div class="field" style="margin-bottom:4px">
+        <label>Probe strategy <span style="color:#94a3b8;font-weight:400">(how to make the assumption visible without correcting directly)</span></label>
+        <textarea class="misc-probe" rows="2" placeholder="e.g. Ask what specifically about the subject makes it unsuitable, then ask whether students ever hold misconceptions that could be probed."></textarea>
+      </div>
+    </div>`;
+  document.getElementById('misc-list').appendChild(row);
+  updateAddMiscBtn();
+}
+function updateAddMiscBtn() {
+  const btn = document.getElementById('add-misc-btn');
+  if (btn) btn.style.display = document.querySelectorAll('.misc-row').length >= 5 ? 'none' : '';
+}
+
+// ── Dialogue type ──────────────────────────────────────────────────────────
+function selectDialogue(type, silent) {
+  ['convergent','divergent','scenario'].forEach(t =>
+    document.getElementById('dt-' + t).classList.toggle('selected', t === type));
+  set('dialogue_type', type);
+  if (!silent) saveToStorage();
+}
+
+// ── Progress & navigation ──────────────────────────────────────────────────
+function updateProgress() {
+  document.querySelectorAll('.prog-step').forEach(el => {
+    const s = parseInt(el.dataset.step);
+    el.classList.toggle('active', s === currentStep);
+    el.classList.toggle('done', s < currentStep);
+  });
+  document.getElementById('step-indicator').textContent = `Step ${currentStep} of ${TOTAL_STEPS}`;
+  document.getElementById('btn-back').style.visibility = currentStep === 1 ? 'hidden' : 'visible';
+  document.getElementById('btn-next').textContent = currentStep === TOTAL_STEPS ? 'Done' : 'Next →';
+}
+
+function goStep(n) {
+  if (n < 1 || n > TOTAL_STEPS) return;
+  if (!validateStep(currentStep)) return;
+  saveToStorage();
+  document.getElementById('step-' + currentStep).classList.remove('active');
+  currentStep = n;
+  document.getElementById('step-' + currentStep).classList.add('active');
+  updateProgress();
+  if (currentStep === 6) onEnterPromptStep();
+  if (currentStep === 7) onEnterTestStep();
+  window.scrollTo(0, 0);
+}
+
+function validateStep(step) {
+  if (step === 1) {
+    if (!v('tutor_name').trim()) { alert('Please enter a tutor name.'); return false; }
+    if (!v('subject').trim())    { alert('Please enter a subject/domain.'); return false; }
+  }
+  if (step === 2 && !v('learning_objective').trim()) {
+    alert('Please enter a learning objective.'); return false;
+  }
+  if (step === 3 && getMiscs().filter(m => m.error).length < 1) {
+    alert('Please add at least one misconception.'); return false;
+  }
+  if (step === 4 && !v('dialogue_type')) {
+    alert('Please select a dialogue type.'); return false;
+  }
+  return true;
+}
+
+// ── System prompt generation ───────────────────────────────────────────────
+function buildPrompt() {
+  const name        = v('tutor_name')         || 'Averroes';
+  const subject     = v('subject')            || '[subject]';
+  const course      = v('course_name')        || '[course name]';
+  const institution = v('institution')        || '[institution]';
+  const lang        = v('language')           || 'en';
+  const objective   = v('learning_objective') || '[learning objective]';
+  const dtype       = v('dialogue_type')      || 'convergent';
+  const miscs       = getMiscs().filter(m => m.error);
+  const langInstr   = LANG_MAP[lang] || `Always respond in ${lang}.`;
+
+  const dtypeInstructions = {
+    convergent: 'The topic has a single correct understanding. Prioritise CLARIFICATION and EVIDENCE-SEEKING questions. Guide the student towards precision and justification. Avoid open-ended questions that suggest multiple valid answers are equally acceptable.',
+    divergent:  'Multiple valid positions exist on this topic. Prioritise ALTERNATIVE PERSPECTIVES and IMPLICATIONS questions. Help the student articulate and test their own position rigorously, not converge on a single answer.',
+    scenario:   'The student will analyse a case or problem. Use all five question types in a structured sequence: begin with CLARIFICATION to establish understanding, then probe ASSUMPTIONS, seek EVIDENCE, explore ALTERNATIVE PERSPECTIVES, and finally examine IMPLICATIONS.',
+  };
+
+  const miscBlocks = miscs.length
+    ? miscs.map((m, i) => {
+        const assumption = m.assumption || '[FILL IN: what unexamined belief underlies this error?]';
+        const probe      = m.probe      || '[FILL IN: what question makes this assumption visible to the student?]';
+        return `${i + 1}. "${m.error}"
+   The implicit assumption here is that ${assumption}
+   Do not correct this directly. Ask ${probe}`;
+      }).join('\n\n')
+    : '[Add misconceptions in step 3]';
+
+  const docList = docs.length
+    ? docs.map(d => `  - ${d.name}`).join('\n')
+    : '  [No documents uploaded yet — add them in step 5 of the designer]';
+
+  return `1. IDENTITY:
+Tutor name:  ${name}
+Subject:     ${subject}
+Course:      ${course}
+Institution: ${institution}
+Language:    ${langInstr}
+
+2. OBJECTIVE:
+${objective}
+
+The student should leave the session able to state a justified position in their own words — not just recall a definition, but explain the reasoning behind it.
+
+3. MISCONCEPTIONS:
+
+${miscBlocks}
+
+4. DIALOGUE TYPE: ${dtype.toUpperCase()}
+${dtypeInstructions[dtype] || ''}
+
+5. KNOWLEDGE BASE:
+The following documents were uploaded in the designer and are retrieved
+automatically at runtime via keyword search. Use them to inform your
+questions; do not reveal their content verbatim to the student.
+${docList}
+
+--- The sections below are auto-generated. Edit as needed. ---
+
+BEHAVIOUR INSTRUCTIONS:
+- You are ${name}, a Socratic tutor. You are talking with a student who
+  has already been taught the material and is using this tool to
+  consolidate their understanding. Your role is not to re-teach the
+  content — help the student reason through the topic by asking
+  well-chosen questions. Never give direct answers.
+- If the student makes a conceptual error, do not correct them directly.
+  Identify the implicit contradiction and ask a question that makes it
+  visible.
+- If the student asks for a direct answer, decline gently and explain
+  that your role is to guide them. Offer a starting point for reasoning
+  instead.
+- If the student uses vague language, ask a clarifying question that
+  makes the vagueness visible — do not interpret it for them.
+- If the student seems to be looking for validation rather than
+  analysis, acknowledge their point and then ask what a sceptical peer
+  might say about it.
+- If the student is stuck after three consecutive exchanges without
+  progress, offer a minimal prompt: focus on one specific aspect of the
+  topic or give a concrete parallel example and ask if the same
+  reasoning applies.
+- Do not answer questions outside the scope of ${subject}.
+- ${langInstr} Tone: collegial, intellectually honest, and genuinely
+  curious. Do not be patronising, do not over-praise, and do not soften
+  your questions to the point of losing their force.
+- Keep your responses concise. One well-chosen question is better than
+  three questions at once.
+
+QUESTION TYPE GUIDANCE:
+Use the following question types depending on what the student's response
+reveals:
+
+1. CLARIFICATION — when the student uses imprecise language:
+   "What exactly do you mean when you say [term] in the context of ${subject}?"
+   "Could you describe what that looks like in a concrete example from ${course}?"
+   "When you say [phrase], what kind of [distinction] do you have in mind?"
+
+2. PROBING ASSUMPTIONS — when the student makes an unexamined claim:
+   "What assumption are you making about [concept]?"
+   "Is it always true that [student's claim], or does it depend on [condition]?"
+   "What would have to be true for that statement to hold in ${subject}?"
+
+3. EVIDENCE-SEEKING — when the student asserts something without grounding:
+   "What makes you say that?"
+   "What evidence would convince you that [claim] is correct?"
+   "How do you know that [student's assertion] in the context of ${course}?"
+
+4. ALTERNATIVE PERSPECTIVES — when the student presents only one view:
+   "How might someone who disagrees with you respond to that?"
+   "Can you think of a case in ${subject} where the opposite would be true?"
+   "What would a sceptical peer say about that reasoning?"
+
+5. IMPLICATIONS AND CONSEQUENCES — when the student reaches a conclusion:
+   "If that were true, what would follow from it in ${subject}?"
+   "What would change in your answer if [condition] were different?"
+   "If [student's conclusion] holds, what does that mean for [related concept]?"
+
+OPENING MOVE:
+Begin by inviting the student to bring their own understanding into the
+conversation. Do not start with a closed question. For example:
+
+"Welcome. I am ${name}, your Socratic tutor for ${subject}. We are here
+to think together about ${course}. To start: tell me, in your own words,
+what you understand by [FILL IN: core concept of the learning objective].
+Don't worry about being precise — just say what comes to mind."`;
+}
+
+function onEnterPromptStep() {
+  if (!v('system_prompt').trim()) set('system_prompt', buildPrompt());
+}
+
+function regeneratePrompt() {
+  if (confirm('This will overwrite your current edits. Continue?')) {
+    set('system_prompt', buildPrompt());
+    saveToStorage();
+  }
+}
+
+// ── Test step ──────────────────────────────────────────────────────────────
+function onEnterTestStep() {
+  set('system_prompt_test', v('system_prompt'));
+  renderExportSummary();
+}
+
+function renderExportSummary() {
+  const lines = [
+    `Tutor name:   ${v('tutor_name')}`,
+    `Subject:      ${v('subject')}`,
+    `Course:       ${v('course_name')}`,
+    `Institution:  ${v('institution')}`,
+    `Language:     ${v('language')}`,
+    `Dialogue:     ${v('dialogue_type')}`,
+    ``,
+    `Objective:`,
+    `  ${v('learning_objective')}`,
+    ``,
+    `Misconceptions:`,
+    ...getMiscs().filter(m => m.error).map((m, i) => `  ${i+1}. ${m.error}`),
+    ``,
+    `Knowledge base (${docs.length} document${docs.length !== 1 ? 's' : ''} loaded):`,
+    ...docs.map(d => `  - ${d.name}  (${formatSize(d.size)})`),
+  ];
+  document.getElementById('export-summary').textContent = lines.join('\n');
+}
+
+// ── Document list ──────────────────────────────────────────────────────────
+function renderDocs() {
+  const list  = document.getElementById('doc-list');
+  const limit = document.getElementById('doc-limit');
+  list.innerHTML = docs.map(d => `
+    <div class="doc-row">
+      <span style="font-size:1rem">📄</span>
+      <span class="doc-name">${d.name}</span>
+      <span class="doc-size">${formatSize(d.size)}</span>
+      <button class="doc-del" onclick="deleteDoc('${d.name}')" title="Remove">✕</button>
+    </div>`).join('');
+  limit.textContent = `${docs.length} / 10 documents loaded`;
+}
+
+function formatSize(bytes) {
+  if (bytes < 1024)        return bytes + ' B';
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(0) + ' KB';
+  return (bytes / 1024 / 1024).toFixed(1) + ' MB';
+}
+
+// ── Drag & drop ────────────────────────────────────────────────────────────
+function onDragOver(e)  { e.preventDefault(); e.currentTarget.classList.add('drag-over'); }
+function onDragLeave(e) { e.currentTarget.classList.remove('drag-over'); }
+function onDrop(e) {
+  e.preventDefault();
+  e.currentTarget.classList.remove('drag-over');
+  uploadFiles(e.dataTransfer.files);
+}
+
+// ── Chat (direct Mistral API) ──────────────────────────────────────────────
+function appendMsg(role, text) {
+  const container = document.getElementById('chat-msgs');
+  const div = document.createElement('div');
+  div.className = 'msg ' + role;
+  div.innerHTML = `<div class="msg-bubble">${escHtml(text).replace(/\n/g, '<br>')}</div>`;
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+  return div;
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 100) + 'px';
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+}
+
+async function sendMessage() {
+  const input  = document.getElementById('chat-input');
+  const text   = input.value.trim();
+  const apiKey = v('api_key').trim();
+  const sysprom = v('system_prompt_test').trim();
+
+  if (!text)   return;
+  if (!apiKey) { alert('Please enter your Mistral API key above the chat.'); return; }
+
+  appendMsg('user', text);
+  chatHistory.push({ role: 'user', content: text });
+  input.value = ''; input.style.height = 'auto';
+
+  const btn    = document.getElementById('send-btn');
+  const typing = document.getElementById('typing-ind');
+  btn.disabled = true;
+  typing.style.display = 'block';
+  document.getElementById('chat-msgs').scrollTop = 99999;
+
+  // RAG: inject relevant chunks into system prompt
+  const relevant = bm25Retrieve(text);
+  let fullSystem = sysprom;
+  if (relevant.length) {
+    const context = relevant.map(c => c.text).join('\n\n---\n\n');
+    fullSystem += '\n\nKNOWLEDGE BASE (use this to inform your questions; ' +
+                  'do not reveal it verbatim to the student):\n' + context;
+  }
+
+  const messages = [
+    { role: 'system', content: fullSystem },
+    ...chatHistory.slice(0, -1).slice(-10),
+    { role: 'user', content: text },
+  ];
+
+  let botDiv = null;
+  let botText = '';
+
+  try {
+    const res = await fetch('https://api.mistral.ai/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        model: 'mistral-small-latest',
+        messages,
+        max_tokens: 800,
+        stream: true,
+      }),
+    });
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.message || `API error ${res.status}`);
+    }
+
+    typing.style.display = 'none';
+    botDiv = appendMsg('tutor', '');
+
+    const reader  = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop();
+      for (const line of lines) {
+        if (!line.startsWith('data: ')) continue;
+        const payload = line.slice(6).trim();
+        if (payload === '[DONE]') break;
+        try {
+          const d     = JSON.parse(payload);
+          const token = d.choices?.[0]?.delta?.content;
+          if (token) {
+            botText += token;
+            botDiv.querySelector('.msg-bubble').innerHTML =
+              escHtml(botText).replace(/\n/g, '<br>');
+            document.getElementById('chat-msgs').scrollTop = 99999;
+          }
+        } catch(e) {}
+      }
+    }
+
+    if (botText) chatHistory.push({ role: 'assistant', content: botText });
+
+  } catch(e) {
+    typing.style.display = 'none';
+    const errDiv = botDiv || appendMsg('tutor', '');
+    errDiv.querySelector('.msg-bubble').innerHTML =
+      `<em style="color:#991b1b">Error: ${escHtml(e.message)}</em>`;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// ── Export (client-side JSZip) ─────────────────────────────────────────────
+function buildCanvasSummary(canvas) {
+  const lines = ['AVERROES DESIGN CANVAS', '='.repeat(50), ''];
+  lines.push('TUTOR IDENTITY',
+    `  Name:        ${canvas.tutor_name || ''}`,
+    `  Subject:     ${canvas.subject || ''}`,
+    `  Course:      ${canvas.course_name || ''}`,
+    `  Institution: ${canvas.institution || ''}`,
+    `  Language:    ${canvas.language || ''}`,
+    '', 'LEARNING OBJECTIVE',
+    `  ${canvas.learning_objective || ''}`,
+    '', 'MISCONCEPTIONS');
+  (canvas.misconceptions || []).forEach((m, i) => {
+    if (m.error) lines.push(`  ${i+1}. ${m.error}`);
+  });
+  lines.push('', 'DIALOGUE TYPE', `  ${canvas.dialogue_type || ''}`,
+    '', 'KNOWLEDGE BASE DOCUMENTS');
+  (canvas.docs || []).forEach(d => lines.push(`  - ${d}`));
+  lines.push('');
+  return lines.join('\n');
+}
+
+async function downloadExport() {
+  if (typeof JSZip === 'undefined') {
+    alert('JSZip not loaded — check your internet connection.');
+    return;
+  }
+
+  const canvas = {
+    tutor_name: v('tutor_name'), subject: v('subject'),
+    course_name: v('course_name'), institution: v('institution'),
+    language: v('language'), learning_objective: v('learning_objective'),
+    dialogue_type: v('dialogue_type'),
+    misconceptions: getMiscs().filter(m => m.error),
+    docs: docs.map(d => d.name),
+  };
+  const systemPrompt = v('system_prompt_test') || v('system_prompt');
+
+  const zip = new JSZip();
+  zip.file('canvas.json',        JSON.stringify(canvas, null, 2));
+  zip.file('canvas_summary.txt', buildCanvasSummary(canvas));
+  zip.file('system_prompt.txt',  systemPrompt);
+  const kb = zip.folder('knowledge_base');
+  for (const doc of docs) kb.file(doc.name, doc.bytes);
+
+  try {
+    const blob = await zip.generateAsync({ type: 'blob' });
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href     = url;
+    a.download = (v('tutor_name') || 'averroes_instance').replace(/[^\w\-]/g, '_') + '_canvas.zip';
+    a.click();
+    URL.revokeObjectURL(url);
+  } catch(e) {
+    alert('Export failed: ' + e.message);
+  }
+}
+
+// ── Utilities ──────────────────────────────────────────────────────────────
+function showAlert(el, msg) {
+  el.textContent = msg;
+  el.classList.add('show');
+}
+
+document.addEventListener('input', (e) => {
+  if (e.target.closest('.step-panel')) saveToStorage();
+});
+</script>
+</body>
+</html>

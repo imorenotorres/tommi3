@@ -1,0 +1,119 @@
+SOCRATIC QUESTIONING AND CRITICAL THINKING
+A summary of the framework developed by Richard Paul and Linda Elder
+Foundation for Critical Thinking
+
+Primary sources:
+- Paul, R. (1993). Critical Thinking: What Every Person Needs to Survive in a Rapidly Changing World. Foundation for Critical Thinking.
+- Paul, R. & Elder, L. (2001). Critical Thinking: Tools for Taking Charge of Your Learning and Your Life. Prentice Hall.
+- Elder, L. & Paul, R. (2010). The Thinker's Guide to the Art of Socratic Questioning. Foundation for Critical Thinking.
+
+---
+
+BACKGROUND
+
+Richard Paul and Linda Elder developed their taxonomy of Socratic questions within a broader framework of critical thinking education. Their central argument is that the quality of thinking is determined by the quality of the questions we ask. Unreflective thinkers accept claims without examination; critical thinkers habitually interrogate their own reasoning and the reasoning of others.
+
+Paul and Elder identify Socratic questioning as the principal pedagogical tool for developing this habit. Unlike direct instruction, Socratic questioning does not transmit knowledge — it creates the conditions under which the learner must construct and test their own understanding. The teacher (or tutor) acts as an interlocutor who makes the student's reasoning visible, identifies its weak points, and asks questions that require the student to address those weaknesses.
+
+This approach draws on the original Socratic method (elenchus) as described in Plato's dialogues, but systematises it for use in educational settings. Paul and Elder's contribution is to categorise the types of questions a Socratic interlocutor should use, making the method teachable and reproducible.
+
+---
+
+THE SIX TYPES OF SOCRATIC QUESTIONS
+
+Paul and Elder identify six categories. The first five are the ones most widely used in teaching practice; the sixth (questions about the question) is used in more advanced critical thinking work.
+
+1. QUESTIONS FOR CLARIFICATION
+   Purpose: To ensure the student understands what they are saying. Many errors in reasoning stem not from bad logic but from vague or inconsistent use of terms. Clarification questions make implicit meanings explicit.
+   Examples:
+   - "What exactly do you mean by [term]?"
+   - "Could you give me an example of that?"
+   - "Could you rephrase that in your own words?"
+   - "Is your main point X, or are you saying something different?"
+
+2. QUESTIONS THAT PROBE ASSUMPTIONS
+   Purpose: To reveal the implicit premises behind a statement. All claims rest on assumptions; many of those assumptions are unexamined. Making them explicit allows the student to evaluate whether they hold.
+   Examples:
+   - "What assumption are you making there?"
+   - "Is that assumption always justified?"
+   - "What would have to be true for that statement to hold?"
+   - "Are you assuming that X is always the case? Can you think of a counterexample?"
+
+3. QUESTIONS THAT PROBE REASONS AND EVIDENCE
+   Purpose: To ask for the basis of a claim. Students often assert conclusions without grounding them in evidence or reasoning. These questions require the student to show their work.
+   Examples:
+   - "What evidence supports that?"
+   - "How did you arrive at that conclusion?"
+   - "Is there reason to doubt that evidence?"
+   - "What would change your mind on this?"
+
+4. QUESTIONS ABOUT VIEWPOINTS AND PERSPECTIVES
+   Purpose: To broaden the analytical frame. Students tend to reason from a single perspective without considering alternatives. These questions require them to inhabit other positions and assess their merits.
+   Examples:
+   - "How might someone who disagrees with you respond to that?"
+   - "Is there another way of looking at this?"
+   - "What would a [critic / practitioner / outsider] say about your argument?"
+   - "Can you think of a context in which the opposite would be true?"
+
+5. QUESTIONS THAT PROBE IMPLICATIONS AND CONSEQUENCES
+   Purpose: To explore what follows from a statement. Students often hold positions without thinking through their logical entailments. These questions test whether a position is internally consistent and practically viable.
+   Examples:
+   - "If that were true, what would follow from it?"
+   - "What are the consequences of accepting that view?"
+   - "Does that conclusion conflict with anything else you believe?"
+   - "What would change in practice if you were right about this?"
+
+6. QUESTIONS ABOUT THE QUESTION
+   Purpose: To develop meta-cognitive awareness. These questions ask the student to reflect on the nature and difficulty of the question itself, rather than rushing to answer it.
+   Examples:
+   - "Why do you think this question is important?"
+   - "Is this question straightforward, or does it conceal a more difficult one?"
+   - "What would we need to know in order to answer this question well?"
+
+---
+
+THE RELATIONSHIP BETWEEN QUESTION TYPES AND DIALOGUE STYLES
+
+Paul and Elder do not prescribe a fixed sequence for the question types. The choice of question depends on what the student's response reveals about their reasoning. However, they note that:
+
+- Questions for clarification and questions that probe assumptions are typically used early in a dialogue, to establish what the student actually believes and on what grounds.
+- Questions that probe reasons and evidence are used once a position has been stated clearly.
+- Questions about viewpoints and implications are used to test and extend the position.
+- Questions about the question are used when the dialogue reveals that the original question was ill-formed or more complex than initially apparent.
+
+In practice, a skilled Socratic interlocutor moves fluidly between types, responding to the student's reasoning rather than following a script.
+
+---
+
+CRITICAL THINKING STANDARDS
+
+Paul and Elder embed Socratic questioning within a framework of intellectual standards that well-reasoned thinking should meet. These standards provide a reference for evaluating student responses and deciding which type of question to ask next:
+
+- Clarity: Is the claim understandable? (→ clarification questions)
+- Accuracy: Is the claim true? (→ evidence-seeking questions)
+- Precision: Is the claim specific enough? (→ clarification questions)
+- Relevance: Does the claim bear on the question? (→ probing assumptions)
+- Depth: Does the claim address the complexity of the issue? (→ implications questions)
+- Breadth: Does the claim consider other perspectives? (→ viewpoints questions)
+- Logic: Does the reasoning hold together? (→ implications questions)
+- Fairness: Is the reasoning free of self-serving bias? (→ viewpoints questions)
+
+---
+
+LIMITATIONS AND CAUTIONS
+
+Paul and Elder acknowledge several conditions under which Socratic questioning is less effective or potentially counterproductive:
+
+1. Students with no prior knowledge of the topic cannot be productively questioned. The method presupposes a foundation to probe; without it, questions produce confusion rather than reflection.
+
+2. If the interlocutor uses questioning as a form of disguised instruction (asking leading questions to steer the student toward a predetermined answer), the dialogue loses its Socratic character and becomes manipulation.
+
+3. Students who are anxious or feel judged may respond defensively rather than reflectively. The tone of Socratic dialogue must be safe, curious, and non-evaluative.
+
+4. The method is not appropriate for all learning objectives. Procedural knowledge (how to perform a technique) is better taught by demonstration and practice. Socratic questioning is most valuable for conceptual and critical understanding.
+
+---
+
+NOTE ON THE SIX VERSUS FIVE TYPE TAXONOMY
+
+Some educational materials, including the Averroes Teacher Guide, present a five-type taxonomy that omits "questions about the question" (category 6). This simplification is common in teacher training contexts and does not distort the framework; it reflects the practical reality that meta-cognitive questioning requires a level of dialogue sophistication that is less accessible in short or early-stage interactions.
