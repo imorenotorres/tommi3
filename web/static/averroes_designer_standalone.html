@@ -130,6 +130,7 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#f0f3f8;color:#1a
     <div class="hdr-title">Averroes Designer <span class="hdr-badge">Standalone</span></div>
     <div class="hdr-sub">Design and test your Socratic Tutor — no server required</div>
   </div>
+  <button onclick="saveOffline()" style="margin-left:auto;background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:7px;padding:8px 16px;font-size:.8rem;font-weight:600;cursor:pointer;white-space:nowrap" onmouseover="this.style.background='rgba(255,255,255,.25)'" onmouseout="this.style.background='rgba(255,255,255,.15)'">⬇ Save for offline use</button>
 </div>
 
 <div class="progress" id="progress-bar">
@@ -965,6 +966,23 @@ async function downloadExport() {
     URL.revokeObjectURL(url);
   } catch(e) {
     alert('Export failed: ' + e.message);
+  }
+}
+
+// ── Save for offline use ───────────────────────────────────────────────────
+async function saveOffline() {
+  try {
+    const res  = await fetch(window.location.href);
+    const html = await res.text();
+    const blob = new Blob([html], { type: 'text/html' });
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href     = url;
+    a.download = 'averroes_designer.html';
+    a.click();
+    URL.revokeObjectURL(url);
+  } catch(e) {
+    alert('Could not download the file: ' + e.message);
   }
 }
 
