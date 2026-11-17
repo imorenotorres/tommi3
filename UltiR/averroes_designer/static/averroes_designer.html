@@ -117,8 +117,8 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#f0f3f8;color:#1a
 .send-btn:hover{background:#1a4d8f}
 .send-btn:disabled{background:#94a3b8;cursor:default}
 .api-key-row{display:flex;gap:8px;align-items:center;margin-bottom:12px}
-.api-key-row input{flex:1;border:1px solid #d1dff5;border-radius:8px;padding:7px 11px;font-size:.83rem;font-family:inherit;outline:none}
-.api-key-row input:focus{border-color:#2563a8}
+.api-key-row input,.api-key-row select{flex:1;border:1px solid #d1dff5;border-radius:8px;padding:7px 11px;font-size:.83rem;font-family:inherit;outline:none}
+.api-key-row input:focus,.api-key-row select:focus{border-color:#2563a8}
 .api-note{font-size:.72rem;color:#94a3b8;margin-top:4px}
 
 /* Export */
@@ -294,12 +294,26 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#f0f3f8;color:#1a
   <div class="step-panel" id="step-7">
     <div class="card">
       <div class="card-title">Test your tutor</div>
-      <div class="card-sub">Enter your Mistral API key to run a live test session. The key is used only for this session and is never stored on the server.</div>
+      <div class="card-sub">Run a live test session with the AI model configured on the server, or choose another provider and use your own API key.</div>
 
       <div class="api-key-row">
-        <input type="password" id="api_key" placeholder="Mistral API key  (sk-…)">
+        <select id="llm_provider" onchange="onProviderChange()" aria-label="AI provider">
+          <option value="server" selected>Server default (no key needed)</option>
+          <option value="mistral">Mistral (own key)</option>
+          <option value="openai">OpenAI (own key)</option>
+          <option value="anthropic">Anthropic (Claude) (own key)</option>
+          <option value="gemini">Google Gemini (own key)</option>
+          <option value="custom">Custom (OpenAI-compatible)</option>
+        </select>
+        <input type="text" id="llm_model" placeholder="Model" aria-label="Model">
       </div>
-      <div class="api-note">Your key is sent with each request and discarded immediately. It is not stored server-side.</div>
+      <div class="api-key-row" id="llm_base_row" style="display:none">
+        <input type="text" id="llm_base_url" placeholder="Base URL, e.g. https://openrouter.ai/api/v1" aria-label="Base URL">
+      </div>
+      <div class="api-key-row" id="llm_key_row">
+        <input type="password" id="api_key" placeholder="API key" aria-label="API key">
+      </div>
+      <div class="api-note" id="llm_note"></div>
 
       <div class="test-layout" style="margin-top:16px">
         <div class="test-panel">
@@ -807,14 +821,48 @@ function handleKey(e) {
   if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
 }
 
+// Test-chat providers. Defaults only; keep in sync with _LLM_PROVIDERS in designer.py.
+const LLM_PROVIDERS = {
+  server:    { model: '' },  // uses the LLM configured in the server's .env
+  mistral:   { model: 'mistral-small-latest' },
+  openai:    { model: 'gpt-4.1-mini' },
+  anthropic: { model: 'claude-haiku-5-5' },
+  gemini:    { model: 'gemini-2.5-flash' },
+  custom:    { model: '' },
+};
+const LLM_NOTE = 'Your key is sent with each request and discarded immediately. It is not stored server-side.';
+const LLM_NOTE_CUSTOM = 'Any OpenAI-compatible endpoint (OpenRouter, Groq, DeepSeek, vLLM…), reached from the server. ' +
+  'The key is optional if the endpoint does not need one. Private or local network addresses are refused.';
+
+const LLM_NOTE_SERVER = 'Uses the AI model configured on the server. No API key needed.';
+
+function onProviderChange() {
+  const provider = v('llm_provider');
+  const custom = provider === 'custom', server = provider === 'server';
+  const model = document.getElementById('llm_model');
+  model.value = LLM_PROVIDERS[provider].model;
+  model.style.display = server ? 'none' : '';
+  document.getElementById('llm_base_row').style.display = custom ? '' : 'none';
+  document.getElementById('llm_key_row').style.display = server ? 'none' : '';
+  document.getElementById('api_key').placeholder = custom ? 'API key (optional)' : 'API key';
+  document.getElementById('llm_note').textContent = server ? LLM_NOTE_SERVER : custom ? LLM_NOTE_CUSTOM : LLM_NOTE;
+}
+onProviderChange();
+
 async function sendMessage() {
-  const input   = document.getElementById('chat-input');
-  const text    = input.value.trim();
-  const apiKey  = v('api_key').trim();
-  const sysprom = v('system_prompt_test').trim();
+  const input    = document.getElementById('chat-input');
+  const text     = input.value.trim();
+  const apiKey   = v('api_key').trim();
+  const sysprom  = v('system_prompt_test').trim();
+  const provider = v('llm_provider');
+  const model    = v('llm_model').trim();
+  const baseUrl  = v('llm_base_url').trim();
 
   if (!text) return;
-  if (!apiKey) { alert('Please enter your Mistral API key above the chat.'); return; }
+  if (provider === 'custom') {
+    if (!/^https?:\/\/./i.test(baseUrl)) { alert('Please enter the base URL of your OpenAI-compatible endpoint (starting with http:// or https://).'); return; }
+    if (!model) { alert('Please enter the model name for your custom endpoint.'); return; }
+  } else if (provider !== 'server' && !apiKey) { alert('Please enter your API key above the chat.'); return; }
 
   appendMsg('user', text);
   chatHistory.push({ role: 'user', content: text });
@@ -837,12 +885,21 @@ async function sendMessage() {
         message: text,
         history: chatHistory.slice(0, -1).slice(-10),
         system_prompt: sysprom,
-        api_key: apiKey,
+        api_key: provider === 'server' ? '' : apiKey,
+        provider,
+        model: provider === 'server' ? '' : model,
+        base_url: provider === 'custom' ? baseUrl : '',
       }),
     });
 
     typing.style.display = 'none';
     botDiv = appendMsg('tutor', '');
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      botDiv.querySelector('.msg-bubble').innerHTML =
+        '<em style="color:#991b1b">' + escHtml(typeof err.detail === 'string' ? err.detail : `Error ${res.status}`) + '</em>';
+      return;
+    }
 
     const reader  = res.body.getReader();
     const decoder = new TextDecoder();

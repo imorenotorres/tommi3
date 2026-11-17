@@ -27,9 +27,11 @@ Public routes (no login, same as when these pages lived in web/static):
 legacy_router redirects the old /static/... URLs to the routes above.
 """
 
+import ipaddress
 import json
 import os
 import re
+import socket
 import time
 import unicodedata
 import uuid
@@ -37,7 +39,9 @@ import zipfile
 from collections import Counter
 from io import BytesIO
 from pathlib import Path
+from urllib.parse import quote, urlparse
 
+import httpx
 from fastapi import APIRouter, Cookie, Depends, File, HTTPException, Request, Response, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, StreamingResponse
 from starlette.concurrency import run_in_threadpool
@@ -61,7 +65,40 @@ _TOP_K            = 5
 _SESSION_COOKIE   = "ads_sid"
 _SESSION_TTL_H    = 24
 
-MISTRAL_MODEL = os.environ.get("AVERROES_DESIGNER_MODEL", "mistral-small-latest")
+# Test chat with provider "server" (the default) uses the LLM configured in .env via
+# web/llm_client.py (LLM_PROVIDER + MISTRAL_API_KEY / OLLAMA_* / VLLM_*).
+
+
+def _server_model() -> str | None:
+    """AVERROES_DESIGNER_MODEL if set, else the model set in .env for LLM_PROVIDER.
+    None lets llm_client use its default (it reads OLLAMA_MODEL / VLLM_MODEL itself,
+    but not MISTRAL_MODEL, hence the explicit lookup)."""
+    if os.environ.get("AVERROES_DESIGNER_MODEL"):
+        return os.environ["AVERROES_DESIGNER_MODEL"]
+    if os.environ.get("LLM_PROVIDER", "mistral").lower() == "mistral":
+        return os.environ.get("MISTRAL_MODEL") or None
+    return None
+
+# Test-chat providers where the teacher brings their own key instead of using the
+# server's LLM. The model is editable in the page, these are only the defaults. Keep
+# in sync with LLM_PROVIDERS in static/averroes_designer.html and
+# static/averroes_designer_standalone.html.
+# "custom" is any OpenAI-compatible endpoint (OpenRouter, Groq, DeepSeek, vLLM, ...).
+_LLM_PROVIDERS = {
+    "mistral":   {"base": "https://api.mistral.ai/v1",                        "model": "mistral-small-latest"},
+    "openai":    {"base": "https://api.openai.com/v1",                        "model": "gpt-4.1-mini"},
+    "anthropic": {"base": "https://api.anthropic.com/v1",                     "model": "claude-haiku-5-5"},
+    "gemini":    {"base": "https://generativelanguage.googleapis.com/v1beta", "model": "gemini-2.5-flash"},
+    "custom":    {"base": "",                                                 "model": ""},
+}
+_MAX_TOKENS = 800
+# OpenAI and Gemini count hidden reasoning tokens against the output limit, so a
+# reasoning model given 800 tokens can return an empty answer.
+_REASONING_MAX_TOKENS = 4096
+# A custom base URL makes the server send a request to an address the user typed.
+# Private, loopback and link-local addresses are refused unless this is set (e.g.
+# for a model hosted on the university's internal network).
+_ALLOW_PRIVATE_URLS = os.environ.get("AVERROES_DESIGNER_ALLOW_PRIVATE_URLS", "").lower() in ("1", "true", "yes")
 
 
 # ── Session helpers ───────────────────────────────────────────────────────────
@@ -218,6 +255,116 @@ def _build_canvas_summary(canvas: dict) -> str:
     return "\n".join(lines)
 
 
+# ── Test-chat LLM providers ───────────────────────────────────────────────────
+
+def _check_custom_base_url(url: str) -> str:
+    """Validate a user-supplied base URL. Blocking (DNS); call in a thread."""
+    parsed = urlparse(url)
+    if parsed.scheme not in ("http", "https") or not parsed.hostname:
+        raise HTTPException(400, detail="Base URL must start with http:// or https://")
+    if not _ALLOW_PRIVATE_URLS:
+        try:
+            infos = socket.getaddrinfo(parsed.hostname, parsed.port or (443 if parsed.scheme == "https" else 80))
+        except (socket.gaierror, UnicodeError):
+            raise HTTPException(400, detail="Cannot resolve the base URL host")
+        for info in infos:
+            if not ipaddress.ip_address(info[4][0].split("%")[0]).is_global:
+                raise HTTPException(400, detail="Base URL points to a private or local address")
+    return url.rstrip("/")
+
+
+def _api_error_message(status: int, text: str) -> str:
+    """Pull a readable message out of the error bodies the providers return."""
+    try:
+        data = json.loads(text)
+    except ValueError:
+        data = None
+    if isinstance(data, list) and data:
+        data = data[0]
+    msg = None
+    if isinstance(data, dict):
+        err = data.get("error")
+        if isinstance(err, dict):
+            msg = err.get("message")
+        elif isinstance(err, str):
+            msg = err
+        detail = data.get("detail")
+        msg = msg or data.get("message") or (detail if isinstance(detail, str) else None)
+    return f"API error {status}: {msg}" if msg else f"API error {status}"
+
+
+async def _stream_server_llm(messages: list[dict]):
+    """Yield text tokens from the LLM configured in .env (web/llm_client.py)."""
+    from llm_client import LLMClient
+    try:
+        client = await run_in_threadpool(LLMClient)
+    except Exception as e:  # e.g. MISTRAL_API_KEY not configured
+        raise RuntimeError(f"The server's AI model is not configured ({e}). Choose a provider and enter your own API key.")
+    stream = await client.chat.stream_async(model=_server_model(), messages=messages, max_tokens=_MAX_TOKENS)
+    async for chunk in stream:
+        token = chunk.data.choices[0].delta.content
+        if token:
+            yield token
+
+
+async def _stream_llm(provider: str, api_key: str, model: str, base: str, messages: list[dict]):
+    """Yield text tokens from the provider. messages[0] is the system prompt."""
+    system, turns = messages[0]["content"], messages[1:]
+    headers = {"Content-Type": "application/json"}
+    if provider == "anthropic":
+        url = f"{base}/messages"
+        headers.update({"x-api-key": api_key, "anthropic-version": "2023-06-01"})
+        payload = {"model": model, "system": system, "messages": turns,
+                   "max_tokens": _MAX_TOKENS, "stream": True}
+    elif provider == "gemini":
+        url = f"{base}/models/{quote(model, safe='')}:streamGenerateContent?alt=sse"
+        headers["x-goog-api-key"] = api_key
+        payload = {
+            "systemInstruction": {"parts": [{"text": system}]},
+            "contents": [
+                {"role": "model" if t["role"] == "assistant" else "user", "parts": [{"text": t["content"]}]}
+                for t in turns
+            ],
+            "generationConfig": {"maxOutputTokens": _REASONING_MAX_TOKENS},
+        }
+    else:  # mistral, openai, custom: OpenAI chat-completions format
+        url = f"{base}/chat/completions"
+        if api_key:
+            headers["Authorization"] = f"Bearer {api_key}"
+        payload = {"model": model, "messages": messages, "stream": True}
+        if provider == "openai":
+            payload["max_completion_tokens"] = _REASONING_MAX_TOKENS
+        else:
+            payload["max_tokens"] = _MAX_TOKENS
+
+    async with httpx.AsyncClient(timeout=httpx.Timeout(90, connect=10)) as client:
+        async with client.stream("POST", url, headers=headers, json=payload) as resp:
+            if resp.status_code >= 400:
+                body = (await resp.aread()).decode("utf-8", "replace")
+                raise RuntimeError(_api_error_message(resp.status_code, body))
+            async for line in resp.aiter_lines():
+                if not line.startswith("data:"):
+                    continue
+                data = line[5:].strip()
+                if not data or data == "[DONE]":
+                    continue
+                try:
+                    d = json.loads(data)
+                except ValueError:
+                    continue
+                if provider == "anthropic":
+                    if d.get("type") == "error":
+                        raise RuntimeError((d.get("error") or {}).get("message") or "API error")
+                    token = (d.get("delta") or {}).get("text") if d.get("type") == "content_block_delta" else None
+                elif provider == "gemini":
+                    parts = (((d.get("candidates") or [{}])[0].get("content")) or {}).get("parts") or []
+                    token = "".join(p.get("text", "") for p in parts if not p.get("thought"))
+                else:
+                    token = ((d.get("choices") or [{}])[0].get("delta") or {}).get("content")
+                if token:
+                    yield token
+
+
 # ── Routes ────────────────────────────────────────────────────────────────────
 
 @router.get("/averroes-designer")
@@ -299,13 +446,27 @@ async def designer_chat_stream(
     history       = body.get("history", [])[-12:]
     system_prompt = (body.get("system_prompt") or "").strip()
     api_key       = (body.get("api_key") or "").strip()
+    provider      = (body.get("provider") or "server").strip().lower()
+    model         = (body.get("model") or "").strip()[:200]
 
     if not user_message:
         raise HTTPException(400, detail="Empty message")
-    if not api_key:
-        raise HTTPException(400, detail="Mistral API key required")
+    if provider != "server" and provider not in _LLM_PROVIDERS:
+        raise HTTPException(400, detail="Unknown provider")
     if not system_prompt:
         raise HTTPException(400, detail="System prompt required")
+    if provider == "server":
+        base = ""  # key, model and endpoint all come from .env
+    elif provider == "custom":
+        # A local / self-hosted OpenAI-compatible server may not need a key.
+        base = await run_in_threadpool(_check_custom_base_url, (body.get("base_url") or "").strip())
+        if not model:
+            raise HTTPException(400, detail="Model name required for a custom endpoint")
+    else:
+        if not api_key:
+            raise HTTPException(400, detail="API key required")
+        base  = _LLM_PROVIDERS[provider]["base"]
+        model = model or _LLM_PROVIDERS[provider]["model"]
 
     chunks   = _load_chunks(sid)
     relevant = _bm25_retrieve(user_message, chunks)
@@ -328,21 +489,13 @@ async def designer_chat_stream(
 
     async def generate():
         try:
-            try:
-                from mistralai import Mistral
-            except ImportError:
-                from mistralai.client import Mistral
-            client = Mistral(api_key=api_key)
-            stream = await client.chat.stream_async(
-                model=MISTRAL_MODEL,
-                messages=messages,
-                max_tokens=800,
-            )
-            async for chunk in stream:
-                token = chunk.data.choices[0].delta.content
-                if token:
-                    yield f"data: {json.dumps({'token': token})}\n\n"
+            tokens = (_stream_server_llm(messages) if provider == "server"
+                      else _stream_llm(provider, api_key, model, base, messages))
+            async for token in tokens:
+                yield f"data: {json.dumps({'token': token})}\n\n"
             yield "data: [DONE]\n\n"
+        except httpx.HTTPError as e:
+            yield f"data: {json.dumps({'error': f'Could not reach the provider: {type(e).__name__}'})}\n\n"
         except Exception as e:
             yield f"data: {json.dumps({'error': str(e)})}\n\n"
 

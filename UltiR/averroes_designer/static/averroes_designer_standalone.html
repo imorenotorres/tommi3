@@ -97,8 +97,8 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#f0f3f8;color:#1a
 .send-btn:hover{background:#1a4d8f}
 .send-btn:disabled{background:#94a3b8;cursor:default}
 .api-key-row{display:flex;gap:8px;align-items:center;margin-bottom:12px}
-.api-key-row input{flex:1;border:1px solid #d1dff5;border-radius:8px;padding:7px 11px;font-size:.83rem;font-family:inherit;outline:none}
-.api-key-row input:focus{border-color:#2563a8}
+.api-key-row input,.api-key-row select{flex:1;border:1px solid #d1dff5;border-radius:8px;padding:7px 11px;font-size:.83rem;font-family:inherit;outline:none}
+.api-key-row input:focus,.api-key-row select:focus{border-color:#2563a8}
 .api-note{font-size:.72rem;color:#94a3b8;margin-top:4px}
 
 .export-summary{background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:18px 20px;font-size:.83rem;line-height:1.7;color:#334155;margin-bottom:20px;white-space:pre-wrap;font-family:'Courier New',monospace}
@@ -266,11 +266,24 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#f0f3f8;color:#1a
   <div class="step-panel" id="step-7">
     <div class="card">
       <div class="card-title">Test your tutor</div>
-      <div class="card-sub">Enter your Mistral API key to run a live test session. The key is sent directly to the Mistral API from your browser — it never reaches any other server.</div>
+      <div class="card-sub">Choose an AI provider and enter your API key to run a live test session. The key is sent directly from your browser to the provider you choose — it never reaches any other server.</div>
       <div class="api-key-row">
-        <input type="password" id="api_key" placeholder="Mistral API key  (sk-…)">
+        <select id="llm_provider" onchange="onProviderChange()" aria-label="AI provider">
+          <option value="mistral">Mistral</option>
+          <option value="openai">OpenAI</option>
+          <option value="anthropic">Anthropic (Claude)</option>
+          <option value="gemini">Google Gemini</option>
+          <option value="custom">Custom (OpenAI-compatible)</option>
+        </select>
+        <input type="text" id="llm_model" placeholder="Model" aria-label="Model">
       </div>
-      <div class="api-note">Your key goes directly to api.mistral.ai. It is not stored anywhere.</div>
+      <div class="api-key-row" id="llm_base_row" style="display:none">
+        <input type="text" id="llm_base_url" placeholder="Base URL, e.g. https://openrouter.ai/api/v1  or  http://localhost:11434/v1" aria-label="Base URL">
+      </div>
+      <div class="api-key-row">
+        <input type="password" id="api_key" placeholder="API key" aria-label="API key">
+      </div>
+      <div class="api-note" id="llm_note"></div>
       <div class="test-layout" style="margin-top:16px">
         <div class="test-panel">
           <div class="test-panel-title">System prompt (active)</div>
@@ -787,7 +800,111 @@ function onDrop(e) {
   uploadFiles(e.dataTransfer.files);
 }
 
-// ── Chat (direct Mistral API) ──────────────────────────────────────────────
+// ── Chat (direct call to the chosen provider) ─────────────────────────────
+// Keep defaults in sync with _LLM_PROVIDERS in designer.py.
+const MAX_TOKENS = 800;
+// OpenAI and Gemini count hidden reasoning tokens against the output limit.
+const REASONING_MAX_TOKENS = 4096;
+const LLM_PROVIDERS = {
+  mistral:   { base: 'https://api.mistral.ai/v1', model: 'mistral-small-latest',
+               note: 'Your key goes directly to api.mistral.ai. It is not stored anywhere.' },
+  openai:    { base: 'https://api.openai.com/v1', model: 'gpt-4.1-mini',
+               note: 'Your key goes directly to api.openai.com. It is not stored anywhere.' },
+  anthropic: { base: 'https://api.anthropic.com/v1', model: 'claude-haiku-5-5',
+               note: 'Your key goes directly to api.anthropic.com. It is not stored anywhere.' },
+  gemini:    { base: 'https://generativelanguage.googleapis.com/v1beta', model: 'gemini-2.5-flash',
+               note: 'Your key goes directly to generativelanguage.googleapis.com. It is not stored anywhere.' },
+  custom:    { base: '', model: '',
+               note: 'Any OpenAI-compatible endpoint (OpenRouter, Groq, DeepSeek, Ollama, LM Studio…). ' +
+                     'The key is optional for local servers. A local server must allow requests from this page ' +
+                     '(e.g. for Ollama, start it with OLLAMA_ORIGINS=*).' },
+};
+
+function onProviderChange() {
+  const p = LLM_PROVIDERS[v('llm_provider')];
+  document.getElementById('llm_model').value = p.model;
+  document.getElementById('llm_base_row').style.display = v('llm_provider') === 'custom' ? '' : 'none';
+  document.getElementById('api_key').placeholder = v('llm_provider') === 'custom' ? 'API key (optional)' : 'API key';
+  document.getElementById('llm_note').textContent = p.note;
+}
+onProviderChange();
+
+function apiErrorMessage(status, data) {
+  if (Array.isArray(data)) data = data[0];
+  let msg = null;
+  if (data && typeof data === 'object') {
+    const err = data.error;
+    msg = (err && typeof err === 'object') ? err.message : (typeof err === 'string' ? err : null);
+    msg = msg || data.message || (typeof data.detail === 'string' ? data.detail : null);
+  }
+  return msg ? `API error ${status}: ${msg}` : `API error ${status}`;
+}
+
+// Yields text tokens. messages[0] is the system prompt.
+async function* streamLLM(provider, apiKey, model, base, messages) {
+  const system = messages[0].content, turns = messages.slice(1);
+  const headers = { 'Content-Type': 'application/json' };
+  let url, payload;
+  if (provider === 'anthropic') {
+    url = `${base}/messages`;
+    Object.assign(headers, {
+      'x-api-key': apiKey,
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true',
+    });
+    payload = { model, system, messages: turns, max_tokens: MAX_TOKENS, stream: true };
+  } else if (provider === 'gemini') {
+    url = `${base}/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`;
+    headers['x-goog-api-key'] = apiKey;
+    payload = {
+      systemInstruction: { parts: [{ text: system }] },
+      contents: turns.map(t => ({ role: t.role === 'assistant' ? 'model' : 'user', parts: [{ text: t.content }] })),
+      generationConfig: { maxOutputTokens: REASONING_MAX_TOKENS },
+    };
+  } else {  // mistral, openai, custom: OpenAI chat-completions format
+    url = `${base}/chat/completions`;
+    if (apiKey) headers['Authorization'] = `Bearer ${apiKey}`;
+    payload = { model, messages, stream: true };
+    if (provider === 'openai') payload.max_completion_tokens = REASONING_MAX_TOKENS;
+    else payload.max_tokens = MAX_TOKENS;
+  }
+
+  const res = await fetch(url, { method: 'POST', headers, body: JSON.stringify(payload) });
+  if (!res.ok) {
+    const err = await res.json().catch(() => null);
+    throw new Error(apiErrorMessage(res.status, err));
+  }
+
+  const reader  = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const lines = buffer.split('\n');
+    buffer = lines.pop();
+    for (const line of lines) {
+      if (!line.startsWith('data:')) continue;
+      const data = line.slice(5).trim();
+      if (!data || data === '[DONE]') continue;
+      let d;
+      try { d = JSON.parse(data); } catch (e) { continue; }
+      let token;
+      if (provider === 'anthropic') {
+        if (d.type === 'error') throw new Error(d.error?.message || 'API error');
+        token = d.type === 'content_block_delta' ? d.delta?.text : null;
+      } else if (provider === 'gemini') {
+        const parts = d.candidates?.[0]?.content?.parts || [];
+        token = parts.filter(p => !p.thought).map(p => p.text || '').join('');
+      } else {
+        token = d.choices?.[0]?.delta?.content;
+      }
+      if (token) yield token;
+    }
+  }
+}
+
 function appendMsg(role, text) {
   const container = document.getElementById('chat-msgs');
   const div = document.createElement('div');
@@ -814,11 +931,17 @@ function handleKey(e) {
 async function sendMessage() {
   const input  = document.getElementById('chat-input');
   const text   = input.value.trim();
-  const apiKey = v('api_key').trim();
-  const sysprom = v('system_prompt_test').trim();
+  const apiKey   = v('api_key').trim();
+  const sysprom  = v('system_prompt_test').trim();
+  const provider = v('llm_provider');
+  const model    = v('llm_model').trim() || LLM_PROVIDERS[provider].model;
+  const base     = provider === 'custom' ? v('llm_base_url').trim().replace(/\/+$/, '') : LLM_PROVIDERS[provider].base;
 
   if (!text)   return;
-  if (!apiKey) { alert('Please enter your Mistral API key above the chat.'); return; }
+  if (provider === 'custom') {
+    if (!/^https?:\/\/./i.test(base)) { alert('Please enter the base URL of your OpenAI-compatible endpoint (starting with http:// or https://).'); return; }
+    if (!model) { alert('Please enter the model name for your custom endpoint.'); return; }
+  } else if (!apiKey) { alert('Please enter your API key above the chat.'); return; }
 
   appendMsg('user', text);
   chatHistory.push({ role: 'user', content: text });
@@ -849,62 +972,28 @@ async function sendMessage() {
   let botText = '';
 
   try {
-    const res = await fetch('https://api.mistral.ai/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${apiKey}`,
-      },
-      body: JSON.stringify({
-        model: 'mistral-small-latest',
-        messages,
-        max_tokens: 800,
-        stream: true,
-      }),
-    });
-
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      throw new Error(err.message || `API error ${res.status}`);
-    }
-
-    typing.style.display = 'none';
-    botDiv = appendMsg('tutor', '');
-
-    const reader  = res.body.getReader();
-    const decoder = new TextDecoder();
-    let buffer = '';
-
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      buffer += decoder.decode(value, { stream: true });
-      const lines = buffer.split('\n');
-      buffer = lines.pop();
-      for (const line of lines) {
-        if (!line.startsWith('data: ')) continue;
-        const payload = line.slice(6).trim();
-        if (payload === '[DONE]') break;
-        try {
-          const d     = JSON.parse(payload);
-          const token = d.choices?.[0]?.delta?.content;
-          if (token) {
-            botText += token;
-            botDiv.querySelector('.msg-bubble').innerHTML =
-              escHtml(botText).replace(/\n/g, '<br>');
-            document.getElementById('chat-msgs').scrollTop = 99999;
-          }
-        } catch(e) {}
+    for await (const token of streamLLM(provider, apiKey, model, base, messages)) {
+      if (!botDiv) {
+        typing.style.display = 'none';
+        botDiv = appendMsg('tutor', '');
       }
+      botText += token;
+      botDiv.querySelector('.msg-bubble').innerHTML =
+        escHtml(botText).replace(/\n/g, '<br>');
+      document.getElementById('chat-msgs').scrollTop = 99999;
     }
+    typing.style.display = 'none';
 
     if (botText) chatHistory.push({ role: 'assistant', content: botText });
 
   } catch(e) {
     typing.style.display = 'none';
     const errDiv = botDiv || appendMsg('tutor', '');
+    const msg = e instanceof TypeError
+      ? 'Could not reach the provider. Check the base URL and your connection; a local server must also allow requests from this page (CORS).'
+      : e.message;
     errDiv.querySelector('.msg-bubble').innerHTML =
-      `<em style="color:#991b1b">Error: ${escHtml(e.message)}</em>`;
+      `<em style="color:#991b1b">Error: ${escHtml(msg)}</em>`;
   } finally {
     btn.disabled = false;
   }
