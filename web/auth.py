@@ -47,7 +47,6 @@ _DEFAULT_TOOL_ACCESS = {
     "module_recognition": ["admin_staff", "uninovis_staff", "teaching_staff", "tester", "content_manager", "superuser"],
     "micro_credentials":  ["admin_staff", "uninovis_staff", "teaching_staff", "tester", "content_manager", "superuser"],
     "learning_support":   ["student", "admin_staff", "uninovis_staff", "teaching_staff", "tester", "content_manager", "superuser"],
-    "gloria_learner_support": ["student", "admin_staff", "uninovis_staff", "teaching_staff", "tester", "content_manager", "superuser"],
     "unigracon":          ["admin_staff", "uninovis_staff", "teaching_staff", "tester", "content_manager", "superuser"],
     "mobility_planner":   ["admin_staff", "uninovis_staff", "teaching_staff", "tester", "content_manager", "superuser"],
     # Research & Innovation
@@ -65,6 +64,8 @@ _DEFAULT_TOOL_ACCESS = {
     "event_tracker":      ["admin_staff", "uninovis_staff", "teaching_staff", "tester", "content_manager", "superuser"],
     "dp_status":          ["admin_staff", "uninovis_staff", "teaching_staff", "tester", "content_manager", "superuser"],
     "holiday_tracker":    ["uninovis_staff", "content_manager", "superuser"],
+    # BIP Tools — the Averroes tile; also governs use of the online designer API
+    "averroes_designer":  ["superuser"],
     # Analytics & System Administration — reserved for superuser
     "log_analytics":      ["superuser"],
     "matomo_analytics":   ["superuser"],
@@ -72,7 +73,6 @@ _DEFAULT_TOOL_ACCESS = {
     "agent_management":   ["superuser"],
     "tool_visibility":    ["superuser"],
     "feedback":           ["superuser"],
-    "averroes_designer":  ["superuser"],
 }
 
 TOOL_ACCESS_FILE = DATA_DIR / "tool_access.json"

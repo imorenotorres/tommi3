@@ -158,7 +158,6 @@ var TOOL_ACCESS = {
     'module_recognition': ['admin_staff', 'uninovis_staff', 'teaching_staff', 'tester', 'content_manager', 'superuser'],
     'micro_credentials':  ['admin_staff', 'uninovis_staff', 'teaching_staff', 'tester', 'content_manager', 'superuser'],
     'learning_support':   ['student', 'admin_staff', 'uninovis_staff', 'teaching_staff', 'tester', 'content_manager', 'superuser'],
-    'gloria_learner_support': ['student', 'admin_staff', 'uninovis_staff', 'teaching_staff', 'tester', 'content_manager', 'superuser'],
     'unigracon':          ['admin_staff', 'uninovis_staff', 'teaching_staff', 'tester', 'content_manager', 'superuser'],
     'mobility_planner':   ['admin_staff', 'uninovis_staff', 'teaching_staff', 'tester', 'content_manager', 'superuser'],
     'internships':        ['student', 'admin_staff', 'uninovis_staff', 'teaching_staff', 'tester', 'content_manager', 'superuser'],
@@ -175,6 +174,8 @@ var TOOL_ACCESS = {
     'directory':          ['admin_staff', 'uninovis_staff', 'teaching_staff', 'wp_leader', 'tester', 'content_manager', 'superuser'],
     'event_tracker':      ['admin_staff', 'uninovis_staff', 'teaching_staff', 'tester', 'content_manager', 'superuser'],
     'dp_status':          ['admin_staff', 'uninovis_staff', 'teaching_staff', 'tester', 'content_manager', 'superuser'],
+    // BIP Tools (also governs use of the online Averroes designer)
+    'averroes_designer':  ['superuser'],
     // UMA internal tools — role check below; the @uma.es email gate is
     // enforced separately by sectionVisible() via SECTIONS[].emailDomain and
     // is not something the Tool Visibility panel can override.
@@ -199,7 +200,6 @@ var SECTIONS = [
             { id: 'module_recognition', name: 'Module Recognition', icon: '\uD83D\uDD04', desc: 'Recognise and convert academic modules across partner universities.', url: '#', status: 'soon' },
             { id: 'micro_credentials', name: 'Micro Credentials', icon: '\uD83C\uDFC5', desc: 'Management and issuance of micro credentials across the alliance.', url: 'https://uninovis.widening.eu/microcredentials', status: 'construction', external: true },
             { id: 'learning_support', name: 'Learning Support', icon: '\uD83C\uDFEB', desc: 'Resources and tools to support student learning.', url: 'https://uninovis.widening.eu/learningsupportcatalogue', status: 'construction', external: true },
-            { id: 'gloria_learner_support', name: 'Gloria Learner Support', icon: '🧭', desc: 'Support services of all 8 partners and the cross-alliance support rooms, by learner group and category.', url: '/gloria-learner-support/', status: 'prototype' },
             { id: 'unigracon', name: 'UNIGRACON', icon: '\uD83C\uDF93', desc: 'Grade converter between partner universities.', url: '/unigracon/', status: 'data-update' },
         ]
     },
@@ -239,6 +239,18 @@ var SECTIONS = [
         title: 'WP4: Digital Platform & Sustainability',
         tools: [
             { id: 'dp_status', name: 'Status of DP Services', icon: '\uD83D\uDCCA', desc: 'Summary of all digital platform services across work packages.', url: 'https://uninovis.widening.eu/tb', status: 'active', external: true },
+        ]
+    },
+    {
+        id: 'bip',
+        title: 'BIP Tools',
+        // A section with no tools the user can access is hidden (tab and
+        // Tool Visibility heading).
+        tools: [
+            // Shares the 'averroes_designer' access setting with the online
+            // designer's API (UltiR/averroes_designer/designer.py), so roles
+            // ticked here in Tool Visibility can also use the designer.
+            { id: 'averroes_designer', name: 'Averroes', icon: '🏛️', desc: 'Socratic Tutor: teacher guide, interactive demo, and online and downloadable designer.', url: '/averroes-designer/guide', status: 'active' },
         ]
     },
     {

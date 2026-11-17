@@ -404,6 +404,11 @@ app.add_middleware(SecurityHeadersMiddleware)
 # refused before anything else reads their body (see request_limits.py).
 app.add_middleware(BodySizeLimitMiddleware)
 
+# Old /static/... URLs of the Averroes pages (now in UltiR/averroes_designer)
+# redirect to their new addresses. Must come before the /static mount.
+from UltiR.averroes_designer.designer import legacy_router as averroes_legacy_router
+app.include_router(averroes_legacy_router)
+
 # Servir archivos estáticos
 app.mount("/static", StaticFiles(directory=SCRIPT_DIR / "static"), name="static")
 app.mount("/img", StaticFiles(directory=SCRIPT_DIR / "img"), name="img")
@@ -417,11 +422,6 @@ app.mount("/temp", StaticFiles(directory=_TEMP_DIR), name="temp")
 from apps.wp2.unigracon.unigracon import router as unigracon_router
 app.include_router(unigracon_router)
 app.mount("/unigracon/static", StaticFiles(directory=SCRIPT_DIR / "apps" / "wp2" / "unigracon" / "static"), name="unigracon_static")
-
-# Mount Gloria Learner Support app (private section of the UNINOVIS Learning Support site)
-from apps.wp2.gloria_learner_support.gloria_learner_support import router as gloria_learner_support_router
-app.include_router(gloria_learner_support_router)
-app.mount("/gloria-learner-support/static", StaticFiles(directory=SCRIPT_DIR / "apps" / "wp2" / "gloria_learner_support" / "static"), name="gloria_learner_support_static")
 
 # Mount Mobility Planner app
 from apps.wp3.mobility_planner.mobility_planner import router as mobility_router
@@ -479,8 +479,10 @@ from UltiR.stats.lti_provider import router as lti_stats_router
 app.include_router(lti_stats_router)
 from UltiR.bloom.lti_provider import router as lti_bloom_router
 app.include_router(lti_bloom_router)
-from averroes_designer import router as averroes_designer_router
+from UltiR.averroes_designer.designer import router as averroes_designer_router, public_router as averroes_public_router, STATIC_DIR as _AVERROES_STATIC
 app.include_router(averroes_designer_router)
+app.include_router(averroes_public_router)
+app.mount("/averroes-designer/static", StaticFiles(directory=_AVERROES_STATIC), name="averroes_designer_static")
 
 @app.get("/ultir")
 async def ultir_catalog():

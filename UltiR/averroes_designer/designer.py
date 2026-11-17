@@ -3,13 +3,28 @@ Averroes Designer
 Web-based tool for teachers to design and test a Socratic Tutor instance
 before submitting materials to the UNINOVIS-UMA team for deployment.
 
-Routes:
+Everything Averroes lives in this folder (UltiR/averroes_designer):
+  designer.py   this module (online designer API + page routes)
+  static/       online designer, standalone designer, teacher guide, demo, img/
+  docs/         reference material (Teacher Guide, Socratic questioning sources)
+  sessions/     per-teacher upload sessions, created at runtime (gitignored)
+
+Routes (superuser only, via tool access "averroes_designer"):
   GET    /averroes-designer                    HTML wizard
   GET    /averroes-designer/api/session        get / create session
   POST   /averroes-designer/api/upload         upload KB document
   DELETE /averroes-designer/api/docs/{name}    delete KB document
   POST   /averroes-designer/api/chat/stream    SSE test chat
   POST   /averroes-designer/api/export         download ZIP package
+
+Public routes (no login, same as when these pages lived in web/static):
+  GET    /averroes-designer/standalone         downloads the standalone designer as
+                                              averroes_designer_offline.html (runs in the browser)
+  GET    /averroes-designer/guide              teacher guide
+  GET    /averroes-designer/demo               interactive demo
+  GET    /averroes-designer/static/...         images (mounted in web/app.py)
+
+legacy_router redirects the old /static/... URLs to the routes above.
 """
 
 import json
@@ -24,7 +39,7 @@ from io import BytesIO
 from pathlib import Path
 
 from fastapi import APIRouter, Cookie, Depends, File, HTTPException, Request, Response, UploadFile
-from fastapi.responses import HTMLResponse, StreamingResponse
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, StreamingResponse
 from starlette.concurrency import run_in_threadpool
 
 # Tool Visibility is enforced on the server for every /api/ route (see auth.tool_access_guard).
@@ -33,7 +48,8 @@ from auth import tool_access_guard as _tool_access_guard
 router = APIRouter(tags=["averroes_designer"], dependencies=[Depends(_tool_access_guard("averroes_designer", ()))])
 
 _SCRIPT_DIR   = Path(__file__).parent
-_SESSIONS_DIR = _SCRIPT_DIR / "averroes_designer_sessions"
+STATIC_DIR    = _SCRIPT_DIR / "static"
+_SESSIONS_DIR = _SCRIPT_DIR / "sessions"
 _SESSIONS_DIR.mkdir(exist_ok=True)
 
 _ALLOWED_EXT      = {".txt", ".md", ".pdf"}
@@ -208,7 +224,7 @@ def _build_canvas_summary(canvas: dict) -> str:
 async def designer_page(response: Response, ads_sid: str | None = Cookie(default=None)):
     _resolve_session(response, ads_sid)
     return HTMLResponse(
-        (_SCRIPT_DIR / "static" / "averroes_designer.html").read_text(encoding="utf-8")
+        (STATIC_DIR / "averroes_designer.html").read_text(encoding="utf-8")
     )
 
 
@@ -364,3 +380,56 @@ async def designer_export(
         media_type="application/zip",
         headers={"Content-Disposition": f'attachment; filename="{name}_canvas.zip"'},
     )
+
+
+# ── Public pages (no login) ───────────────────────────────────────────────────
+
+public_router = APIRouter(tags=["averroes_designer"])
+
+_PUBLIC_PAGES = {
+    "guide":      "socratic_tutor_guide.html",
+    "demo":       "socratic_tutor_demo.html",
+}
+
+
+@public_router.get("/averroes-designer/standalone")
+async def standalone_download():
+    # Served as an attachment so the browser saves the file instead of opening it.
+    return FileResponse(
+        STATIC_DIR / "averroes_designer_standalone.html",
+        media_type="text/html",
+        filename="averroes_designer_offline.html",
+    )
+
+
+@public_router.get("/averroes-designer/{page}")
+async def public_page(page: str):
+    filename = _PUBLIC_PAGES.get(page)
+    if filename is None:
+        raise HTTPException(status_code=404)
+    return FileResponse(STATIC_DIR / filename, media_type="text/html")
+
+
+# ── Redirects from the old web/static URLs ────────────────────────────────────
+# Must be included in web/app.py BEFORE the /static mount, or the mount answers
+# first with a 404.
+
+legacy_router = APIRouter(include_in_schema=False)
+
+_LEGACY_URLS = {
+    "/static/averroes_designer.html":            "/averroes-designer",
+    "/static/averroes_designer_standalone.html": "/averroes-designer/standalone",
+    "/static/socratic_tutor_guide.html":         "/averroes-designer/guide",
+    "/static/socratic_tutor_demo.html":          "/averroes-designer/demo",
+    "/static/innoTeachInfo/averroes.jpg":        "/averroes-designer/static/img/averroes.jpg",
+}
+
+
+def _make_redirect(target: str):
+    async def _redirect():
+        return RedirectResponse(target, status_code=301)
+    return _redirect
+
+
+for _old, _new in _LEGACY_URLS.items():
+    legacy_router.add_api_route(_old, _make_redirect(_new), methods=["GET"])

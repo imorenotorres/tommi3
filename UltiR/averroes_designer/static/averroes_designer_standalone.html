@@ -3,19 +3,18 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Averroes Designer — UNINOVIS ULTIR</title>
+<title>Averroes Designer</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:system-ui,-apple-system,sans-serif;background:#f0f3f8;color:#1a1a2e;min-height:100vh}
 
-/* Header */
 .hdr{background:linear-gradient(135deg,#1a3a6b 0%,#2563a8 100%);color:#fff;padding:20px 32px;display:flex;align-items:center;gap:16px}
-.hdr-back{color:rgba(255,255,255,.75);font-size:.82rem;text-decoration:none}
-.hdr-back:hover{color:#fff}
 .hdr-title{font-size:1.3rem;font-weight:700}
 .hdr-sub{font-size:.82rem;opacity:.75;margin-top:2px}
+.hdr-badge{background:rgba(255,255,255,.18);font-size:.7rem;font-weight:700;padding:3px 8px;border-radius:20px;margin-left:10px;letter-spacing:.04em}
 
-/* Progress bar */
 .progress{background:#fff;border-bottom:2px solid #e2e8f0;padding:0 32px;display:flex;overflow-x:auto}
 .prog-step{padding:14px 20px;font-size:.78rem;font-weight:600;color:#94a3b8;cursor:default;white-space:nowrap;border-bottom:3px solid transparent;transition:all .15s;display:flex;align-items:center;gap:6px}
 .prog-step.done{color:#27ae60}
@@ -24,15 +23,12 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#f0f3f8;color:#1a
 .prog-step.active .prog-num{background:#2563a8}
 .prog-num{width:20px;height:20px;border-radius:50%;background:#cbd5e1;color:#fff;font-size:.7rem;font-weight:700;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
 
-/* Main */
 .main{max-width:780px;margin:32px auto;padding:0 20px 60px}
 
-/* Cards */
 .card{background:#fff;border-radius:12px;padding:28px 32px;box-shadow:0 1px 4px rgba(0,0,0,.07);margin-bottom:20px}
 .card-title{font-size:1.1rem;font-weight:700;color:#1a1a2e;margin-bottom:4px}
 .card-sub{font-size:.83rem;color:#64748b;margin-bottom:22px;line-height:1.5}
 
-/* Form elements */
 .field{margin-bottom:18px}
 .field label{display:block;font-size:.8rem;font-weight:700;color:#334155;margin-bottom:6px;letter-spacing:.03em;text-transform:uppercase}
 .field input,.field textarea,.field select{width:100%;border:1px solid #d1dff5;border-radius:8px;padding:9px 13px;font-size:.88rem;font-family:inherit;color:#1a1a2e;outline:none;transition:border .15s;background:#fff}
@@ -40,7 +36,6 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#f0f3f8;color:#1a
 .field textarea{resize:vertical;line-height:1.55}
 .field .hint{font-size:.75rem;color:#94a3b8;margin-top:4px;line-height:1.4}
 
-/* Misconception cards */
 #misc-list{counter-reset:misc-counter}
 .misc-row{counter-increment:misc-counter;margin-bottom:16px}
 .misc-card{border:1px solid #d1dff5;border-radius:10px;padding:16px 16px 10px;background:#f8faff}
@@ -52,17 +47,14 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#f0f3f8;color:#1a
 .add-btn{font-size:.8rem;color:#2563a8;background:none;border:none;cursor:pointer;padding:4px 0;font-weight:600}
 .add-btn:hover{text-decoration:underline}
 
-/* Dialogue type cards */
 .dtype-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
 .dtype-card{border:2px solid #e2e8f0;border-radius:10px;padding:16px 14px;cursor:pointer;transition:all .15s}
 .dtype-card:hover{border-color:#93c5fd}
 .dtype-card.selected{border-color:#2563a8;background:#eff6ff}
-.dtype-card input{display:none}
 .dtype-icon{font-size:1.4rem;margin-bottom:8px}
 .dtype-name{font-size:.85rem;font-weight:700;color:#1a1a2e;margin-bottom:4px}
 .dtype-desc{font-size:.75rem;color:#64748b;line-height:1.4}
 
-/* File upload */
 .drop-zone{border:2px dashed #c7d9f5;border-radius:10px;padding:28px 20px;text-align:center;cursor:pointer;transition:all .15s;background:#f8fbff}
 .drop-zone:hover,.drop-zone.drag-over{border-color:#2563a8;background:#eff6ff}
 .drop-zone p{font-size:.85rem;color:#64748b;margin-top:8px}
@@ -75,7 +67,6 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#f0f3f8;color:#1a
 .doc-row .doc-del:hover{background:#fee2e2;color:#991b1b}
 .doc-limit{font-size:.75rem;color:#94a3b8;margin-top:8px}
 
-/* System prompt */
 .prompt-editor{width:100%;border:1px solid #d1dff5;border-radius:8px;padding:14px;font-family:'Courier New',monospace;font-size:.78rem;line-height:1.6;color:#1a1a2e;min-height:380px;resize:vertical;outline:none}
 .prompt-editor:focus{border-color:#2563a8}
 .prompt-actions{display:flex;gap:8px;margin-bottom:10px}
@@ -83,7 +74,6 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#f0f3f8;color:#1a
 .btn-regen{background:#eff6ff;color:#2563a8;border:1px solid #c7d9f5}
 .btn-regen:hover{background:#dbeafe}
 
-/* Test area */
 .test-layout{display:grid;grid-template-columns:1fr 1fr;gap:16px;min-height:420px}
 @media(max-width:620px){.test-layout{grid-template-columns:1fr}}
 .test-panel{background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:16px;display:flex;flex-direction:column}
@@ -111,29 +101,24 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#f0f3f8;color:#1a
 .api-key-row input:focus{border-color:#2563a8}
 .api-note{font-size:.72rem;color:#94a3b8;margin-top:4px}
 
-/* Export */
 .export-summary{background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:18px 20px;font-size:.83rem;line-height:1.7;color:#334155;margin-bottom:20px;white-space:pre-wrap;font-family:'Courier New',monospace}
-.export-btn{display:inline-flex;align-items:center;gap:8px;padding:12px 28px;background:#2563a8;color:#fff;border:none;border-radius:8px;font-size:.9rem;font-weight:700;cursor:pointer;text-decoration:none}
+.export-btn{display:inline-flex;align-items:center;gap:8px;padding:12px 28px;background:#2563a8;color:#fff;border:none;border-radius:8px;font-size:.9rem;font-weight:700;cursor:pointer}
 .export-btn:hover{background:#1a4d8f}
 .next-steps{background:#fffbeb;border-left:4px solid #f59e0b;border-radius:6px;padding:14px 18px;font-size:.83rem;color:#78350f;line-height:1.6;margin-top:20px}
 
-/* Navigation */
 .nav{display:flex;justify-content:space-between;align-items:center;padding:20px 0 0}
 .btn-nav{padding:10px 24px;border-radius:8px;font-size:.88rem;font-weight:600;cursor:pointer;border:none;transition:all .15s}
 .btn-back{background:#f1f5f9;color:#334155}
 .btn-back:hover{background:#e2e8f0}
 .btn-next{background:#2563a8;color:#fff}
 .btn-next:hover{background:#1a4d8f}
-.btn-next:disabled{background:#94a3b8;cursor:default}
 .step-indicator{font-size:.78rem;color:#94a3b8}
 
-/* Alerts */
 .alert{padding:10px 14px;border-radius:7px;font-size:.82rem;margin-bottom:12px;display:none}
 .alert.error{background:#fee2e2;color:#991b1b;border-left:3px solid #ef4444}
 .alert.success{background:#dcfce7;color:#166534;border-left:3px solid #22c55e}
 .alert.show{display:block}
 
-/* Sections hidden by default */
 .step-panel{display:none}
 .step-panel.active{display:block}
 </style>
@@ -142,9 +127,8 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#f0f3f8;color:#1a
 
 <div class="hdr">
   <div>
-    <a href="/ultir" class="hdr-back">← ULTIR Repository</a>
-    <div class="hdr-title">Averroes Designer</div>
-    <div class="hdr-sub">Design and test your Socratic Tutor before deployment</div>
+    <div class="hdr-title">Averroes Designer <span class="hdr-badge">Standalone</span></div>
+    <div class="hdr-sub">Design and test your Socratic Tutor — no server required</div>
   </div>
 </div>
 
@@ -201,12 +185,11 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#f0f3f8;color:#1a
   <div class="step-panel" id="step-2">
     <div class="card">
       <div class="card-title">Learning objective</div>
-      <div class="card-sub">Formulate a single, verifiable objective. A vague objective produces a vague tutor.<br>
-        <strong>Pattern:</strong> "By the end of the session with the tutor, the student will be able to [verb + content + criterion]."</div>
+      <div class="card-sub">State what the student should be able to do or understand after the session. Be precise — the tutor's questions will be driven by this objective.</div>
       <div class="field">
         <label>Learning objective</label>
-        <textarea id="learning_objective" rows="4" placeholder="e.g. The student can justify the choice of research method (qualitative, quantitative or mixed) based on their research question, with reference to at least two criteria."></textarea>
-        <div class="hint">Be specific. If you cannot state what a successful student will say at the end that they could not say at the beginning, the objective needs more work.</div>
+        <textarea id="learning_objective" rows="4" placeholder="e.g. The student can distinguish between qualitative and quantitative research designs and justify which is more appropriate given a specific research question."></textarea>
+        <div class="hint">Write it as a complete sentence starting with "The student can…"</div>
       </div>
     </div>
   </div>
@@ -254,7 +237,7 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#f0f3f8;color:#1a
   <div class="step-panel" id="step-5">
     <div class="card">
       <div class="card-title">Knowledge base</div>
-      <div class="card-sub">Upload the documents the tutor will draw on when forming questions. Use focused chapters rather than entire textbooks. Supported formats: PDF, TXT, MD. Max 10 files · 20 MB each.</div>
+      <div class="card-sub">Upload the documents the tutor will draw on when forming questions. Use focused chapters rather than entire textbooks. Supported formats: PDF, TXT, MD. Max 10 files · 20 MB each.<br><strong style="color:#334155">Files are read locally in your browser — nothing is uploaded to any server.</strong></div>
       <div id="alert-upload" class="alert error"></div>
       <div class="drop-zone" id="drop-zone" onclick="document.getElementById('file-input').click()" ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="onDrop(event)">
         <div class="dz-icon">📄</div>
@@ -283,13 +266,11 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#f0f3f8;color:#1a
   <div class="step-panel" id="step-7">
     <div class="card">
       <div class="card-title">Test your tutor</div>
-      <div class="card-sub">Enter your Mistral API key to run a live test session. The key is used only for this session and is never stored on the server.</div>
-
+      <div class="card-sub">Enter your Mistral API key to run a live test session. The key is sent directly to the Mistral API from your browser — it never reaches any other server.</div>
       <div class="api-key-row">
         <input type="password" id="api_key" placeholder="Mistral API key  (sk-…)">
       </div>
-      <div class="api-note">Your key is sent with each request and discarded immediately. It is not stored server-side.</div>
-
+      <div class="api-note">Your key goes directly to api.mistral.ai. It is not stored anywhere.</div>
       <div class="test-layout" style="margin-top:16px">
         <div class="test-panel">
           <div class="test-panel-title">System prompt (active)</div>
@@ -330,11 +311,18 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#f0f3f8;color:#1a
 </div><!-- /main -->
 
 <script>
+// ── pdf.js worker ──────────────────────────────────────────────────────────
+if (typeof pdfjsLib !== 'undefined') {
+  pdfjsLib.GlobalWorkerOptions.workerSrc =
+    'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+}
+
 // ── State ──────────────────────────────────────────────────────────────────
 let currentStep = 1;
 const TOTAL_STEPS = 7;
 let chatHistory = [];
-let docs = [];
+let docs = [];    // {name, size, text, bytes (ArrayBuffer)}
+let chunks = [];  // {text, source}  — rebuilt whenever docs change
 
 const LANG_MAP = {
   en: 'Always respond in English.',
@@ -349,23 +337,124 @@ const LANG_MAP = {
 };
 
 // ── Init ───────────────────────────────────────────────────────────────────
-window.addEventListener('DOMContentLoaded', async () => {
+window.addEventListener('DOMContentLoaded', () => {
   loadFromStorage();
-  addMisc(); addMisc(); addMisc(); // start with 3 slots
+  addMisc(); addMisc(); addMisc();
   loadSavedMiscs();
   renderDocs();
   updateProgress();
-
-  // Load session docs from server
-  try {
-    const r = await fetch('/averroes-designer/api/session');
-    const d = await r.json();
-    docs = d.docs || [];
-    renderDocs();
-  } catch(e) {}
 });
 
-// ── LocalStorage ──────────────────────────────────────────────────────────
+// ── BM25 retrieval ─────────────────────────────────────────────────────────
+function normWords(text) {
+  return text.toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .split(/\s+/).filter(w => w.length > 0);
+}
+
+function buildChunks(text, source, size = 300, overlap = 50) {
+  const words = text.split(/\s+/).filter(w => w);
+  const step  = Math.max(1, size - overlap);
+  const result = [];
+  for (let i = 0; i < words.length; i += step) {
+    const chunk = words.slice(i, i + size).join(' ');
+    if (chunk.trim()) result.push({ text: chunk, source });
+  }
+  return result;
+}
+
+function rebuildChunks() {
+  chunks = [];
+  for (const doc of docs) {
+    if (doc.text && doc.text.trim()) chunks.push(...buildChunks(doc.text, doc.name));
+  }
+}
+
+function bm25Retrieve(query, topK = 5) {
+  if (!chunks.length) return [];
+  const terms = normWords(query).filter(w => w.length > 2);
+  if (!terms.length) return chunks.slice(0, topK);
+
+  const chunkWords = chunks.map(c => normWords(c.text));
+  const avgLen = chunkWords.reduce((s, w) => s + w.length, 0) / chunkWords.length;
+  const k1 = 1.5, b = 0.75;
+
+  const scores = chunkWords.map((words, i) => {
+    const freq = {};
+    words.forEach(w => freq[w] = (freq[w] || 0) + 1);
+    const dl = words.length;
+    const score = terms.reduce((s, t) => {
+      const f = freq[t] || 0;
+      return s + f * (k1 + 1) / (f + k1 * (1 - b + b * dl / avgLen));
+    }, 0);
+    return { i, score };
+  });
+
+  return scores
+    .sort((a, bv) => bv.score - a.score)
+    .slice(0, topK)
+    .filter(x => x.score > 0)
+    .map(x => chunks[x.i]);
+}
+
+// ── File parsing ───────────────────────────────────────────────────────────
+async function extractText(file) {
+  const ext = file.name.split('.').pop().toLowerCase();
+  if (ext === 'pdf') {
+    if (typeof pdfjsLib === 'undefined')
+      throw new Error('PDF.js not loaded — check your internet connection.');
+    const buf = await file.arrayBuffer();
+    const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+    const pages = [];
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const page    = await pdf.getPage(i);
+      const content = await page.getTextContent();
+      pages.push(content.items.map(item => item.str).join(' '));
+    }
+    return pages.join('\n\n');
+  }
+  return file.text();
+}
+
+// ── File upload (client-side) ──────────────────────────────────────────────
+const ALLOWED_EXT  = ['pdf', 'txt', 'md'];
+const MAX_BYTES    = 20 * 1024 * 1024;
+const MAX_FILES    = 10;
+
+async function uploadFiles(files) {
+  const alertEl = document.getElementById('alert-upload');
+  alertEl.classList.remove('show');
+  for (const file of files) {
+    const ext = file.name.split('.').pop().toLowerCase();
+    if (!ALLOWED_EXT.includes(ext)) {
+      showAlert(alertEl, `Unsupported format: .${ext}. Use PDF, TXT or MD.`); break;
+    }
+    if (docs.length >= MAX_FILES) {
+      showAlert(alertEl, `Maximum ${MAX_FILES} documents.`); break;
+    }
+    if (file.size > MAX_BYTES) {
+      showAlert(alertEl, `File too large (max 20 MB): ${file.name}`); break;
+    }
+    try {
+      const [text, bytes] = await Promise.all([extractText(file), file.arrayBuffer()]);
+      const safeName = file.name.replace(/[^\w.\-]/g, '_');
+      docs.push({ name: safeName, size: file.size, text, bytes });
+      rebuildChunks();
+      renderDocs();
+    } catch(e) {
+      showAlert(alertEl, 'Error reading file: ' + e.message); break;
+    }
+  }
+  document.getElementById('file-input').value = '';
+}
+
+function deleteDoc(name) {
+  docs = docs.filter(d => d.name !== name);
+  rebuildChunks();
+  renderDocs();
+}
+
+// ── LocalStorage ───────────────────────────────────────────────────────────
 function saveToStorage() {
   const data = {
     tutor_name: v('tutor_name'), subject: v('subject'),
@@ -383,14 +472,14 @@ function loadFromStorage() {
     const raw = localStorage.getItem('ads_canvas');
     if (!raw) return;
     const d = JSON.parse(raw);
-    if (d.tutor_name) set('tutor_name', d.tutor_name);
-    if (d.subject) set('subject', d.subject);
-    if (d.course_name) set('course_name', d.course_name);
-    if (d.institution) set('institution', d.institution);
-    if (d.language) set('language', d.language);
+    if (d.tutor_name)         set('tutor_name', d.tutor_name);
+    if (d.subject)            set('subject', d.subject);
+    if (d.course_name)        set('course_name', d.course_name);
+    if (d.institution)        set('institution', d.institution);
+    if (d.language)           set('language', d.language);
     if (d.learning_objective) set('learning_objective', d.learning_objective);
-    if (d.dialogue_type) selectDialogue(d.dialogue_type, true);
-    if (d.system_prompt) set('system_prompt', d.system_prompt);
+    if (d.dialogue_type)      selectDialogue(d.dialogue_type, true);
+    if (d.system_prompt)      set('system_prompt', d.system_prompt);
     window._savedMiscs = d.misconceptions || [];
   } catch(e) {}
 }
@@ -398,13 +487,11 @@ function loadFromStorage() {
 function loadSavedMiscs() {
   const saved = window._savedMiscs || [];
   if (!saved.length) return;
-  // ensure enough rows exist
   while (document.querySelectorAll('.misc-row').length < saved.length &&
          document.querySelectorAll('.misc-row').length < 5) addMisc();
   const rows = document.querySelectorAll('.misc-row');
   saved.forEach((val, i) => {
     if (!rows[i]) return;
-    // support both old string format and new object format
     const obj = (typeof val === 'object' && val !== null) ? val : { error: val, assumption: '', probe: '' };
     rows[i].querySelector('.misc-error').value      = obj.error      || '';
     rows[i].querySelector('.misc-assumption').value = obj.assumption || '';
@@ -413,8 +500,8 @@ function loadSavedMiscs() {
 }
 
 // ── Helpers ────────────────────────────────────────────────────────────────
-function v(id) { const el = document.getElementById(id); return el ? el.value : ''; }
-function set(id, val) { const el = document.getElementById(id); if (el) el.value = val; }
+function v(id)         { const el = document.getElementById(id); return el ? el.value : ''; }
+function set(id, val)  { const el = document.getElementById(id); if (el) el.value = val; }
 function getMiscs() {
   return Array.from(document.querySelectorAll('.misc-row')).map(row => ({
     error:      row.querySelector('.misc-error')?.value.trim()      || '',
@@ -428,7 +515,6 @@ let miscCount = 0;
 function addMisc() {
   if (document.querySelectorAll('.misc-row').length >= 5) return;
   miscCount++;
-  const n = miscCount;
   const row = document.createElement('div');
   row.className = 'misc-row';
   row.innerHTML = `
@@ -460,9 +546,8 @@ function updateAddMiscBtn() {
 
 // ── Dialogue type ──────────────────────────────────────────────────────────
 function selectDialogue(type, silent) {
-  ['convergent','divergent','scenario'].forEach(t => {
-    document.getElementById('dt-' + t).classList.toggle('selected', t === type);
-  });
+  ['convergent','divergent','scenario'].forEach(t =>
+    document.getElementById('dt-' + t).classList.toggle('selected', t === type));
   set('dialogue_type', type);
   if (!silent) saveToStorage();
 }
@@ -483,12 +568,10 @@ function goStep(n) {
   if (n < 1 || n > TOTAL_STEPS) return;
   if (!validateStep(currentStep)) return;
   saveToStorage();
-
   document.getElementById('step-' + currentStep).classList.remove('active');
   currentStep = n;
   document.getElementById('step-' + currentStep).classList.add('active');
   updateProgress();
-
   if (currentStep === 6) onEnterPromptStep();
   if (currentStep === 7) onEnterTestStep();
   window.scrollTo(0, 0);
@@ -513,15 +596,15 @@ function validateStep(step) {
 
 // ── System prompt generation ───────────────────────────────────────────────
 function buildPrompt() {
-  const name = v('tutor_name') || 'Averroes';
-  const subject = v('subject') || '[subject]';
-  const course = v('course_name') || '[course name]';
-  const institution = v('institution') || '[institution]';
-  const lang = v('language') || 'en';
-  const objective = v('learning_objective') || '[learning objective]';
-  const dtype = v('dialogue_type') || 'convergent';
-  const miscs = getMiscs().filter(m => m.error);
-  const langInstr = LANG_MAP[lang] || `Always respond in ${lang}.`;
+  const name        = v('tutor_name')         || 'Averroes';
+  const subject     = v('subject')            || '[subject]';
+  const course      = v('course_name')        || '[course name]';
+  const institution = v('institution')        || '[institution]';
+  const lang        = v('language')           || 'en';
+  const objective   = v('learning_objective') || '[learning objective]';
+  const dtype       = v('dialogue_type')      || 'convergent';
+  const miscs       = getMiscs().filter(m => m.error);
+  const langInstr   = LANG_MAP[lang] || `Always respond in ${lang}.`;
 
   const dtypeInstructions = {
     convergent: 'The topic has a single correct understanding. Prioritise CLARIFICATION and EVIDENCE-SEEKING questions. Guide the student towards precision and justification. Avoid open-ended questions that suggest multiple valid answers are equally acceptable.',
@@ -552,6 +635,8 @@ Language:    ${langInstr}
 
 2. OBJECTIVE:
 ${objective}
+
+The student should leave the session able to state a justified position in their own words — not just recall a definition, but explain the reasoning behind it.
 
 3. MISCONCEPTIONS:
 
@@ -590,9 +675,9 @@ BEHAVIOUR INSTRUCTIONS:
   topic or give a concrete parallel example and ask if the same
   reasoning applies.
 - Do not answer questions outside the scope of ${subject}.
-- Tone: collegial, intellectually honest, and genuinely curious. Do not
-  be patronising, do not over-praise, and do not soften your questions
-  to the point of losing their force.
+- ${langInstr} Tone: collegial, intellectually honest, and genuinely
+  curious. Do not be patronising, do not over-praise, and do not soften
+  your questions to the point of losing their force.
 - Keep your responses concise. One well-chosen question is better than
   three questions at once.
 
@@ -636,9 +721,7 @@ Don't worry about being precise — just say what comes to mind."`;
 }
 
 function onEnterPromptStep() {
-  if (!v('system_prompt').trim()) {
-    set('system_prompt', buildPrompt());
-  }
+  if (!v('system_prompt').trim()) set('system_prompt', buildPrompt());
 }
 
 function regeneratePrompt() {
@@ -667,15 +750,15 @@ function renderExportSummary() {
     `  ${v('learning_objective')}`,
     ``,
     `Misconceptions:`,
-    ...getMiscs().filter(m=>m.error).map((m,i)=>`  ${i+1}. ${m.error}`),
+    ...getMiscs().filter(m => m.error).map((m, i) => `  ${i+1}. ${m.error}`),
     ``,
-    `Knowledge base (${docs.length} document${docs.length!==1?'s':''} uploaded):`,
-    ...docs.map(d=>`  - ${d.name}  (${formatSize(d.size)})`),
+    `Knowledge base (${docs.length} document${docs.length !== 1 ? 's' : ''} loaded):`,
+    ...docs.map(d => `  - ${d.name}  (${formatSize(d.size)})`),
   ];
   document.getElementById('export-summary').textContent = lines.join('\n');
 }
 
-// ── Document upload ────────────────────────────────────────────────────────
+// ── Document list ──────────────────────────────────────────────────────────
 function renderDocs() {
   const list  = document.getElementById('doc-list');
   const limit = document.getElementById('doc-limit');
@@ -686,41 +769,17 @@ function renderDocs() {
       <span class="doc-size">${formatSize(d.size)}</span>
       <button class="doc-del" onclick="deleteDoc('${d.name}')" title="Remove">✕</button>
     </div>`).join('');
-  limit.textContent = `${docs.length} / 10 documents uploaded`;
+  limit.textContent = `${docs.length} / 10 documents loaded`;
 }
 
 function formatSize(bytes) {
-  if (bytes < 1024) return bytes + ' B';
-  if (bytes < 1024*1024) return (bytes/1024).toFixed(0) + ' KB';
-  return (bytes/1024/1024).toFixed(1) + ' MB';
+  if (bytes < 1024)        return bytes + ' B';
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(0) + ' KB';
+  return (bytes / 1024 / 1024).toFixed(1) + ' MB';
 }
 
-async function uploadFiles(files) {
-  const alertEl = document.getElementById('alert-upload');
-  alertEl.classList.remove('show');
-  for (const file of files) {
-    const fd = new FormData();
-    fd.append('file', file);
-    try {
-      const r = await fetch('/averroes-designer/api/upload', { method: 'POST', body: fd });
-      const d = await r.json();
-      if (!r.ok) { showAlert(alertEl, d.detail || 'Upload failed'); break; }
-      docs = d.docs;
-      renderDocs();
-    } catch(e) { showAlert(alertEl, 'Upload error: ' + e.message); break; }
-  }
-  document.getElementById('file-input').value = '';
-}
-
-async function deleteDoc(name) {
-  const r = await fetch('/averroes-designer/api/docs/' + encodeURIComponent(name), { method: 'DELETE' });
-  if (r.ok) {
-    docs = docs.filter(d => d.name !== name);
-    renderDocs();
-  }
-}
-
-function onDragOver(e) { e.preventDefault(); e.currentTarget.classList.add('drag-over'); }
+// ── Drag & drop ────────────────────────────────────────────────────────────
+function onDragOver(e)  { e.preventDefault(); e.currentTarget.classList.add('drag-over'); }
 function onDragLeave(e) { e.currentTarget.classList.remove('drag-over'); }
 function onDrop(e) {
   e.preventDefault();
@@ -728,12 +787,12 @@ function onDrop(e) {
   uploadFiles(e.dataTransfer.files);
 }
 
-// ── Chat ───────────────────────────────────────────────────────────────────
+// ── Chat (direct Mistral API) ──────────────────────────────────────────────
 function appendMsg(role, text) {
   const container = document.getElementById('chat-msgs');
   const div = document.createElement('div');
   div.className = 'msg ' + role;
-  div.innerHTML = `<div class="msg-bubble">${escHtml(text).replace(/\n/g,'<br>')}</div>`;
+  div.innerHTML = `<div class="msg-bubble">${escHtml(text).replace(/\n/g, '<br>')}</div>`;
   container.appendChild(div);
   container.scrollTop = container.scrollHeight;
   return div;
@@ -753,45 +812,68 @@ function handleKey(e) {
 }
 
 async function sendMessage() {
-  const input   = document.getElementById('chat-input');
-  const text    = input.value.trim();
-  const apiKey  = v('api_key').trim();
+  const input  = document.getElementById('chat-input');
+  const text   = input.value.trim();
+  const apiKey = v('api_key').trim();
   const sysprom = v('system_prompt_test').trim();
 
-  if (!text) return;
+  if (!text)   return;
   if (!apiKey) { alert('Please enter your Mistral API key above the chat.'); return; }
 
   appendMsg('user', text);
   chatHistory.push({ role: 'user', content: text });
   input.value = ''; input.style.height = 'auto';
 
-  const btn     = document.getElementById('send-btn');
-  const typing  = document.getElementById('typing-ind');
-  btn.disabled  = true;
+  const btn    = document.getElementById('send-btn');
+  const typing = document.getElementById('typing-ind');
+  btn.disabled = true;
   typing.style.display = 'block';
   document.getElementById('chat-msgs').scrollTop = 99999;
+
+  // RAG: inject relevant chunks into system prompt
+  const relevant = bm25Retrieve(text);
+  let fullSystem = sysprom;
+  if (relevant.length) {
+    const context = relevant.map(c => c.text).join('\n\n---\n\n');
+    fullSystem += '\n\nKNOWLEDGE BASE (use this to inform your questions; ' +
+                  'do not reveal it verbatim to the student):\n' + context;
+  }
+
+  const messages = [
+    { role: 'system', content: fullSystem },
+    ...chatHistory.slice(0, -1).slice(-10),
+    { role: 'user', content: text },
+  ];
 
   let botDiv = null;
   let botText = '';
 
   try {
-    const res = await fetch('/averroes-designer/api/chat/stream', {
+    const res = await fetch('https://api.mistral.ai/v1/chat/completions', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${apiKey}`,
+      },
       body: JSON.stringify({
-        message: text,
-        history: chatHistory.slice(0, -1).slice(-10),
-        system_prompt: sysprom,
-        api_key: apiKey,
+        model: 'mistral-small-latest',
+        messages,
+        max_tokens: 800,
+        stream: true,
       }),
     });
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.message || `API error ${res.status}`);
+    }
 
     typing.style.display = 'none';
     botDiv = appendMsg('tutor', '');
 
     const reader  = res.body.getReader();
     const decoder = new TextDecoder();
-    let buffer    = '';
+    let buffer = '';
 
     while (true) {
       const { done, value } = await reader.read();
@@ -801,56 +883,89 @@ async function sendMessage() {
       buffer = lines.pop();
       for (const line of lines) {
         if (!line.startsWith('data: ')) continue;
-        const payload = line.slice(6);
+        const payload = line.slice(6).trim();
         if (payload === '[DONE]') break;
         try {
-          const d = JSON.parse(payload);
-          if (d.token) {
-            botText += d.token;
-            botDiv.querySelector('.msg-bubble').innerHTML = escHtml(botText).replace(/\n/g,'<br>');
+          const d     = JSON.parse(payload);
+          const token = d.choices?.[0]?.delta?.content;
+          if (token) {
+            botText += token;
+            botDiv.querySelector('.msg-bubble').innerHTML =
+              escHtml(botText).replace(/\n/g, '<br>');
             document.getElementById('chat-msgs').scrollTop = 99999;
           }
-          if (d.error) { botDiv.querySelector('.msg-bubble').innerHTML = '<em style="color:#991b1b">' + escHtml(d.error) + '</em>'; }
         } catch(e) {}
       }
     }
+
     if (botText) chatHistory.push({ role: 'assistant', content: botText });
+
   } catch(e) {
     typing.style.display = 'none';
-    if (botDiv) botDiv.querySelector('.msg-bubble').innerHTML = '<em style="color:#991b1b">Connection error</em>';
+    const errDiv = botDiv || appendMsg('tutor', '');
+    errDiv.querySelector('.msg-bubble').innerHTML =
+      `<em style="color:#991b1b">Error: ${escHtml(e.message)}</em>`;
   } finally {
     btn.disabled = false;
   }
 }
 
-// ── Export ─────────────────────────────────────────────────────────────────
+// ── Export (client-side JSZip) ─────────────────────────────────────────────
+function buildCanvasSummary(canvas) {
+  const lines = ['AVERROES DESIGN CANVAS', '='.repeat(50), ''];
+  lines.push('TUTOR IDENTITY',
+    `  Name:        ${canvas.tutor_name || ''}`,
+    `  Subject:     ${canvas.subject || ''}`,
+    `  Course:      ${canvas.course_name || ''}`,
+    `  Institution: ${canvas.institution || ''}`,
+    `  Language:    ${canvas.language || ''}`,
+    '', 'LEARNING OBJECTIVE',
+    `  ${canvas.learning_objective || ''}`,
+    '', 'MISCONCEPTIONS');
+  (canvas.misconceptions || []).forEach((m, i) => {
+    if (m.error) lines.push(`  ${i+1}. ${m.error}`);
+  });
+  lines.push('', 'DIALOGUE TYPE', `  ${canvas.dialogue_type || ''}`,
+    '', 'KNOWLEDGE BASE DOCUMENTS');
+  (canvas.docs || []).forEach(d => lines.push(`  - ${d}`));
+  lines.push('');
+  return lines.join('\n');
+}
+
 async function downloadExport() {
+  if (typeof JSZip === 'undefined') {
+    alert('JSZip not loaded — check your internet connection.');
+    return;
+  }
+
   const canvas = {
     tutor_name: v('tutor_name'), subject: v('subject'),
     course_name: v('course_name'), institution: v('institution'),
     language: v('language'), learning_objective: v('learning_objective'),
     dialogue_type: v('dialogue_type'),
-    misconceptions: getMiscs().filter(m=>m.error),
+    misconceptions: getMiscs().filter(m => m.error),
     docs: docs.map(d => d.name),
   };
-  const res = await fetch('/averroes-designer/api/export', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ canvas, system_prompt: v('system_prompt_test') || v('system_prompt') }),
-  });
-  if (!res.ok) {
-    let detail = res.status;
-    try { const j = await res.json(); detail = j.detail || detail; } catch(e) {}
-    alert('Export failed: ' + detail);
-    return;
+  const systemPrompt = v('system_prompt_test') || v('system_prompt');
+
+  const zip = new JSZip();
+  zip.file('canvas.json',        JSON.stringify(canvas, null, 2));
+  zip.file('canvas_summary.txt', buildCanvasSummary(canvas));
+  zip.file('system_prompt.txt',  systemPrompt);
+  const kb = zip.folder('knowledge_base');
+  for (const doc of docs) kb.file(doc.name, doc.bytes);
+
+  try {
+    const blob = await zip.generateAsync({ type: 'blob' });
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href     = url;
+    a.download = (v('tutor_name') || 'averroes_instance').replace(/[^\w\-]/g, '_') + '_canvas.zip';
+    a.click();
+    URL.revokeObjectURL(url);
+  } catch(e) {
+    alert('Export failed: ' + e.message);
   }
-  const blob = await res.blob();
-  const url  = URL.createObjectURL(blob);
-  const a    = document.createElement('a');
-  a.href = url;
-  a.download = (v('tutor_name') || 'averroes_instance').replace(/[^\w\-]/g,'_') + '_canvas.zip';
-  a.click();
-  URL.revokeObjectURL(url);
 }
 
 // ── Utilities ──────────────────────────────────────────────────────────────
@@ -859,7 +974,6 @@ function showAlert(el, msg) {
   el.classList.add('show');
 }
 
-// Auto-save on input changes
 document.addEventListener('input', (e) => {
   if (e.target.closest('.step-panel')) saveToStorage();
 });

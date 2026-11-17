@@ -100,3 +100,6 @@ docs/security_audit_2026-10-09.md
 !agents/eulalia/data/banco_errores_fonologicos.json
 !agents/eulalia/data/banco_oraciones_informe.json
 \!agents/eulalia/temas.json
+
+# Averroes Designer upload sessions (teacher documents, generated at runtime)
+UltiR/averroes_designer/sessions/
