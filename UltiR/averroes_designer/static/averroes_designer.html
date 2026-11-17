@@ -4,7 +4,17 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Averroes Designer — UNINOVIS ULTIR</title>
+<script>
+// Keep the designer hidden until the login check in the Init section passes,
+// so people who aren't logged in don't see it flash before the redirect.
+document.documentElement.classList.add('av-auth-pending');
+</script>
 <style>
+.av-auth-pending .progress,.av-auth-pending .main{visibility:hidden}
+.av-no-access{max-width:620px;margin:60px auto;padding:24px;background:#fff;border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.av-no-access h2{color:#1a3a6b;font-size:1.15rem;margin-bottom:10px}
+.av-no-access p{font-size:.92rem;line-height:1.5;color:#334155}
+.av-no-access a{display:inline-block;margin-top:14px;color:#2563a8;font-weight:600}
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:system-ui,-apple-system,sans-serif;background:#f0f3f8;color:#1a1a2e;min-height:100vh}
 
@@ -349,17 +359,61 @@ const LANG_MAP = {
   sq: 'Përgjigju gjithmonë në shqip.',
 };
 
+// ── Login ──────────────────────────────────────────────────────────────────
+// Uses the same login as the rest of Gloria (token saved by /login). Without
+// a valid login the user is sent to /login, which brings them back here.
+// Who may use the designer is set by the Averroes row in Tool Visibility.
+const AUTH_TOKEN = localStorage.getItem('tommi_token') || localStorage.getItem('uninovis_token') || '';
+
+function goToLogin() {
+  window.location.href = '/login?redirect=' + encodeURIComponent(location.pathname + location.search);
+}
+
+// fetch() for the designer API: sends the login token, and on 401 (not
+// logged in / session expired) goes to the login page. The returned promise
+// then never settles, so callers don't show an error while the page leaves.
+async function apiFetch(url, options = {}) {
+  options.headers = Object.assign({}, options.headers, { Authorization: 'Bearer ' + AUTH_TOKEN });
+  const r = await fetch(url, options);
+  if (r.status === 401) { goToLogin(); return new Promise(() => {}); }
+  return r;
+}
+
+function showNoAccess() {
+  const main = document.querySelector('.main');
+  document.getElementById('progress-bar').style.display = 'none';
+  main.innerHTML = '<div class="av-no-access" role="alert">'
+    + '<h2>No access to the Averroes Designer</h2>'
+    + '<p>You are logged in, but your role does not have access to the online designer. '
+    + 'You can still use the downloadable designer from the menu, or ask a superuser to enable it for your role.</p>'
+    + '<a href="/averroes-designer/guide">← Back to the guide</a></div>';
+  document.documentElement.classList.remove('av-auth-pending');
+}
+
+if (!AUTH_TOKEN) goToLogin();
+
 // ── Init ───────────────────────────────────────────────────────────────────
 window.addEventListener('DOMContentLoaded', async () => {
+  if (!AUTH_TOKEN) return; // already on the way to /login
+
+  // Check login and access first; this also loads the session's documents.
+  let r;
+  try {
+    r = await apiFetch('/averroes-designer/api/session');
+  } catch (e) {
+    r = null; // network error: show the designer anyway, later calls report errors
+  }
+  if (r && r.status === 403) { showNoAccess(); return; }
+
   loadFromStorage();
   addMisc(); addMisc(); addMisc(); // start with 3 slots
   loadSavedMiscs();
   renderDocs();
   updateProgress();
+  document.documentElement.classList.remove('av-auth-pending');
 
   // Load session docs from server
   try {
-    const r = await fetch('/averroes-designer/api/session');
     const d = await r.json();
     docs = d.docs || [];
     renderDocs();
@@ -703,7 +757,7 @@ async function uploadFiles(files) {
     const fd = new FormData();
     fd.append('file', file);
     try {
-      const r = await fetch('/averroes-designer/api/upload', { method: 'POST', body: fd });
+      const r = await apiFetch('/averroes-designer/api/upload', { method: 'POST', body: fd });
       const d = await r.json();
       if (!r.ok) { showAlert(alertEl, d.detail || 'Upload failed'); break; }
       docs = d.docs;
@@ -714,7 +768,7 @@ async function uploadFiles(files) {
 }
 
 async function deleteDoc(name) {
-  const r = await fetch('/averroes-designer/api/docs/' + encodeURIComponent(name), { method: 'DELETE' });
+  const r = await apiFetch('/averroes-designer/api/docs/' + encodeURIComponent(name), { method: 'DELETE' });
   if (r.ok) {
     docs = docs.filter(d => d.name !== name);
     renderDocs();
@@ -776,7 +830,7 @@ async function sendMessage() {
   let botText = '';
 
   try {
-    const res = await fetch('/averroes-designer/api/chat/stream', {
+    const res = await apiFetch('/averroes-designer/api/chat/stream', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -834,7 +888,7 @@ async function downloadExport() {
     misconceptions: getMiscs().filter(m=>m.error),
     docs: docs.map(d => d.name),
   };
-  const res = await fetch('/averroes-designer/api/export', {
+  const res = await apiFetch('/averroes-designer/api/export', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ canvas, system_prompt: v('system_prompt_test') || v('system_prompt') }),
