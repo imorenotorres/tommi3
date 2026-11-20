@@ -123,6 +123,7 @@
 <div class="footer">UNINOVIS &mdash; European University Alliance</div>
 
 <script src="/static/nav.js?v=14"></script>
+<script src="/static/modal-guard.js?v=1"></script>
 <script>
 // ── Roles ─────────────────────────────────────────────────────────
 // Single source of truth for every assignable user role and its display
@@ -821,7 +822,7 @@ function openDPStatus() {
     panel.innerHTML = html.substring(0, headerEnd) + summaryHtml + html.substring(headerEnd);
 
     overlay.appendChild(panel);
-    overlay.addEventListener('click', function(e) { if (e.target === overlay) overlay.remove(); });
+    tommiModal.guard(overlay, { close: function() { overlay.remove(); }, track: false });
     document.body.appendChild(overlay);
 }
 
@@ -861,7 +862,7 @@ function openUserManagement() {
     panel.style.cssText = 'background:#fff;border-radius:12px;padding:24px;width:620px;max-width:95vw;max-height:85vh;overflow-y:auto;box-shadow:0 8px 32px rgba(0,0,0,0.2);';
     panel.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">'
         + '<h2 style="margin:0;font-size:1.15rem;color:#2D3876;">User Management</h2>'
-        + '<button onclick="closeUserManagement()" style="background:none;border:none;font-size:1.5rem;cursor:pointer;color:#888;">&times;</button>'
+        + '<button onclick="tommiRequestClose(this)" style="background:none;border:none;font-size:1.5rem;cursor:pointer;color:#888;">&times;</button>'
         + '</div>'
         + '<div id="um-message" style="display:none;padding:8px 12px;border-radius:6px;font-size:0.85rem;margin-bottom:12px;"></div>'
         + '<div id="um-requests-section" style="display:none;margin-bottom:16px;padding:12px;background:#fff7ed;border-radius:8px;border:1px solid #fed7aa;">'
@@ -930,7 +931,8 @@ function openUserManagement() {
         + '</div>';
 
     overlay.appendChild(panel);
-    overlay.addEventListener('click', function(e) { if (e.target === overlay) closeUserManagement(); });
+    tommiModal.guard(overlay, { close: closeUserManagement,
+        fields: '#um-new-user, #um-new-pwd, #um-new-roles, #um-invite-email, #um-invite-role' });
     document.body.appendChild(overlay);
     umLoadPendingRequests();
     umLoadUsers();
@@ -1174,7 +1176,7 @@ function umRejectRequest(email) {
         + '<button onclick="document.getElementById(\'um-solve-dialog\').remove()" style="background:#e9ecef;border:1px solid #ccc;border-radius:4px;padding:5px 14px;cursor:pointer;font-size:0.85rem;">Cancel</button>'
         + '<button onclick="umConfirmRejectRequest(\'' + esc(email).replace(/'/g, '&#39;') + '\')" style="background:#dc2626;color:#fff;border:none;border-radius:4px;padding:5px 14px;cursor:pointer;font-size:0.85rem;">Delete request</button>'
         + '</div></div>';
-    dialog.addEventListener('click', function(e) { if (e.target === dialog) dialog.remove(); });
+    tommiModal.guard(dialog, { close: function() { dialog.remove(); }, track: false });
     document.body.appendChild(dialog);
 }
 
@@ -1217,7 +1219,7 @@ function umAcceptRequest(email) {
         + '<button onclick="document.getElementById(\'um-accept-dialog\').remove()" style="background:#e9ecef;border:1px solid #ccc;border-radius:4px;padding:5px 14px;cursor:pointer;font-size:0.85rem;">No</button>'
         + '<button onclick="umConfirmAcceptRequest(\'' + esc(email).replace(/'/g, '&#39;') + '\')" style="background:#16a34a;color:#fff;border:none;border-radius:4px;padding:5px 14px;cursor:pointer;font-size:0.85rem;">Yes, grant access</button>'
         + '</div></div>';
-    dialog.addEventListener('click', function(e) { if (e.target === dialog) dialog.remove(); });
+    tommiModal.guard(dialog, { close: function() { dialog.remove(); }, track: false });
     document.body.appendChild(dialog);
 }
 
@@ -1399,6 +1401,7 @@ async function umCreateUser() {
         umMsg('User created', true);
         document.getElementById('um-new-user').value = '';
         document.getElementById('um-new-pwd').value = '';
+        tommiModal.markClean(document.getElementById('um-overlay'));
         umLoadUsers();
     } catch (e) { umMsg('Request failed', false); }
 }
@@ -1423,7 +1426,7 @@ async function umEditRoles(username) {
     dialog.id = 'um-role-dialog';
     dialog.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.4);z-index:1100;display:flex;justify-content:center;align-items:center;';
     dialog.innerHTML = '<div style="background:#fff;border-radius:10px;padding:20px;width:300px;max-width:90vw;box-shadow:0 8px 32px rgba(0,0,0,0.2);position:relative;">'
-        + '<button onclick="document.getElementById(\'um-role-dialog\').remove()" style="position:absolute;top:8px;right:10px;background:none;border:none;font-size:1.3rem;cursor:pointer;color:#888;">&times;</button>'
+        + '<button onclick="tommiRequestClose(this)" style="position:absolute;top:8px;right:10px;background:none;border:none;font-size:1.3rem;cursor:pointer;color:#888;">&times;</button>'
         + '<h3 style="margin:0 0 12px 0;font-size:0.95rem;color:#2D3876;">Roles for ' + username + '</h3>'
         + '<div id="um-role-checks">' + checkboxes + '</div>'
         + '<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;">'
@@ -1431,7 +1434,7 @@ async function umEditRoles(username) {
         + '<button onclick="document.getElementById(\'um-role-dialog\').remove()" style="background:#2D3876;color:#fff;border:none;border-radius:4px;padding:5px 14px;cursor:pointer;font-size:0.85rem;">Close</button>'
         + '<button onclick="document.getElementById(\'um-role-dialog\').remove()" style="background:#e9ecef;border:1px solid #ccc;border-radius:4px;padding:5px 14px;cursor:pointer;font-size:0.85rem;">Cancel</button>'
         + '</div></div>';
-    dialog.addEventListener('click', function(e) { if (e.target === dialog) dialog.remove(); });
+    tommiModal.guard(dialog, { close: function() { dialog.remove(); } });
     document.body.appendChild(dialog);
 }
 
@@ -1497,6 +1500,7 @@ async function umInviteUser() {
             umMsg('User created but email could not be sent. ' + (data.warning || ''), false);
         }
         document.getElementById('um-invite-email').value = '';
+        tommiModal.markClean(document.getElementById('um-overlay'));
         umLoadUsers();
     } catch (e) { umMsg('Request failed', false); }
 }
@@ -1542,7 +1546,7 @@ function openAgentManagement() {
         + '</div>';
 
     overlay.appendChild(panel);
-    overlay.addEventListener('click', function(e) { if (e.target === overlay) closeAgentManagement(); });
+    tommiModal.guard(overlay, { close: closeAgentManagement, track: false });
     document.body.appendChild(overlay);
     amLoadAgents();
 }
@@ -1666,7 +1670,7 @@ function openToolVisibility() {
     panel.style.cssText = 'background:#fff;border-radius:12px;padding:24px;width:720px;max-width:95vw;max-height:85vh;overflow-y:auto;box-shadow:0 8px 32px rgba(0,0,0,0.2);';
     panel.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">'
         + '<h2 style="margin:0;font-size:1.15rem;color:#2D3876;">Tool Visibility</h2>'
-        + '<button onclick="closeToolVisibility()" style="background:none;border:none;font-size:1.5rem;cursor:pointer;color:#888;">&times;</button>'
+        + '<button onclick="tommiRequestClose(this)" style="background:none;border:none;font-size:1.5rem;cursor:pointer;color:#888;">&times;</button>'
         + '</div>'
         + '<div id="tv-message" style="display:none;padding:8px 12px;border-radius:6px;font-size:0.85rem;margin-bottom:12px;"></div>'
         + '<p style="font-size:0.78rem;color:#666;margin-bottom:12px;">Select which roles can access each intranet tool. <b>Public</b> makes the tool accessible without login. Superuser always has access. Changes take effect immediately for all users.</p>'
@@ -1677,7 +1681,7 @@ function openToolVisibility() {
         + '</div>';
 
     overlay.appendChild(panel);
-    overlay.addEventListener('click', function(e) { if (e.target === overlay) closeToolVisibility(); });
+    tommiModal.guard(overlay, { close: closeToolVisibility, fields: '#tv-grid input' });
     document.body.appendChild(overlay);
     tvLoad();
 }
@@ -1705,6 +1709,7 @@ async function tvLoad() {
         var data = await res.json();
         _tvData = data.tool_access || {};
         tvRender();
+        tommiModal.markClean(document.getElementById('tv-overlay'));
     } catch (e) {
         container.innerHTML = '<p style="color:#dc3545;">Error loading tool access configuration</p>';
     }
@@ -1790,6 +1795,7 @@ async function tvSave() {
         // Update local TOOL_ACCESS
         for (var key in newAccess) { TOOL_ACCESS[key] = newAccess[key]; }
         tvMsg('Saved. Changes take effect on next page load.', true);
+        tommiModal.markClean(document.getElementById('tv-overlay'));
     } catch (e) { tvMsg('Request failed', false); }
 }
 
@@ -1839,7 +1845,7 @@ function openLogAnalytics() {
         + '</div>';
 
     overlay.appendChild(panel);
-    overlay.addEventListener('click', function(e) { if (e.target === overlay) closeLogAnalytics(); });
+    tommiModal.guard(overlay, { close: closeLogAnalytics, track: false });
     document.body.appendChild(overlay);
     laLoadSummary('day');
     laLoadFiles();
@@ -2006,7 +2012,7 @@ async function laViewFile(filename) {
         + '<div id="la-viewer-content" style="font-size:0.85rem;">Loading...</div>';
 
     viewer.appendChild(panel);
-    viewer.addEventListener('click', function(e) { if (e.target === viewer) viewer.remove(); });
+    tommiModal.guard(viewer, { close: function() { viewer.remove(); }, track: false });
     document.body.appendChild(viewer);
 
     try {

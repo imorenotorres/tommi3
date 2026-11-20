@@ -221,6 +221,7 @@
 </head>
 <body>
 <script src="/static/nav.js?v=14"></script>
+<script src="/static/modal-guard.js?v=1"></script>
 <script>uninovisNav({ crumbs: [{label:'UMA internal tools', href:'/#uma_holidays'}], current: 'UNINOVIS-UMA Dashboard' });</script>
 <div class="container">
     <h1>UNINOVIS-UMA Dashboard</h1>
@@ -321,7 +322,7 @@
     <div class="modal-box">
         <div class="modal-header">
             <h3 id="form-modal-title">New task</h3>
-            <button class="modal-close" onclick="closeFormModal()">&#10005;</button>
+            <button class="modal-close" onclick="tommiRequestClose(this)">&#10005;</button>
         </div>
         <div class="form-error" id="form-error"></div>
         <div class="form-hint hidden" id="status-assign-hint">To set a status, this must first be assigned to someone.</div>
@@ -458,7 +459,7 @@
     <div class="modal-box">
         <div class="modal-header">
             <h3>Settings</h3>
-            <button class="modal-close" onclick="closeSettingsModal()">&#10005;</button>
+            <button class="modal-close" onclick="tommiRequestClose(this)">&#10005;</button>
         </div>
 
         <div class="settings-section">
@@ -1861,6 +1862,8 @@
 
     function openNestedTaskForm() {
         state.nested = snapshotForm();
+        // The contact form's "nothing changed yet" picture, restored on return.
+        state.nested.guardBaseline = tommiModal.getBaseline(document.getElementById('form-modal'));
         openNewTaskModal();
         document.querySelector('#form-modal .modal-box').scrollTop = 0;
     }
@@ -1869,6 +1872,7 @@
         var snap = state.nested;
         state.nested = null;
         restoreForm(snap);
+        tommiModal.setBaseline(document.getElementById('form-modal'), snap.guardBaseline);
     }
 
     // ---- Form modal ----
@@ -1916,6 +1920,7 @@
 
         setFormKind('task');
         document.getElementById('form-modal').classList.add('active');
+        tommiModal.markClean(document.getElementById('form-modal'));
     }
 
     function openEditModal(id) {
@@ -1980,6 +1985,7 @@
 
         setFormKind(kind);
         document.getElementById('form-modal').classList.add('active');
+        tommiModal.markClean(document.getElementById('form-modal'));
     }
 
     function closeFormModal() {
@@ -2196,6 +2202,7 @@
         renderSettingsAssignees();
         loadEligibleAssigneeUsers();
         document.getElementById('settings-modal').classList.add('active');
+        tommiModal.markClean(document.getElementById('settings-modal'));
     }
 
     function closeSettingsModal() {
@@ -2459,10 +2466,16 @@
         _toastTimer = setTimeout(function() { t.className = ''; }, 3000);
     }
 
-    document.getElementById('view-modal').addEventListener('click', function(e) { if (e.target === this) closeViewModal(); });
-    document.getElementById('form-modal').addEventListener('click', function(e) { if (e.target === this) closeFormModal(); });
-    document.getElementById('settings-modal').addEventListener('click', function(e) { if (e.target === this) closeSettingsModal(); });
-    document.getElementById('choice-modal').addEventListener('click', function(e) { if (e.target === this) closeChoiceModal(null); });
+    // Backdrop / ✕ closing: see /static/modal-guard.js. The form window asks
+    // before discarding what was typed; `extra` covers the repeaters and
+    // pending tasks kept in state.form.
+    tommiModal.guard(document.getElementById('view-modal'), { close: closeViewModal, track: false });
+    tommiModal.guard(document.getElementById('form-modal'), { close: closeFormModal, accent: '#4250b3',
+        fields: '#task-form input, #task-form select, #task-form textarea',
+        extra: function() { return state.form; } });
+    tommiModal.guard(document.getElementById('settings-modal'), { close: closeSettingsModal, accent: '#4250b3',
+        fields: '#new-status-id, #new-status-label, #new-unit-name, #new-assignee-select' });
+    tommiModal.guard(document.getElementById('choice-modal'), { close: function() { closeChoiceModal(null); }, track: false });
 
     init();
 </script>

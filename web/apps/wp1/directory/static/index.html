@@ -91,6 +91,7 @@
 </head>
 <body>
 <script src="/static/nav.js?v=15"></script>
+<script src="/static/modal-guard.js?v=1"></script>
 <script>uninovisNav({ crumbs: [{label:'Administration', href:'/#admin'}], current: 'Directory' });</script>
     <div class="container">
         <h1>UNINOVIS Directory</h1>
@@ -398,7 +399,7 @@
             + '<button class="btn-small" onclick="closeAddModal()" style="padding:8px 20px;">Cancel</button>'
             + '</div>'
             + '</div>';
-        overlay.addEventListener('click', function(e) { if (e.target === overlay) closeAddModal(); });
+        attachBackdropClose(overlay, closeAddModal);
         document.body.appendChild(overlay);
     }
 
@@ -512,7 +513,7 @@
         overlay.innerHTML = '<div style="background:#fff;border-radius:10px;padding:24px;width:460px;max-width:95vw;max-height:85vh;overflow-y:auto;box-shadow:0 8px 32px rgba(0,0,0,0.2);">'
             + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">'
             + '<h2 style="margin:0;color:#1a3a5c;font-size:1.1em;">Edit Unit</h2>'
-            + '<button onclick="closeEditUnitModal()" style="background:none;border:none;font-size:1.5rem;cursor:pointer;color:#888;">&times;</button>'
+            + '<button onclick="tommiRequestClose(this)" style="background:none;border:none;font-size:1.5rem;cursor:pointer;color:#888;">&times;</button>'
             + '</div>'
             + '<div id="edit-unit-msg" style="display:none;padding:8px 12px;border-radius:6px;font-size:0.85rem;margin-bottom:12px;"></div>'
             + fieldRow('Unit name *', '<input type="text" id="eu-name" value="' + esc(node.name) + '" style="width:100%;padding:8px 10px;border:1px solid #ccc;border-radius:6px;">')
@@ -527,9 +528,9 @@
             + '<button class="btn-small" onclick="closeEditUnitModal()" style="padding:8px 20px;">Cancel</button>'
             + '</div>'
             + '</div>';
-        overlay.addEventListener('click', function(e) { if (e.target === overlay) closeEditUnitModal(); });
         document.body.appendChild(overlay);
         renderEditUnitLeaderBody();
+        attachBackdropClose(overlay, closeEditUnitModal, function() { return editUnitLeadersSelected; });
     }
 
     function closeEditUnitModal() {
@@ -716,7 +717,7 @@
         overlay.innerHTML = '<div style="background:#fff;border-radius:10px;padding:24px;width:420px;max-width:95vw;box-shadow:0 8px 32px rgba(0,0,0,0.2);">'
             + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">'
             + '<h2 style="margin:0;color:#1a3a5c;font-size:1.1em;">Edit ' + esc(u.code) + ' &mdash; Website</h2>'
-            + '<button onclick="closeAddModal()" style="background:none;border:none;font-size:1.5rem;cursor:pointer;color:#888;">&times;</button>'
+            + '<button onclick="tommiRequestClose(this)" style="background:none;border:none;font-size:1.5rem;cursor:pointer;color:#888;">&times;</button>'
             + '</div>'
             + '<div id="edit-uni-msg" style="display:none;padding:8px 12px;border-radius:6px;font-size:0.85rem;margin-bottom:12px;"></div>'
             + fieldRow('Website', '<input type="url" id="euni-website" value="' + esc(u.website) + '" placeholder="https://…" style="width:100%;padding:8px 10px;border:1px solid #ccc;border-radius:6px;">')
@@ -725,7 +726,7 @@
             + '<button class="btn-small" onclick="closeAddModal()" style="padding:8px 20px;">Cancel</button>'
             + '</div>'
             + '</div>';
-        overlay.addEventListener('click', function(e) { if (e.target === overlay) closeAddModal(); });
+        attachBackdropClose(overlay, closeAddModal);
         document.body.appendChild(overlay);
     }
 
@@ -931,7 +932,7 @@
         overlay.innerHTML = '<div style="background:#fff;border-radius:10px;padding:24px;width:480px;max-width:95vw;max-height:85vh;overflow-y:auto;box-shadow:0 8px 32px rgba(0,0,0,0.2);">'
             + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">'
             + '<h2 style="margin:0;color:#1a3a5c;font-size:1.15em;">Add to Directory</h2>'
-            + '<button onclick="closeAddModal()" style="background:none;border:none;font-size:1.5rem;cursor:pointer;color:#888;">&times;</button>'
+            + '<button onclick="tommiRequestClose(this)" style="background:none;border:none;font-size:1.5rem;cursor:pointer;color:#888;">&times;</button>'
             + '</div>'
             + '<div style="display:flex;border:1px solid #ccc;border-radius:6px;overflow:hidden;margin-bottom:16px;">'
             + '<button id="add-toggle-person" onclick="setAddMode(\'person\')" style="flex:1;padding:8px;border:none;background:#1a3a5c;color:#fff;cursor:pointer;font-weight:600;">Person</button>'
@@ -945,7 +946,7 @@
             + '<button class="btn-small" onclick="closeAddModal()" style="padding:8px 20px;">Cancel</button>'
             + '</div>'
             + '</div>';
-        overlay.addEventListener('click', function(e) { if (e.target === overlay) closeAddModal(); });
+        attachBackdropClose(overlay, closeAddModal);
         document.body.appendChild(overlay);
     }
 
@@ -961,7 +962,7 @@
         overlay.innerHTML = '<div style="background:#fff;border-radius:10px;padding:24px;width:480px;max-width:95vw;max-height:85vh;overflow-y:auto;box-shadow:0 8px 32px rgba(0,0,0,0.2);">'
             + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">'
             + '<h2 style="margin:0;color:#1a3a5c;font-size:1.15em;">Add Subunit</h2>'
-            + '<button onclick="closeAddModal()" style="background:none;border:none;font-size:1.5rem;cursor:pointer;color:#888;">&times;</button>'
+            + '<button onclick="tommiRequestClose(this)" style="background:none;border:none;font-size:1.5rem;cursor:pointer;color:#888;">&times;</button>'
             + '</div>'
             + '<p style="font-size:0.85em;color:#666;margin-bottom:12px;">Add a subunit within a work package you lead.</p>'
             + '<div id="add-msg" style="display:none;padding:8px 12px;border-radius:6px;font-size:0.85rem;margin-bottom:12px;"></div>'
@@ -972,7 +973,7 @@
             + '<button class="btn-small" onclick="closeAddModal()" style="padding:8px 20px;">Cancel</button>'
             + '</div>'
             + '</div>';
-        overlay.addEventListener('click', function(e) { if (e.target === overlay) closeAddModal(); });
+        attachBackdropClose(overlay, closeAddModal);
         document.body.appendChild(overlay);
     }
 
@@ -980,6 +981,13 @@
         var el = document.getElementById('add-modal-overlay');
         if (el) el.remove();
         addScopeIds = null;
+    }
+
+    // Pop-up closing (backdrop click, ✕ button, "are you sure?") lives in the
+    // shared /static/modal-guard.js. `extra` returns state kept outside form
+    // fields (e.g. the leader list in Edit Unit). Call once the fields are in place.
+    function attachBackdropClose(overlay, closeFn, extra) {
+        tommiModal.guard(overlay, { close: closeFn, extra: extra, accent: '#1a3a5c' });
     }
 
     async function openMyProfileModal() {
@@ -997,7 +1005,7 @@
         overlay.innerHTML = '<div style="background:#fff;border-radius:10px;padding:24px;width:480px;max-width:95vw;max-height:85vh;overflow-y:auto;box-shadow:0 8px 32px rgba(0,0,0,0.2);">'
             + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">'
             + '<h2 style="margin:0;color:#1a3a5c;font-size:1.15em;">Edit My Profile</h2>'
-            + '<button onclick="closeMyProfileModal()" style="background:none;border:none;font-size:1.5rem;cursor:pointer;color:#888;">&times;</button>'
+            + '<button onclick="tommiRequestClose(this)" style="background:none;border:none;font-size:1.5rem;cursor:pointer;color:#888;">&times;</button>'
             + '</div>'
             + '<div id="add-msg" style="display:none;padding:8px 12px;border-radius:6px;font-size:0.85rem;margin-bottom:12px;"></div>'
             + '<div>' + myProfileFormHtml(profile) + '</div>'
@@ -1006,7 +1014,7 @@
             + '<button class="btn-small" onclick="closeMyProfileModal()" style="padding:8px 20px;">Cancel</button>'
             + '</div>'
             + '</div>';
-        overlay.addEventListener('click', function(e) { if (e.target === overlay) closeMyProfileModal(); });
+        attachBackdropClose(overlay, closeMyProfileModal);
         document.body.appendChild(overlay);
     }
 
@@ -1077,7 +1085,7 @@
         overlay.innerHTML = '<div style="background:#fff;border-radius:10px;padding:24px;width:480px;max-width:95vw;max-height:85vh;overflow-y:auto;box-shadow:0 8px 32px rgba(0,0,0,0.2);">'
             + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">'
             + '<h2 style="margin:0;color:#1a3a5c;font-size:1.15em;">Edit Person</h2>'
-            + '<button onclick="closeAddModal()" style="background:none;border:none;font-size:1.5rem;cursor:pointer;color:#888;">&times;</button>'
+            + '<button onclick="tommiRequestClose(this)" style="background:none;border:none;font-size:1.5rem;cursor:pointer;color:#888;">&times;</button>'
             + '</div>'
             + '<div id="add-msg" style="display:none;padding:8px 12px;border-radius:6px;font-size:0.85rem;margin-bottom:12px;"></div>'
             + '<div>' + editPersonFormHtml(person) + '</div>'
@@ -1086,7 +1094,7 @@
             + '<button class="btn-small" onclick="closeAddModal()" style="padding:8px 20px;">Cancel</button>'
             + '</div>'
             + '</div>';
-        overlay.addEventListener('click', function(e) { if (e.target === overlay) closeAddModal(); });
+        attachBackdropClose(overlay, closeAddModal);
         document.body.appendChild(overlay);
     }
 
@@ -1131,7 +1139,7 @@
             + '<button class="btn-small" onclick="closeAddModal()" style="padding:8px 20px;">Cancel</button>'
             + '</div>'
             + '</div>';
-        overlay.addEventListener('click', function(e) { if (e.target === overlay) closeAddModal(); });
+        attachBackdropClose(overlay, closeAddModal);
         document.body.appendChild(overlay);
     }
 
@@ -1154,7 +1162,7 @@
         overlay.innerHTML = '<div style="background:#fff;border-radius:10px;padding:24px;width:560px;max-width:95vw;max-height:85vh;overflow-y:auto;box-shadow:0 8px 32px rgba(0,0,0,0.2);">'
             + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">'
             + '<h2 style="margin:0;color:#1a3a5c;font-size:1.15em;">Import JSON</h2>'
-            + '<button onclick="closeAddModal()" style="background:none;border:none;font-size:1.5rem;cursor:pointer;color:#888;">&times;</button>'
+            + '<button onclick="tommiRequestClose(this)" style="background:none;border:none;font-size:1.5rem;cursor:pointer;color:#888;">&times;</button>'
             + '</div>'
             + '<p style="font-size:0.85em;color:#666;margin-bottom:12px;">Paste a JSON object with <code>people</code>, <code>units</code> and <code>memberships</code> arrays (same shape as the stored snapshot). This <strong>merges into the existing directory</strong>: people are matched by email and units by name + university, updating matches in place and adding anything new.</p>'
             + '<div id="add-msg" style="display:none;padding:8px 12px;border-radius:6px;font-size:0.85rem;margin-bottom:12px;"></div>'
@@ -1164,7 +1172,7 @@
             + '<button class="btn-small" onclick="closeAddModal()" style="padding:8px 20px;">Cancel</button>'
             + '</div>'
             + '</div>';
-        overlay.addEventListener('click', function(e) { if (e.target === overlay) closeAddModal(); });
+        attachBackdropClose(overlay, closeAddModal);
         document.body.appendChild(overlay);
     }
 
