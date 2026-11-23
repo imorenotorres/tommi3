@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Published Socratic Tutors — Info</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: system-ui, -apple-system, sans-serif; background: #f8fafc; color: #1e293b; }
+.header { background: linear-gradient(135deg, #1a3a6b 0%, #2563a8 100%); padding: 20px 32px; }
+.header h1 { color: #fff; font-size: 22px; font-weight: 800; }
+.header p  { color: rgba(255,255,255,0.8); font-size: 14px; margin-top: 4px; }
+.container { max-width: 800px; margin: 32px auto; padding: 0 20px 48px; }
+.card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 24px; margin-bottom: 20px; }
+.card h2 { font-size: 16px; color: #1a3a6b; margin-bottom: 12px; font-weight: 700; }
+.card p, .card li { font-size: 14px; color: #475569; line-height: 1.7; }
+.card ul, .card ol { padding-left: 20px; margin-top: 8px; }
+.card li { margin-bottom: 6px; }
+.card code { background: #f1f5f9; padding: 2px 6px; border-radius: 4px; font-size: 13px; }
+.config-table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13px; }
+.config-table th { text-align: left; padding: 7px 10px; background: #f8fafc; color: #64748b; font-weight: 600; border-bottom: 2px solid #e2e8f0; }
+.config-table td { padding: 7px 10px; border-bottom: 1px solid #f1f5f9; }
+.config-table td:first-child { font-weight: 600; color: #1e293b; white-space: nowrap; }
+.note { background: #fffbeb; border-left: 4px solid #f59e0b; padding: 12px 16px; border-radius: 6px; font-size: 13px; color: #92400e; margin-top: 16px; }
+.tutor { border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px 16px; display: flex; gap: 14px; justify-content: space-between;
+         align-items: flex-start; flex-wrap: wrap; }
+.tutor + .tutor { margin-top: 10px; }
+.t-body { flex: 1; min-width: 220px; }
+.t-name { font-weight: 700; font-size: 15px; }
+.t-meta { font-size: 12px; color: #64748b; margin-top: 2px; }
+.t-obj { font-size: 13px; color: #334155; margin-top: 6px; line-height: 1.5; }
+.try { background: #2563a8; color: #fff; text-decoration: none; border-radius: 8px; padding: 8px 14px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.empty { font-size: 14px; color: #64748b; }
+.footer { text-align: center; padding: 32px 20px; font-size: 12px; color: #94a3b8; }
+@media (max-width: 600px) { .header { padding: 20px 16px; } }
+</style>
+</head>
+<body>
+
+<div class="header">
+    <h1>&#127963; Published Socratic Tutors</h1>
+    <p>AI tutors designed by teachers with Averroes, ready to use in Moodle</p>
+</div>
+
+<div class="container">
+
+    <div class="card">
+        <h2>What this tool does</h2>
+        <p>Each tutor guides students through dialogue instead of giving direct answers, using Socratic questions (clarification, probing assumptions, evidence, alternative perspectives, implications) about one learning objective. Teachers design a tutor with the <a href="/averroes-designer/guide">Averroes Designer</a>: its behaviour, the misconceptions it targets, and a knowledge base of course documents. The UNINOVIS ICT team reviews each design and publishes it here.</p>
+    </div>
+
+    <div class="card" id="tutors">
+        <h2>Published tutors</h2>
+        <div id="tutor-list"><div class="empty">Loading…</div></div>
+        <div class="note">Try it uses the server's AI model, limited to 10 messages per hour. To keep going, open "AI model" in the chat and enter your own API key (Mistral, OpenAI, Anthropic, Gemini or an OpenAI-compatible endpoint). Your key is never stored on the server.</div>
+    </div>
+
+    <div class="card">
+        <h2>Using it in Moodle</h2>
+        <ol>
+            <li>Add an activity of type <b>External tool</b> and select <b>Published Socratic Tutors</b> (your Moodle administrator registers it once).</li>
+            <li>Open the activity yourself as a teacher and choose one of the published tutors.</li>
+            <li>Students who open the activity go straight into that tutor. You can switch tutors at any time with “Change tutor”.</li>
+        </ol>
+        <table class="config-table">
+            <tr><th>Field</th><th>Value</th></tr>
+            <tr><td>Tool URL</td><td><code>https://gloria.uma.es/lti/socratic</code></td></tr>
+            <tr><td>Consumer key</td><td><code>socratic_uma</code></td></tr>
+            <tr><td>Shared secret</td><td>Contact the UNINOVIS ICT team</td></tr>
+            <tr><td>Launch container</td><td>Embed</td></tr>
+        </table>
+    </div>
+
+    <div class="card">
+        <h2>Want your own tutor?</h2>
+        <p>Design it with the online or downloadable <a href="/averroes-designer/guide">Averroes Designer</a>, test it there, export the ZIP and send it to the UNINOVIS ICT team for review and publication.</p>
+    </div>
+
+    <div class="card">
+        <h2>Privacy</h2>
+        <p>Conversations are not stored on the server: the chat lives in the student's browser and is lost when the page is closed. Messages are sent to the AI provider to generate answers. The tool stores only which tutor each Moodle activity uses.</p>
+    </div>
+</div>
+
+<div class="footer">UNINOVIS · ULTIR — UNINOVIS LTI Repository</div>
+
+<script>
+function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+}
+fetch('/lti/socratic/api/catalog').then(function (r) { return r.json(); }).then(function (d) {
+    var list = document.getElementById('tutor-list');
+    if (!d.tutors.length) { list.innerHTML = '<div class="empty">No tutors have been published yet.</div>'; return; }
+    list.innerHTML = d.tutors.map(function (t) {
+        return '<div class="tutor"><div class="t-body"><div class="t-name">' + esc(t.tutor_name) + '</div>'
+            + '<div class="t-meta">' + esc([t.subject, t.course_name, t.institution, (t.language || '').toUpperCase()].filter(Boolean).join(' · ')) + '</div>'
+            + (t.learning_objective ? '<div class="t-obj">' + esc(t.learning_objective) + '</div>' : '')
+            + '</div><a class="try" href="/lti/socratic/test?tutor=' + encodeURIComponent(t.slug) + '" target="_blank" rel="noopener">Try it</a></div>';
+    }).join('');
+}).catch(function () {
+    document.getElementById('tutor-list').innerHTML = '<div class="empty">Could not load the tutors.</div>';
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Averroes Tutors — UNINOVIS ULTIR</title>
+<script>document.documentElement.classList.add('av-auth-pending');</script>
+<style>
+.av-auth-pending .main { visibility: hidden; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #f0f3f8; color: #1a1a2e; min-height: 100vh; }
+.hdr { background: linear-gradient(135deg, #1a3a6b 0%, #2563a8 100%); color: #fff; padding: 20px 32px; }
+.hdr-title { font-size: 1.3rem; font-weight: 700; }
+.hdr-sub { font-size: .82rem; opacity: .8; margin-top: 2px; }
+.main { max-width: 960px; margin: 0 auto; padding: 24px 16px 60px; display: flex; flex-direction: column; gap: 20px; }
+.card { background: #fff; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,.06); padding: 20px 22px; }
+.card h2 { font-size: 1.05rem; color: #1a3a6b; margin-bottom: 6px; }
+.card-sub { font-size: .86rem; color: #475569; line-height: 1.5; margin-bottom: 14px; }
+.row { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+.field { display: flex; flex-direction: column; gap: 4px; font-size: .82rem; font-weight: 600; color: #334155; }
+.field input[type=text] { padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; font-weight: 400; min-width: 220px; }
+.check { display: flex; align-items: center; gap: 6px; font-size: .85rem; }
+.btn { background: #2563a8; color: #fff; border: 0; border-radius: 8px; padding: 9px 16px; font: inherit; font-weight: 600; font-size: .85rem; cursor: pointer; text-decoration: none; display: inline-block; }
+.btn:disabled { opacity: .5; cursor: default; }
+.btn.secondary { background: #e2e8f0; color: #1e293b; }
+.btn.danger { background: #fee2e2; color: #991b1b; }
+.btn.small { padding: 6px 10px; font-size: .78rem; }
+.alert { padding: 10px 14px; border-radius: 8px; font-size: .86rem; line-height: 1.5; margin-top: 12px; display: none; }
+.alert.show { display: block; }
+.alert.ok { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+.alert.bad { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+.tutor { border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px 18px; }
+.tutor + .tutor { margin-top: 12px; }
+.tutor-head { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: flex-start; }
+.tutor-name { font-weight: 700; font-size: 1rem; }
+.tutor-meta { font-size: .8rem; color: #64748b; margin-top: 2px; }
+.badge { font-size: .72rem; font-weight: 700; padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
+.badge.live { background: #dcfce7; color: #166534; }
+.kv { display: grid; grid-template-columns: 150px 1fr; gap: 6px 12px; font-size: .84rem; margin-top: 12px; align-items: center; }
+.kv dt { color: #64748b; }
+.kv dd { min-width: 0; overflow-wrap: anywhere; }
+code, pre { font-family: ui-monospace, Consolas, monospace; font-size: .8rem; background: #f1f5f9; border-radius: 6px; }
+code { padding: 2px 6px; }
+pre { padding: 10px 12px; white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 6px; }
+.step { font-size: .84rem; margin-top: 12px; line-height: 1.5; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+.empty { font-size: .88rem; color: #64748b; }
+.no-access { max-width: 620px; margin: 60px auto; padding: 24px; background: #fff; border-radius: 10px; }
+@media (max-width: 600px) { .kv { grid-template-columns: 1fr; } .hdr { padding: 16px; } }
+</style>
+</head>
+<body>
+<script src="/averroes-designer/static/nav.js"></script>
+<div class="hdr">
+  <div class="hdr-title">Averroes Tutors</div>
+  <div class="hdr-sub">Publish tutors made with the Averroes Designer as Moodle (LTI) tools</div>
+</div>
+<div class="main">
+  <div class="card">
+    <h2>Upload a tutor</h2>
+    <div class="card-sub">Upload the ZIP exported by the Averroes Designer (online or downloadable), unchanged.
+      The tutor ID becomes part of its Moodle URL. Leave it empty to derive it from the tutor's name.</div>
+    <form id="upload-form" class="row">
+      <div class="field">Designer ZIP<input type="file" id="zip" accept=".zip" required></div>
+      <div class="field">Tutor ID (optional)<input type="text" id="slug" placeholder="e.g. ethics_101" maxlength="40" pattern="[a-z0-9][a-z0-9_]{1,39}"></div>
+      <label class="check"><input type="checkbox" id="replace"> Replace a tutor with the same ID</label>
+      <button class="btn" id="upload-btn" type="submit">Upload</button>
+    </form>
+    <div class="alert" id="upload-alert" role="status"></div>
+  </div>
+
+  <div class="card">
+    <h2>Published tutors</h2>
+    <div class="card-sub">Uploaded tutors appear straight away in the <a href="/lti/socratic/info" target="_blank" rel="noopener">Published Socratic Tutors</a>
+      LTI tool, where teachers pick them in Moodle and anyone can try them. Use <b>Test</b> to chat with a tutor here without message limits.</div>
+    <div id="tutors"><div class="empty">Loading…</div></div>
+  </div>
+</div>
+<script>
+const AUTH_TOKEN = localStorage.getItem('tommi_token') || localStorage.getItem('uninovis_token') || '';
+function goToLogin() {
+  window.location.href = '/login?redirect=' + encodeURIComponent(location.pathname + location.search);
+}
+async function apiFetch(url, options = {}) {
+  options.headers = Object.assign({}, options.headers, { Authorization: 'Bearer ' + AUTH_TOKEN });
+  const r = await fetch(url, options);
+  if (r.status === 401) { goToLogin(); return new Promise(() => {}); }
+  return r;
+}
+if (!AUTH_TOKEN) goToLogin();
+
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+async function copy(text, btn) {
+  try { await navigator.clipboard.writeText(text); const t = btn.textContent; btn.textContent = 'Copied'; setTimeout(() => btn.textContent = t, 1200); }
+  catch (e) { prompt('Copy:', text); }
+}
+function showAlert(ok, html) {
+  const el = document.getElementById('upload-alert');
+  el.className = 'alert show ' + (ok ? 'ok' : 'bad');
+  el.innerHTML = html;
+}
+
+function tutorCard(t) {
+  const div = document.createElement('div');
+  div.className = 'tutor';
+  const docs = t.documents.length ? t.documents.map(esc).join(', ') : '<i>none</i>';
+  div.innerHTML = `
+    <div class="tutor-head">
+      <div>
+        <div class="tutor-name">${esc(t.tutor_name)}</div>
+        <div class="tutor-meta">${esc([t.subject, t.course_name, t.institution].filter(Boolean).join(' · '))}</div>
+        <div class="tutor-meta">ID <code>${esc(t.slug)}</code> · language ${esc(t.language)} · uploaded ${esc(t.uploaded_at.replace('T', ' '))}${t.uploaded_by ? ' by ' + esc(t.uploaded_by) : ''}</div>
+      </div>
+      <span class="badge live">Published</span>
+    </div>
+    <dl class="kv">
+      <dt>Knowledge base</dt><dd>${docs}</dd>
+    </dl>
+    <div class="actions">
+      <button class="btn small" data-test="${esc(t.slug)}">Test</button>
+      <a class="btn small secondary" href="/lti/socratic/test?tutor=${encodeURIComponent(t.slug)}" target="_blank" rel="noopener">Public Try it</a>
+      <button class="btn small danger" data-delete="${esc(t.slug)}" data-name="${esc(t.tutor_name)}">Delete</button>
+    </div>`;
+  return div;
+}
+
+async function loadTutors() {
+  const box = document.getElementById('tutors');
+  const r = await apiFetch('/averroes-tutors/api/tutors');
+  if (r.status === 403) { showNoAccess(); return; }
+  document.documentElement.classList.remove('av-auth-pending');
+  const data = await r.json();
+  box.innerHTML = '';
+  if (!data.tutors.length) { box.innerHTML = '<div class="empty">No tutors yet. Upload a designer ZIP above.</div>'; return; }
+  data.tutors.forEach(t => box.appendChild(tutorCard(t)));
+}
+
+function showNoAccess() {
+  document.querySelector('.main').innerHTML = '<div class="no-access" role="alert"><h2>No access</h2>'
+    + '<p>Your role does not have access to Averroes. Ask a superuser to enable it for your role.</p></div>';
+  document.documentElement.classList.remove('av-auth-pending');
+}
+
+document.getElementById('tutors').addEventListener('click', async e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.copy) return copy(b.dataset.copy, b);
+  if (b.dataset.test) {
+    const win = window.open('about:blank', '_blank');
+    const r = await apiFetch(`/averroes-tutors/api/tutors/${encodeURIComponent(b.dataset.test)}/test-session`, { method: 'POST' });
+    if (r.ok) { win.location = (await r.json()).url; } else { win.close(); alert('Could not open the tutor (' + r.status + ')'); }
+  }
+  if (b.dataset.delete) {
+    if (!confirm(`Delete the tutor "${b.dataset.name}"? Moodle links to it will stop working.`)) return;
+    const r = await apiFetch(`/averroes-tutors/api/tutors/${encodeURIComponent(b.dataset.delete)}`, { method: 'DELETE' });
+    if (!r.ok) alert('Delete failed (' + r.status + ')');
+    loadTutors();
+  }
+});
+
+document.getElementById('upload-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const file = document.getElementById('zip').files[0];
+  if (!file) return;
+  const fd = new FormData();
+  fd.append('file', file);
+  fd.append('slug', document.getElementById('slug').value.trim());
+  fd.append('replace', document.getElementById('replace').checked ? 'true' : 'false');
+  const btn = document.getElementById('upload-btn');
+  btn.disabled = true; btn.textContent = 'Uploading…';
+  try {
+    const r = await apiFetch('/averroes-tutors/api/upload', { method: 'POST', body: fd });
+    const d = await r.json().catch(() => ({}));
+    if (r.ok) {
+      let msg = `Tutor <code>${esc(d.slug)}</code> uploaded with ${d.documents.length} document(s) (${d.chunks} passages indexed).`;
+      if (d.ignored.length) msg += `<br>Ignored (unsupported files): ${d.ignored.map(esc).join(', ')}`;
+      showAlert(true, msg);
+      e.target.reset();
+      loadTutors();
+    } else {
+      showAlert(false, esc(d.detail || ('Upload failed (' + r.status + ')')));
+    }
+  } catch (err) {
+    showAlert(false, 'Upload failed: ' + esc(err.message));
+  } finally {
+    btn.disabled = false; btn.textContent = 'Upload';
+  }
+});
+
+if (AUTH_TOKEN) loadTutors();
+</script>
+</body>
+</html>

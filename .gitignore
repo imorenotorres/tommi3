@@ -103,3 +103,8 @@ docs/security_audit_2026-10-09.md
 
 # Averroes Designer upload sessions (teacher documents, generated at runtime)
 UltiR/averroes_designer/sessions/
+
+# Published Averroes tutors (uploaded designer ZIPs with course documents)
+UltiR/averroes_tutors/tutors/
+# Which published tutor each Moodle activity uses (server-specific)
+UltiR/socratic/data/

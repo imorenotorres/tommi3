@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Choose a Socratic tutor</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #f0f3f8; color: #1e293b; }
+.hdr { background: linear-gradient(135deg, #1a3a6b 0%, #2563a8 100%); color: #fff; padding: 16px 20px; }
+.hdr h1 { font-size: 1.15rem; }
+.hdr p { font-size: .82rem; opacity: .85; margin-top: 4px; line-height: 1.45; }
+.main { max-width: 820px; margin: 0 auto; padding: 20px 16px 48px; }
+.search { width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 10px; font: inherit; margin-bottom: 14px; }
+.tutor { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px 18px; display: flex; gap: 16px;
+         align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
+.tutor + .tutor { margin-top: 10px; }
+.tutor.current { border-color: #2563a8; box-shadow: 0 0 0 2px rgba(37,99,168,.15); }
+.t-body { flex: 1; min-width: 220px; }
+.t-name { font-weight: 700; }
+.t-meta { font-size: .8rem; color: #64748b; margin-top: 2px; }
+.t-obj { font-size: .86rem; color: #334155; margin-top: 8px; line-height: 1.5; }
+.btn { background: #2563a8; color: #fff; border: 0; border-radius: 8px; padding: 9px 16px; font: inherit; font-weight: 600;
+       font-size: .85rem; cursor: pointer; white-space: nowrap; }
+.btn:disabled { opacity: .5; cursor: default; }
+.tag { font-size: .72rem; font-weight: 700; color: #2563a8; }
+.empty { color: #64748b; font-size: .9rem; }
+</style>
+</head>
+<body>
+<div class="hdr">
+  <h1>Choose a Socratic tutor for this activity</h1>
+  <p id="sub">Your students will go straight into the tutor you choose. You can change it later with “Change tutor”.</p>
+</div>
+<div class="main">
+  <input class="search" id="search" type="search" placeholder="Search by name, subject or course…" aria-label="Search tutors">
+  <div id="list"><div class="empty">Loading…</div></div>
+</div>
+<script>
+var TOKEN = new URLSearchParams(location.search).get('token') || '';
+var tutors = [], current = '';
+
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+
+function render() {
+  var q = document.getElementById('search').value.trim().toLowerCase();
+  var list = document.getElementById('list');
+  var shown = tutors.filter(function (t) {
+    return !q || [t.tutor_name, t.subject, t.course_name, t.institution, t.learning_objective].join(' ').toLowerCase().indexOf(q) >= 0;
+  });
+  if (!tutors.length) { list.innerHTML = '<div class="empty">No tutors have been published yet. Contact the UNINOVIS ICT team.</div>'; return; }
+  if (!shown.length) { list.innerHTML = '<div class="empty">No tutors match your search.</div>'; return; }
+  list.innerHTML = shown.map(function (t) {
+    var isCur = t.slug === current;
+    return '<div class="tutor' + (isCur ? ' current' : '') + '"><div class="t-body">'
+      + '<div class="t-name">' + esc(t.tutor_name) + (isCur ? ' <span class="tag">· current</span>' : '') + '</div>'
+      + '<div class="t-meta">' + esc([t.subject, t.course_name, t.institution, t.language.toUpperCase()].filter(Boolean).join(' · ')) + '</div>'
+      + (t.learning_objective ? '<div class="t-obj">' + esc(t.learning_objective) + '</div>' : '')
+      + '</div><button class="btn" data-slug="' + esc(t.slug) + '">' + (isCur ? 'Keep this tutor' : 'Use this tutor') + '</button></div>';
+  }).join('');
+}
+
+document.getElementById('list').addEventListener('click', async function (e) {
+  var b = e.target.closest('button[data-slug]');
+  if (!b) return;
+  b.disabled = true;
+  var r = await fetch('/lti/socratic/api/select?token=' + encodeURIComponent(TOKEN), {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ slug: b.dataset.slug })
+  });
+  if (r.ok) { location.href = '/lti/socratic/chat?token=' + encodeURIComponent(TOKEN); }
+  else { b.disabled = false; alert(r.status === 401 ? 'Your session has expired. Open the activity again from Moodle.' : 'Could not save your choice (' + r.status + ').'); }
+});
+document.getElementById('search').addEventListener('input', render);
+
+(async function () {
+  var r = await fetch('/lti/socratic/api/tutors?token=' + encodeURIComponent(TOKEN));
+  if (!r.ok) {
+    document.getElementById('list').innerHTML = '<div class="empty">' + (r.status === 401 ? 'Your session has expired. Open the activity again from Moodle.' : 'Only teachers can choose the tutor.') + '</div>';
+    return;
+  }
+  var d = await r.json();
+  tutors = d.tutors; current = d.current;
+  if (d.course_name) document.getElementById('sub').textContent = 'Course: ' + d.course_name + '. Your students will go straight into the tutor you choose. You can change it later with “Change tutor”.';
+  render();
+})();
+</script>
+</body>
+</html>

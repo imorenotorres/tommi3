@@ -176,7 +176,7 @@ body { font-family: system-ui, -apple-system, sans-serif; background: #f8fafc; c
                 <td>
                     <div class="name">Averroes</div>
                     <div style="font-size:11px;color:#64748b;margin-bottom:4px;">Socratic Tutor</div>
-                    <div class="links"><a href="/averroes-designer/guide" class="link-info">Guide</a> <a href="/averroes-designer/demo" class="link-test">Demo</a> <a href="/averroes-designer" class="link-info">Design</a> <a href="/averroes-designer/standalone" class="link-info" download="averroes_designer_offline.html">Design (local)</a></div>
+                    <div class="links"><a href="/averroes-designer/guide" class="link-info">Guide</a> <a href="/averroes-designer/demo" class="link-test">Demo</a> <a href="/averroes-designer" class="link-info">Design</a> <a href="/averroes-designer/standalone" class="link-info" download="averroes_designer_offline.html">Design (local)</a> <a href="/averroes-tutors" class="link-info" title="Superusers only">Publish</a></div>
                 </td>
                 <td>Any (configurable)</td>
                 <td>UMA</td>
@@ -185,6 +185,20 @@ body { font-family: system-ui, -apple-system, sans-serif; background: #f8fafc; c
                 <td>No</td>
                 <td>Home</td>
                 <td><span class="badge badge-dev">In development</span></td>
+            </tr>
+            <tr>
+                <td>
+                    <div class="name">Published Socratic Tutors</div>
+                    <div style="font-size:11px;color:#64748b;margin-bottom:4px;">Made with Averroes</div>
+                    <div class="links"><a href="/lti/socratic/info" class="link-info">Info</a> <a href="/lti/socratic/test" class="link-test">Try it</a></div>
+                </td>
+                <td>Any (one tutor per topic)</td>
+                <td>UMA</td>
+                <td><div class="desc-wrap"><div class="desc-text">The Socratic tutors that teachers designed with Averroes and the UNINOVIS ICT team reviewed and published. Registered once in Moodle; in each activity the teacher picks one of the published tutors and students go straight into it. Each tutor questions students about one learning objective using its own knowledge base (RAG). Uses the server's AI model, or the user's own API key (Mistral, OpenAI, Anthropic, Gemini or OpenAI-compatible). Conversations are not stored.</div><span class="desc-toggle" onclick="toggleDesc(this)">[+ more]</span></div></td>
+                <td>Yes + RAG</td>
+                <td>No</td>
+                <td>Home</td>
+                <td><span class="badge badge-active">Active</span></td>
             </tr>
             <tr>
                 <td>
@@ -439,9 +453,9 @@ body { font-family: system-ui, -apple-system, sans-serif; background: #f8fafc; c
                     <td><span class="res-badge res-none">None</span></td>
                 </tr>
                 <tr>
-                    <td><strong>Averroes</strong></td>
-                    <td><span class="res-badge res-med">Medium</span>RAG indexing on document upload; retrieval on every student message</td>
-                    <td><span class="res-badge res-med">Medium</span>Uploaded knowledge base documents, RAG index, interaction logs per course</td>
+                    <td><strong>Published Socratic Tutors</strong></td>
+                    <td><span class="res-badge res-med">Medium</span>RAG indexing when a tutor is published; retrieval on every student message</td>
+                    <td><span class="res-badge res-low">Low</span>Knowledge base documents and RAG index per published tutor; no conversation logs</td>
                     <td><span class="res-badge res-high">High</span>Required — one call per student message (RAG-augmented Socratic dialogue)</td>
                 </tr>
             </tbody>
@@ -473,13 +487,13 @@ body { font-family: system-ui, -apple-system, sans-serif; background: #f8fafc; c
     </div>
 
     <div class="admin-box">
-        <h3>Averroes (Socratic Tutor) &mdash; registration details</h3>
-        <p style="margin-bottom:12px;"><em>In development &mdash; contact the UNINOVIS ICT team for access to the pilot version.</em></p>
+        <h3>Published Socratic Tutors &mdash; registration details</h3>
+        <p style="margin-bottom:12px;">Register once. Teachers then pick one of the published tutors the first time they open each activity. Tutors are designed by teachers with the Averroes Designer and published by the UNINOVIS ICT team.</p>
         <table class="config-table">
             <tr><th>Field</th><th>Value</th></tr>
-            <tr><td>Tool name</td><td>Averroes</td></tr>
-            <tr><td>Tool URL</td><td><code>https://gloria.uma.es/lti/averroes</code></td></tr>
-            <tr><td>Consumer key</td><td><code>averroes_uma</code></td></tr>
+            <tr><td>Tool name</td><td>Published Socratic Tutors</td></tr>
+            <tr><td>Tool URL</td><td><code>https://gloria.uma.es/lti/socratic</code></td></tr>
+            <tr><td>Consumer key</td><td><code>socratic_uma</code></td></tr>
             <tr><td>Shared secret</td><td>Contact the UNINOVIS ICT team</td></tr>
             <tr><td>Launch container</td><td>Embed</td></tr>
         </table>

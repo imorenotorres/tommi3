@@ -483,6 +483,12 @@ from UltiR.averroes_designer.designer import router as averroes_designer_router,
 app.include_router(averroes_designer_router)
 app.include_router(averroes_public_router)
 app.mount("/averroes-designer/static", StaticFiles(directory=_AVERROES_STATIC), name="averroes_designer_static")
+# Averroes tutors: designer ZIPs published by superusers at /averroes-tutors ...
+from UltiR.averroes_tutors.runner import admin_router as averroes_tutors_admin_router
+app.include_router(averroes_tutors_admin_router)
+# ... and used in Moodle through the "Published Socratic Tutors" LTI tool
+from UltiR.socratic.lti_provider import router as lti_socratic_router
+app.include_router(lti_socratic_router)
 
 @app.get("/ultir")
 async def ultir_catalog():

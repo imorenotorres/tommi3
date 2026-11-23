@@ -1,5 +1,5 @@
 /*
- * Averroes side menu, shared by the Guide, Demo and online Designer pages.
+ * Averroes side menu, shared by the Guide, Demo, online Designer and Publish tutors pages.
  * Each page loads it with a single tag placed right after <body>:
  *   <script src="/averroes-designer/static/nav.js"></script>
  * Edit the ITEMS list below to change the menu on every page at once.
@@ -10,6 +10,7 @@
     { key: 'guide',    label: 'Guide',             icon: '📖', href: '/averroes-designer/guide' },
     { key: 'demo',     label: 'Demo',              icon: '🎭', href: '/averroes-designer/demo' },
     { key: 'designer', label: 'Designer',          icon: '🛠️', href: '/averroes-designer' },
+    { key: 'tutors',   label: 'Publish tutors',    icon: '🚀', href: '/averroes-tutors' },
     { key: 'download', label: 'Download designer', icon: '⬇️', href: '/averroes-designer/standalone',
       download: 'averroes_designer_offline.html' }
   ];
@@ -18,6 +19,7 @@
   var current = path === '/averroes-designer/guide' ? 'guide'
               : path === '/averroes-designer/demo' ? 'demo'
               : path === '/averroes-designer' ? 'designer'
+              : path === '/averroes-tutors' ? 'tutors'
               : '';
 
   var css = ''
