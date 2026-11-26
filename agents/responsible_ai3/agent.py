@@ -284,6 +284,22 @@ class Agent(VectorlessMixin, MetadataRAGMixin, BaseRAGAgent):
             yield ("status", init_msg)
             self._init_chromadb()
 
+        # Fast programmatic path: bypass LLM classification for map/figure requests
+        _map_kws = ("figure", "map", "chart", "graph", "visualise", "visualize", "diagram", "plot")
+        if any(kw in user_message.lower() for kw in _map_kws):
+            agent_id = self._config.get("agent_id", "")
+            if hasattr(self, '_generate_map_link_programmatic'):
+                result = self._generate_map_link_programmatic(user_message, agent_id)
+                result = self._sanitize_authority(result)
+                if show_banners:
+                    from base.simple_vectorless_mixin import _banner_verified
+                    yield ("procedural_banner", _banner_verified())
+                yield result
+                if self._config.get("decision_trace") == "crystal_box":
+                    trace = self._build_decision_trace({"category": "figure"}, programmatic=True)
+                    yield ("trace", trace)
+                return
+
         yield ("status", "Classifying query...")
 
         # Step 1: LLM classification

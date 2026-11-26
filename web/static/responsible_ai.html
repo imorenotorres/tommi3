@@ -378,7 +378,7 @@ function renderFilterMap(mapId, mapType, result) {
         mapDiv.innerHTML = '';
         var map = L.map(mapId, {minZoom: 3, maxZoom: 10, zoomControl: true, attributionControl: false});
         map.setView([48, 12], 3);
-        L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {maxZoom: 10}).addTo(map);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 10, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
 
         var mapContainer = mapDiv.closest('.inline-map-container');
 
@@ -1012,7 +1012,7 @@ function renderInlineMapPlaceholders(container) {
             const mapOptions = { minZoom: 3, maxZoom: 10, zoomControl: true, attributionControl: false };
             const map = L.map(mapId, mapOptions);
             map.setView([50, 10], 4);
-            L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { maxZoom: 10 }).addTo(map);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 10, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(map);
 
             if (mapType === 'collaboration') {
                 const unis = result.universities || {};
