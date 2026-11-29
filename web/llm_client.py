@@ -106,10 +106,26 @@ class LLMClient:
         import httpx
 
         base_url = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
-        # Use verify=False for self-signed certificates when connecting over HTTPS
         if base_url.startswith("https"):
-            http_client = httpx.Client(verify=False)
-            self._client = ollama.Client(host=base_url, http_client=http_client)
+            # Try new API (ollama >= 0.2) with custom httpx client to disable SSL verification
+            try:
+                self._client = ollama.Client(host=base_url, http_client=httpx.Client(verify=False))
+            except TypeError:
+                # Older ollama versions don't accept http_client — patch after creation
+                self._client = ollama.Client(host=base_url)
+                for attr in ("_client", "client", "_http_client"):
+                    inner = getattr(self._client, attr, None)
+                    if isinstance(inner, httpx.Client):
+                        try:
+                            setattr(self._client, attr, httpx.Client(
+                                base_url=str(inner.base_url),
+                                verify=False,
+                                follow_redirects=True,
+                                timeout=inner.timeout,
+                            ))
+                        except Exception:
+                            pass
+                        break
         else:
             self._client = ollama.Client(host=base_url)
         self._default_model = os.getenv("OLLAMA_MODEL", "mistral")
@@ -356,8 +372,9 @@ class OllamaStreamIterator:
         if self._exhausted:
             raise StopAsyncIteration
 
+        loop = asyncio.get_running_loop()
+
         if self._stream is None:
-            loop = asyncio.get_event_loop()
             self._stream = await loop.run_in_executor(
                 None,
                 lambda: self._client.chat(
@@ -375,7 +392,6 @@ class OllamaStreamIterator:
             except StopIteration:
                 return None
 
-        loop = asyncio.get_event_loop()
         chunk = await loop.run_in_executor(None, get_next)
 
         if chunk is None:

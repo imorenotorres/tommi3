@@ -302,8 +302,9 @@ class Agent(VectorlessMixin, MetadataRAGMixin, BaseRAGAgent):
 
         yield ("status", "Classifying query...")
 
-        # Step 1: LLM classification
-        classification = self._llm_classify(user_message)
+        # Step 1: LLM classification — run blocking call in a thread to avoid blocking the event loop
+        import asyncio
+        classification = await asyncio.to_thread(self._llm_classify, user_message)
         cat = classification.get("category", "general")
 
         # Step 2: Try programmatic dispatch
