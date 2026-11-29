@@ -903,7 +903,9 @@ async function sendMessage(message) {
         const textOnly = responseText.replace(/\[.*?\]\(.*?\)/g, '').replace(/[#*_\n\s]/g, '').trim();
         const showBanner = textOnly.length > 50;
         agentBubble.innerHTML = (showBanner ? bannerHtml + badgeHtml : '') + marked.parse(processedText) + traceHtml;
-        renderInlineMapPlaceholders(agentBubble);
+        // Defer map rendering by one frame so the browser lays out the container first,
+        // otherwise Leaflet measures zero dimensions and renders a tiny map.
+        requestAnimationFrame(() => { renderInlineMapPlaceholders(agentBubble); });
         addPdfLinks(agentBubble);
         agentBubble.querySelectorAll('a').forEach(a => { a.target = '_blank'; a.rel = 'noopener'; });
         // Add feedback widget
@@ -1173,7 +1175,8 @@ function renderInlineMapPlaceholders(container) {
                 });
             }
 
-            setTimeout(() => { map.invalidateSize(); map.setView([50, 10], 4); }, 500);
+            requestAnimationFrame(() => { map.invalidateSize(); });
+            setTimeout(() => { map.invalidateSize(); map.setView([50, 10], 4); }, 300);
         } catch (err) {
             console.error('Error loading inline map:', err);
             mapDiv.innerHTML = '<p style="color:#ef4444;padding:12px;">Error loading map</p>';
