@@ -21,7 +21,7 @@ FESTIVITIES_PATH = os.path.join(os.path.dirname(__file__), "festivities.json")
 
 router = APIRouter(prefix="/uma-holiday-tracker", tags=["holiday_tracker"])
 
-EVENT_TYPES = {"holiday", "personal_day", "comision_servicio", "teletrabajo", "formacion"}
+EVENT_TYPES = {"holiday", "personal_day", "comision_servicio", "teletrabajo", "formacion", "otros"}
 
 
 def _display_name(username: str) -> str:
@@ -248,6 +248,7 @@ class AllowanceBody(BaseModel):
     vacation_days: float = 0
     personal_days: float = 0
     formacion_days: float = 0
+    otros_days: float = 0  # "Otros (in lieu)" — compensatory days off
 
     @field_validator("year")
     @classmethod
@@ -256,7 +257,7 @@ class AllowanceBody(BaseModel):
             raise ValueError("year must be between 2000 and 2100")
         return v
 
-    @field_validator("vacation_days", "personal_days", "formacion_days")
+    @field_validator("vacation_days", "personal_days", "formacion_days", "otros_days")
     @classmethod
     def _validate_nonnegative(cls, v):
         if v < 0:
@@ -279,6 +280,7 @@ def upsert_allowance(body: AllowanceBody, session: dict = Depends(_require_uma_s
             a["vacation_days"] = body.vacation_days
             a["personal_days"] = body.personal_days
             a["formacion_days"] = body.formacion_days
+            a["otros_days"] = body.otros_days
             a["updated_at"] = datetime.utcnow().isoformat() + "Z"
             save_data(data)
             return a
@@ -289,6 +291,7 @@ def upsert_allowance(body: AllowanceBody, session: dict = Depends(_require_uma_s
         "vacation_days": body.vacation_days,
         "personal_days": body.personal_days,
         "formacion_days": body.formacion_days,
+        "otros_days": body.otros_days,
         "updated_at": datetime.utcnow().isoformat() + "Z",
     }
     data["allowances"].append(entry)

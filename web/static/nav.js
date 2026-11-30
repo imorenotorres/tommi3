@@ -399,7 +399,7 @@ window.GUIDE_CONTENT = {
         { text: 'Log vacaciones, asuntos propios, comisiones de servicio, teletrabajo, and formación on a shared UMA calendar.' },
         { selector: '.view-group', text: 'Switch between month and week views here.' },
         { selector: '.btn-log.holiday', text: 'Use these buttons to log a vacaciones day, asuntos propios, a comisión de servicio, teletrabajo, or formación.' },
-        { selector: '#btnMyAllowance', text: '"Mis días" is where you enter the days you have allotted for vacaciones, asuntos propios, and formación.' },
+        { selector: '#btnMyAllowance', text: '"Mis días" is where you enter the days you have allotted for vacaciones, asuntos propios, formación, and otros (in lieu).' },
         { selector: '#statsPanel', text: 'In "Mis días registrados" you can see how many days you have taken and how many you have left.' },
         { selector: '#btnManageFestivities', text: 'As a content manager, "Configurar festivos" lets you manage the shared UMA festivities calendar.' },
     ],
