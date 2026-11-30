@@ -148,6 +148,12 @@ class MetadataRAGMixin:
     _get_indexed_sources, _get_docs_files, etc.).
     """
 
+    # When True, maps requested in chat are built from the same filter
+    # logic as the Research Explorer filters (/api/public-agent/{id}/filter-map),
+    # so chat maps and filter maps always agree. Set by the hub agents that
+    # have a filter page (see _RESEARCH_EXPLORER_AGENTS in web/app.py).
+    USE_FILTER_MAP = False
+
     # ------------------------------------------------------------------
     # Keyword patterns for matching UNINOVIS universities in affiliation strings.
     # IMPORTANT: Use specific institution names, NOT just city names, to avoid
@@ -2322,6 +2328,46 @@ class MetadataRAGMixin:
             }
         return coords
 
+    def _is_umbrella_topic(self, topic: str) -> bool:
+        """True if the topic is the agent's whole subject (its research_topic),
+        e.g. "responsible AI" for the Responsible AI hub. Such a topic covers
+        every paper in the database, so it should not filter anything."""
+        topic_lower = (topic or "").lower().strip()
+        research_topic_raw = self._config.get("research_topic", "")
+        if not topic_lower or not research_topic_raw:
+            return False
+        # Extract the core topic (before any parenthetical subtopic examples)
+        rt_full = research_topic_raw.lower()
+        rt_core = re.split(r'\(', rt_full)[0].strip().rstrip(',').strip()
+        # Build set of umbrella phrases from the CORE topic only
+        # e.g. "ai & responsibility" → "responsible ai", "ai responsibility", etc.
+        umbrella_phrases = {rt_core}
+        # Extract significant words from core (not "ai", "and", "&")
+        core_words = [w for w in re.split(r'\W+', rt_core) if w and len(w) > 3]
+        # Generate adjective/noun variants for each significant word
+        for w in core_words:
+            variants = {w}
+            if w.endswith("bility"):
+                variants.add(w[:-6] + "ble")         # responsibility → responsible
+            elif w.endswith("ity"):
+                variants.add(w[:-3] + "e")           # e.g. creativity → creative
+            elif w.endswith("ble"):
+                variants.add(w[:-3] + "bility")      # responsible → responsibility
+            elif w.endswith("ness"):
+                variants.add(w[:-4])                  # fairness → fair
+            elif w.endswith("tion"):
+                variants.add(w[:-4] + "te")           # automation → automate
+            for v in list(variants):
+                umbrella_phrases.add(f"ai {v}")
+                umbrella_phrases.add(f"{v} ai")
+                umbrella_phrases.add(f"ai & {v}")
+                umbrella_phrases.add(f"ai and {v}")
+
+        return topic_lower in umbrella_phrases or any(
+            topic_lower == p or topic_lower in p or p in topic_lower
+            for p in umbrella_phrases if len(p) > 5
+        )
+
     def search_papers_by_topic(self, topic: str, min_score: float = 0.3) -> dict:
         """Search all university paper JSON files for papers matching a topic.
 
@@ -2340,63 +2386,30 @@ class MetadataRAGMixin:
 
         # If the topic matches the agent's umbrella research_topic, return all papers
         # (all papers in the database are already on this topic by construction)
-        research_topic_raw = self._config.get("research_topic", "")
-        if research_topic_raw:
-            # Extract the core topic (before any parenthetical subtopic examples)
-            rt_full = research_topic_raw.lower()
-            rt_core = re.split(r'\(', rt_full)[0].strip().rstrip(',').strip()
-            # Build set of umbrella phrases from the CORE topic only
-            # e.g. "ai & responsibility" → "responsible ai", "ai responsibility", etc.
-            umbrella_phrases = {rt_core}
-            # Extract significant words from core (not "ai", "and", "&")
-            core_words = [w for w in re.split(r'\W+', rt_core) if w and len(w) > 3]
-            # Generate adjective/noun variants for each significant word
-            for w in core_words:
-                variants = {w}
-                if w.endswith("bility"):
-                    variants.add(w[:-6] + "ble")         # responsibility → responsible
-                elif w.endswith("ity"):
-                    variants.add(w[:-3] + "e")           # e.g. creativity → creative
-                elif w.endswith("ble"):
-                    variants.add(w[:-3] + "bility")      # responsible → responsibility
-                elif w.endswith("ness"):
-                    variants.add(w[:-4])                  # fairness → fair
-                elif w.endswith("tion"):
-                    variants.add(w[:-4] + "te")           # automation → automate
-                for v in list(variants):
-                    umbrella_phrases.add(f"ai {v}")
-                    umbrella_phrases.add(f"{v} ai")
-                    umbrella_phrases.add(f"ai & {v}")
-                    umbrella_phrases.add(f"ai and {v}")
-
-            is_umbrella = topic_lower in umbrella_phrases or any(
-                topic_lower == p or topic_lower in p or p in topic_lower
-                for p in umbrella_phrases if len(p) > 5
-            )
-            if is_umbrella:
-                # Return all papers — no filtering needed
-                output = {}
-                for acronym, papers in self._all_uni_papers.items():
-                    formatted_papers = []
-                    for paper in papers:
-                        formatted_papers.append({
-                            "id": paper.get("id", ""),
-                            "title": paper.get("title", ""),
-                            "authors": [a.get("name", "") for a in paper.get("authors", [])],
-                            "year": paper.get("publication_year"),
-                            "doi": paper.get("doi", ""),
-                            "cited_by_count": paper.get("cited_by_count", 0),
-                        })
-                    coords = self.UNIVERSITY_COORDS.get(acronym, {})
-                    output[acronym] = {
-                        "name": coords.get("name", acronym),
-                        "country": coords.get("country", ""),
-                        "lat": coords.get("lat", 0),
-                        "lon": coords.get("lon", 0),
-                        "count": len(formatted_papers),
-                        "papers": formatted_papers,
-                    }
-                return output
+        if self._is_umbrella_topic(topic):
+            # Return all papers — no filtering needed
+            output = {}
+            for acronym, papers in self._all_uni_papers.items():
+                formatted_papers = []
+                for paper in papers:
+                    formatted_papers.append({
+                        "id": paper.get("id", ""),
+                        "title": paper.get("title", ""),
+                        "authors": [a.get("name", "") for a in paper.get("authors", [])],
+                        "year": paper.get("publication_year"),
+                        "doi": paper.get("doi", ""),
+                        "cited_by_count": paper.get("cited_by_count", 0),
+                    })
+                coords = self.UNIVERSITY_COORDS.get(acronym, {})
+                output[acronym] = {
+                    "name": coords.get("name", acronym),
+                    "country": coords.get("country", ""),
+                    "lat": coords.get("lat", 0),
+                    "lon": coords.get("lon", 0),
+                    "count": len(formatted_papers),
+                    "papers": formatted_papers,
+                }
+            return output
 
         # Normalise common aliases before splitting into keywords
         _TOPIC_ALIASES = {
@@ -3840,6 +3853,8 @@ class MetadataRAGMixin:
 
     def _generate_map_link_programmatic(self, user_message: str, agent_id: str) -> str:
         """Generate a map link programmatically without calling the LLM."""
+        if self.USE_FILTER_MAP:
+            return self._generate_filter_map_link(user_message, agent_id)
         msg_lower = user_message.lower()
 
         # Detect if about projects or papers
@@ -3880,6 +3895,120 @@ class MetadataRAGMixin:
             if year: url += f"?year={year}"
             label = "View publications map"
 
+        return f"[{label}]({url})"
+
+    _FILTER_MAP_YEAR_RE = (r'\b(?:since|from|after|before|until|till|up to|in|during|of|as of)?\s*(?:the\s+)?'
+                           r'(?:year\s+)?20\d{2}\b(?:\s*(?:onwards|onward|and later|or later|and after|'
+                           r'and earlier|or earlier|and before))?')
+    _FILTER_MAP_FILLER = (r'(?:the|a|an|all|any|some|every|of|on|in|at|from|for|and|to|with|about|regarding|'
+                          r'me|please|show|display|draw|give|map|maps|figure|chart|graph|plot|diagram|'
+                          r'papers?|publications?|articles?|studies|works?|outputs?|research|projects?|grants?|'
+                          r'collaborations?|partners?|universities?|institutions?|uninovis)')
+
+    def _filter_map_topic(self, user_message: str) -> str:
+        """Extract only the research topic from a map request.
+
+        University names and years are removed first (they become their own
+        filters), then the topic is taken after "on/about/related to..." or
+        from "map of <topic> papers".
+        """
+        msg = user_message
+        for acronym, info in self._config.get("universities", {}).items():
+            flags = 0 if len(acronym) <= 2 else re.IGNORECASE
+            prep = r'(?:\b(?:from|at|by|of|in|for)\s+)?(?:the\s+)?'
+            msg = re.sub(prep + r'\b' + re.escape(acronym) + r'\b', ' ', msg, flags=flags)
+            name = (info or {}).get("name", "")
+            if name:
+                msg = re.sub(r'(?i)' + prep + re.escape(name), ' ', msg)
+        msg = re.sub(self._FILTER_MAP_YEAR_RE, ' ', msg, flags=re.IGNORECASE)
+        msg = re.sub(r'\s+', ' ', msg).strip().strip('"\'.,!?')
+
+        m = re.search(r'\b(?:on|about|regarding|concerning|related to|relating to|dealing with|focused on|'
+                      r'in the (?:field|area) of)\s+(.+)$', msg, re.IGNORECASE)
+        if m:
+            topic = m.group(1)
+        else:
+            m = re.search(r'\b(?:map|figure|chart|graph|plot|diagram|visuali[sz]ation)\s+(?:of|for|showing|with)\s+'
+                          r'(.+?)\s+(?:papers?|publications?|articles?|studies|works|projects?|grants?|research)\b',
+                          msg, re.IGNORECASE)
+            topic = m.group(1) if m else ""
+
+        # Cut off trailing clauses that are not part of the topic
+        topic = re.split(r'\b(?:published|written|authored|appeared|per|across|among|between)\b',
+                         topic, maxsplit=1, flags=re.IGNORECASE)[0]
+        # Strip filler words at both ends, repeatedly
+        prev = None
+        while prev != topic:
+            prev = topic
+            topic = topic.strip().strip('"\'.,!?;:')
+            topic = re.sub(r'^' + self._FILTER_MAP_FILLER + r'\b\s*', '', topic, flags=re.IGNORECASE)
+            topic = re.sub(r'\s*\b' + self._FILTER_MAP_FILLER + r'$', '', topic, flags=re.IGNORECASE)
+        return re.sub(r'\s+', ' ', topic).strip()
+
+    def _generate_filter_map_link(self, user_message: str, agent_id: str) -> str:
+        """Turn a chat request into the same filters the filter form uses.
+
+        Extracts map kind, topic, year (with =, ≥ or ≤) and university from the
+        message and links to /api/public-agent/{agent_id}/filter-map, which runs
+        the exact filter search, so the chat map equals the filter map.
+        """
+        msg_lower = user_message.lower()
+
+        # Map kind (same three options as the "Show results as" dropdown)
+        if any(kw in msg_lower for kw in ("collaboration", "collaborat", "joint", "co-author", "coauthor")):
+            kind, noun = "collab", "Collaboration map"
+        elif any(kw in msg_lower for kw in ("project", "grant", "funding", "funded")):
+            kind, noun = "projects", "Projects map"
+        else:
+            kind, noun = "papers", "Publications map"
+
+        # Year and operator
+        year, year_op = "", "="
+        m = re.search(r'\b(since|from|after|before|until|till|up to|as of)?\s*(?:the\s+)?(?:year\s+)?(20\d{2})\b'
+                      r'(\s*(?:onwards|onward|and later|or later|and after|and earlier|or earlier|and before))?',
+                      msg_lower)
+        if m:
+            prefix, y, suffix = (m.group(1) or ""), int(m.group(2)), (m.group(3) or "").strip()
+            if prefix == "after":
+                year, year_op = str(y + 1), "≥"
+            elif prefix == "before":
+                year, year_op = str(y - 1), "≤"
+            elif prefix in ("since", "as of") or suffix in ("onwards", "onward", "and later", "or later", "and after"):
+                year, year_op = str(y), "≥"
+            elif prefix in ("until", "till", "up to") or suffix in ("and earlier", "or earlier", "and before"):
+                year, year_op = str(y), "≤"
+            else:
+                year = str(y)
+
+        # University (acronym or full name from config)
+        university = ""
+        for acronym, info in self._config.get("universities", {}).items():
+            flags = 0 if len(acronym) <= 2 else re.IGNORECASE  # "UT"/"KK" only in capitals
+            name = (info or {}).get("name", "")
+            if re.search(r'\b' + re.escape(acronym) + r'\b', user_message, flags) or \
+                    (name and name.lower() in msg_lower):
+                university = acronym
+                break
+
+        topic = self._filter_map_topic(user_message)
+
+        params = {"map": kind}
+        if topic: params["topic"] = topic
+        if year:
+            params["year"] = year
+            params["year_op"] = year_op
+        if university: params["university"] = university
+        url = f"/api/public-agent/{agent_id}/filter-map?" + urllib.parse.urlencode(params, quote_via=urllib.parse.quote)
+
+        details = []
+        if topic and not self._is_umbrella_topic(topic):
+            details.append(f'"{topic}"')
+        if year:
+            details.append(year if year_op == "=" else f"{year_op} {year}")
+        if university:
+            details.append(university)
+        label = noun + (f" ({', '.join(details)})" if details else "")
+        label = label.replace("[", "(").replace("]", ")")
         return f"[{label}]({url})"
 
     def _format_glossary_response(self, user_message: str, glossary_ctx: str) -> str:
@@ -4060,7 +4189,7 @@ class MetadataRAGMixin:
     def _strip_map_links(text: str) -> str:
         """Remove markdown map links from text when the LLM adds them despite instructions."""
         return re.sub(
-            r'\[([^\]]*)\]\([^)]*(?:topic-map|publications-map|collaboration-map|projects-map|project-topic-map)[^)]*\)\s*',
+            r'\[([^\]]*)\]\([^)]*(?:topic-map|publications-map|collaboration-map|projects-map|project-topic-map|filter-map)[^)]*\)\s*',
             '', text
         ).rstrip()
 

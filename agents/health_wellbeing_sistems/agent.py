@@ -59,6 +59,7 @@ USER QUERY: {query}"""
 class Agent(VectorlessMixin, MetadataRAGMixin, BaseRAGAgent):
     """LLM-classified RAG agent with programmatic response paths."""
     _AGENT_FILE = __file__
+    USE_FILTER_MAP = True  # chat maps use the same logic as the filters
 
     def _llm_classify(self, query: str) -> dict:
         """Classify the query using a separate LLM call."""

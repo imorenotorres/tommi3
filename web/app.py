@@ -221,7 +221,7 @@ class AuthMiddleware(BaseHTTPMiddleware):
         is_study = path.startswith("/study/api/") or path.startswith("/rag-study/api/") or path.startswith("/sql-study/api/")
         # rag_study2 agents are public (research study participants don't need accounts)
         is_rag_study2 = "rag_study2_" in request.query_params.get("agent_id", "")
-        is_public_search = any(path.endswith(s) for s in ("/publications-search", "/topic-search", "/collaboration-search", "/collaboration-map", "/projects-search", "/project-topic-search", "/publications-map", "/pdf-list", "/filters", "/search")) and any(f"/{aid}/" in path for aid in ("responsible_ai3", "health_wellbeing_sistems"))
+        is_public_search = any(path.endswith(s) for s in ("/publications-search", "/topic-search", "/collaboration-search", "/collaboration-map", "/projects-search", "/project-topic-search", "/publications-map", "/pdf-list", "/filters", "/search", "/filter-map")) and any(f"/{aid}/" in path for aid in ("responsible_ai3", "health_wellbeing_sistems"))
         is_tutores = path.startswith("/api/tutores/")
         is_lali_public = path in ("/api/eulalia/auth-level", "/api/agent/eulalia/transcripcion-config")
         is_lti = path.startswith("/lti/")
@@ -7073,72 +7073,147 @@ async def explorer_get_filters(agent_id: str):
     }
 
 
-@app.get("/api/public-agent/{agent_id}/search")
-async def explorer_search(
-    agent_id: str,
-    request: Request,
-    university: str = Query("", description="University ID filter"),
-    year: str = Query("", description="Publication year filter"),
-    year_op: str = Query("=", description="Year operator: =, ≥, ≤"),
-    pub_type: str = Query("", description="Publication type filter"),
-    topic: str = Query("", description="Topic/concept filter"),
-    author: str = Query("", description="Author name filter"),
-    nl_query: str = Query("", description="Original natural language query (if routed from NL input)"),
-):
-    """Search research papers with filters."""
-    if agent_id not in _RESEARCH_EXPLORER_AGENTS:
-        raise HTTPException(status_code=404, detail="Agent not found")
+# --- Shared filter logic for the Research Explorer filters AND the chat maps ---
+# Both the filter form (/search) and the maps the agent draws in chat
+# (/filter-map) go through _explorer_search_results(), so the same question
+# always gives the same papers, counts and university assignment.
+
+_EXPLORER_AFF_KEYWORDS = {
+    "UMA": ["universidad de málaga", "universidad de malaga", "university of malaga"],
+    "USPN": ["sorbonne paris nord"],
+    "UDCLV": ["campania \"luigi vanvitelli\"", "campania luigi vanvitelli", "vanvitelli"],
+    "KK": ["kauno kolegija"],
+    "UT": ["university of tirana"],
+    "THWS": ["technische hochschule würzburg", "technische hochschule wurzburg", "thws", "technical university of applied sciences würzburg", "technical university of applied sciences wurzburg"],
+    "TAMK": ["tampere university of applied sciences"],
+    "THUAS": ["hague university of applied sciences", "haagse hogeschool"],
+}
+
+# Fallback coordinates (same as the filter page) when config.json has none
+_EXPLORER_COORDS = {
+    "USPN": (48.9566, 2.3522), "UDCLV": (41.0742, 14.3272), "UMA": (36.7213, -4.4214),
+    "KK": (54.8985, 23.9036), "UT": (41.3275, 19.8187), "THWS": (49.7913, 9.9534),
+    "TAMK": (61.4978, 23.761), "THUAS": (52.0705, 4.3007),
+}
+
+# Long form <-> abbreviation, used to build "similar" topic phrases
+_EXPLORER_TOPIC_ALIASES = [
+    ("explainable artificial intelligence", "xai"),
+    ("explainable ai", "xai"),
+    ("large language model", "llm"),
+    ("artificial intelligence", "ai"),
+    ("machine learning", "ml"),
+    ("natural language processing", "nlp"),
+    ("computer vision", "cv"),
+    ("reinforcement learning", "rl"),
+]
+
+
+def _explorer_norm(text: str) -> str:
+    """Lowercase, treat hyphens/underscores/slashes as spaces, collapse whitespace."""
+    text = (text or "").lower()
+    text = re.sub(r"[-_/]+", " ", text)
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def _explorer_singular(word: str) -> str:
+    if len(word) > 4 and word.endswith("ies"):
+        return word[:-3] + "y"
+    if len(word) > 3 and word.endswith("s") and not word.endswith("ss"):
+        return word[:-1]
+    return word
+
+
+def _explorer_topic_matcher(topic: str):
+    """Return a function text -> bool for "exact phrase and similar ones".
+
+    Matches the exact phrase (as before) plus close variants:
+    hyphen/space differences, singular/plural of the last word, and
+    long form <-> abbreviation (e.g. "explainable AI" <-> "XAI").
+    Short variants (<= 4 chars, e.g. "ai", "llm") must be whole words so
+    "ai" does not match "said".
+    """
+    raw = (topic or "").lower().strip()
+    base = _explorer_norm(raw)
+    forms = {base}
+    words = base.split()
+    if words:
+        forms.add(" ".join(words[:-1] + [_explorer_singular(words[-1])]))
+    for form in list(forms):
+        for long_form, short in _EXPLORER_TOPIC_ALIASES:
+            if re.search(r"\b" + re.escape(long_form) + r"s?\b", form):
+                forms.add(re.sub(r"\b" + re.escape(long_form) + r"s?\b", short, form))
+            if re.search(r"\b" + re.escape(short) + r"s?\b", form):
+                forms.add(re.sub(r"\b" + re.escape(short) + r"s?\b", long_form, form))
+    forms.discard("")
+
+    substr_forms = [f for f in forms if len(f) > 4]
+    word_patterns = [re.compile(r"(?<!\w)" + re.escape(f) + r"(?!\w)") for f in forms if len(f) <= 4]
+
+    def matches(text: str) -> bool:
+        if raw and raw in (text or "").lower():  # exact phrase, unchanged behaviour
+            return True
+        norm = _explorer_norm(text)
+        return any(f in norm for f in substr_forms) or any(p.search(norm) for p in word_patterns)
+
+    return matches
+
+
+def _explorer_is_umbrella(agent_instance, topic: str) -> bool:
+    """True when the topic is the hub's whole subject (e.g. "responsible AI")."""
+    if not topic or agent_instance is None or not hasattr(agent_instance, "_is_umbrella_topic"):
+        return False
+    try:
+        return agent_instance._is_umbrella_topic(topic)
+    except Exception:
+        return False
+
+
+def _explorer_search_results(agent_id: str, agent_instance, university: str = "", year: str = "",
+                             year_op: str = "=", pub_type: str = "", topic: str = "",
+                             author: str = "") -> list:
+    """Filtered, deduplicated, sorted results. Shared by /search and /filter-map."""
     agent_dir = AGENTS_PATH / agent_id
     meta_path = agent_dir / "data" / "metadata.json"
     if not meta_path.exists():
-        return {"results": [], "total": 0}
+        return []
 
     with open(meta_path, "r", encoding="utf-8") as f:
         meta = json.load(f)
 
-    # Build affiliation-to-university mapping
+    # The hub's umbrella topic covers the whole database: same as no topic
+    if _explorer_is_umbrella(agent_instance, topic):
+        topic = ""
+    topic_matches = _explorer_topic_matcher(topic) if topic else None
+
     _uni_name_map = {}
     for _uid, _udata in meta.get("universities", {}).items():
         _uni_name_map[_uid] = _udata.get("name", _uid)
-    _aff_keywords = {
-        "UMA": ["universidad de málaga", "universidad de malaga", "university of malaga"],
-        "USPN": ["sorbonne paris nord"],
-        "UDCLV": ["campania \"luigi vanvitelli\"", "campania luigi vanvitelli", "vanvitelli"],
-        "KK": ["kauno kolegija"],
-        "UT": ["university of tirana"],
-        "THWS": ["technische hochschule würzburg", "technische hochschule wurzburg", "thws", "technical university of applied sciences würzburg", "technical university of applied sciences wurzburg"],
-        "TAMK": ["tampere university of applied sciences"],
-        "THUAS": ["hague university of applied sciences", "haagse hogeschool"],
-    }
 
     def _match_affiliations(affiliations):
         """Match affiliations to UNINOVIS university IDs."""
         matched = set()
         for aff in affiliations:
             aff_lower = aff.lower()
-            for uid, keywords in _aff_keywords.items():
+            for uid, keywords in _EXPLORER_AFF_KEYWORDS.items():
                 if any(kw in aff_lower for kw in keywords):
                     matched.add(uid)
         return matched
 
     # --- Project search ---
     if pub_type == "Project":
-        agent_instance = runner.get_agent_instance(agent_id) or (await run_in_threadpool(runner._load_agent_module, agent_id))
         projects_by_uni = getattr(agent_instance, '_all_uni_projects', {}) if agent_instance else {}
         results = []
         seen_titles = set()
         for uid, proj_list in projects_by_uni.items():
-            uni_name = _uni_name_map.get(uid, uid)
             if university and uid != university:
                 continue
             for proj in proj_list:
                 if proj["title"] in seen_titles:
                     continue
-                # Topic filter
-                if topic:
-                    topic_lower = topic.lower()
-                    searchable = (proj.get("title","") + " " + proj.get("summary","") + " " + " ".join(proj.get("keywords",[]))).lower()
-                    if topic_lower not in searchable:
+                if topic_matches:
+                    searchable = proj.get("title", "") + " " + proj.get("summary", "") + " " + " ".join(proj.get("keywords", []))
+                    if not topic_matches(searchable):
                         continue
                 seen_titles.add(proj["title"])
                 partners = proj.get("uninovis_partners", [])
@@ -7154,12 +7229,11 @@ async def explorer_search(
                     "cited_by": 0,
                     "topics": proj.get("keywords", [])[:5],
                 })
-        return {"results": results, "total": len(results)}
+        return results
 
     # --- Paper search ---
     results = []
     for uid, udata in meta.get("universities", {}).items():
-        uni_name = udata.get("name", uid)
         for paper in udata.get("papers", []):
             # Year filter with operator
             if year:
@@ -7177,13 +7251,11 @@ async def explorer_search(
             # Type filter
             if pub_type and paper.get("type", "") != pub_type:
                 continue
-            # Topic filter (substring match on concept names and paper title/abstract)
-            if topic:
-                topic_lower = topic.lower()
-                concepts = " ".join(c.get("name", "") for c in paper.get("concepts", [])).lower()
-                title = paper.get("title", "").lower()
-                abstract = paper.get("abstract", "").lower()
-                if topic_lower not in concepts and topic_lower not in title and topic_lower not in abstract:
+            # Topic filter (exact phrase and similar ones, on concepts, title and abstract)
+            if topic_matches:
+                concepts = " ".join(c.get("name", "") for c in paper.get("concepts", []))
+                if not (topic_matches(concepts) or topic_matches(paper.get("title", ""))
+                        or topic_matches(paper.get("abstract", ""))):
                     continue
             # Author filter
             if author:
@@ -7199,7 +7271,7 @@ async def explorer_search(
                 author_names += f" et al. ({len(authors)} authors)"
 
             concepts_list = [c.get("name", "") for c in paper.get("concepts", [])
-                            if c.get("score", 0) > 0.3]
+                             if c.get("score", 0) > 0.3]
 
             # Detect all affiliated UNINOVIS universities
             affiliated_unis = {uid}
@@ -7239,6 +7311,103 @@ async def explorer_search(
 
     # Sort by year desc, then citations desc
     deduped.sort(key=lambda r: (-r.get("year", 0), -r.get("cited_by", 0)))
+    return deduped
+
+
+def _explorer_build_map_data(results: list, kind: str, agent_instance) -> dict:
+    """Group filter results per university, exactly like the filter page does.
+
+    kind: "papers", "collab" or "projects".
+    """
+    coords = getattr(agent_instance, "UNIVERSITY_COORDS", {}) if agent_instance else {}
+    projects_by_title = {}
+    if kind == "projects" and agent_instance is not None:
+        fmt = getattr(agent_instance, "_format_project", None)
+        for proj_list in getattr(agent_instance, "_all_uni_projects", {}).values():
+            for proj in proj_list:
+                projects_by_title.setdefault(proj.get("title", ""), fmt(proj) if fmt else proj)
+
+    def _uni_entry(uid):
+        info = coords.get(uid, {})
+        lat, lon = info.get("lat"), info.get("lon")
+        if not lat or not lon:
+            lat, lon = _EXPLORER_COORDS.get(uid, (None, None))
+        return {"name": info.get("name", uid), "country": info.get("country", ""), "lat": lat, "lon": lon}
+
+    def _uids(r):
+        return [u.strip() for u in (r.get("university_id") or "").split(", ") if u.strip()]
+
+    unis = {}
+    if kind == "collab":
+        conn_map = {}
+        for r in results:
+            uids = _uids(r)
+            for uid in uids:
+                unis.setdefault(uid, {**_uni_entry(uid), "collab_count": 0})
+            if len(uids) >= 2:
+                for uid in uids:
+                    unis[uid]["collab_count"] += 1
+                for i in range(len(uids)):
+                    for j in range(i + 1, len(uids)):
+                        key = "-".join(sorted([uids[i], uids[j]]))
+                        conn = conn_map.setdefault(key, {"from": uids[i], "to": uids[j], "count": 0, "papers": []})
+                        conn["count"] += 1
+                        conn["papers"].append({"title": r.get("title", ""), "doi": r.get("doi", ""), "year": r.get("year")})
+        return {"universities": unis, "connections": list(conn_map.values())}
+
+    for r in results:
+        for uid in _uids(r):
+            entry = unis.setdefault(uid, {**_uni_entry(uid), "count": 0, "papers": [], "projects": []})
+            if kind == "projects":
+                if any(p["title"] == r.get("title") for p in entry["papers"]):
+                    continue
+                entry["count"] += 1
+                entry["papers"].append({"title": r.get("title", ""), "authors": [r.get("authors", "")], "doi": "", "year": r.get("year")})
+                proj = projects_by_title.get(r.get("title", ""))
+                if proj:
+                    entry["projects"].append(proj)
+            else:
+                entry["count"] += 1
+                entry["papers"].append({
+                    "title": r.get("title", ""),
+                    "authors": r["authors"].split(", ") if r.get("authors") else [],
+                    "doi": r.get("doi", ""),
+                    "year": r.get("year"),
+                    "cited_by_count": r.get("cited_by", 0),
+                })
+    if kind != "projects":
+        for entry in unis.values():
+            entry.pop("projects", None)
+    return {"universities": unis}
+
+
+async def _explorer_agent_instance(agent_id: str):
+    try:
+        return runner.get_agent_instance(agent_id) or (await run_in_threadpool(runner._load_agent_module, agent_id))
+    except Exception:
+        return None
+
+
+@app.get("/api/public-agent/{agent_id}/search")
+async def explorer_search(
+    agent_id: str,
+    request: Request,
+    university: str = Query("", description="University ID filter"),
+    year: str = Query("", description="Publication year filter"),
+    year_op: str = Query("=", description="Year operator: =, ≥, ≤"),
+    pub_type: str = Query("", description="Publication type filter"),
+    topic: str = Query("", description="Topic/concept filter"),
+    author: str = Query("", description="Author name filter"),
+    nl_query: str = Query("", description="Original natural language query (if routed from NL input)"),
+):
+    """Search research papers with filters."""
+    if agent_id not in _RESEARCH_EXPLORER_AGENTS:
+        raise HTTPException(status_code=404, detail="Agent not found")
+    agent_instance = await _explorer_agent_instance(agent_id)
+    deduped = await run_in_threadpool(
+        _explorer_search_results, agent_id, agent_instance,
+        university, year, year_op, pub_type, topic, author,
+    )
 
     # Log the filter search
     filters_used = []
@@ -7268,6 +7437,34 @@ async def explorer_search(
     )
 
     return {"results": deduped, "total": len(deduped)}
+
+
+@app.get("/api/public-agent/{agent_id}/filter-map")
+async def explorer_filter_map(
+    agent_id: str,
+    map_kind: str = Query("papers", alias="map", description="papers, collab or projects"),
+    university: str = Query(""),
+    year: str = Query(""),
+    year_op: str = Query("="),
+    pub_type: str = Query(""),
+    topic: str = Query(""),
+    author: str = Query(""),
+):
+    """Map data for the chat, built from exactly the same results as the filters."""
+    if agent_id not in _RESEARCH_EXPLORER_AGENTS:
+        raise HTTPException(status_code=404, detail="Agent not found")
+    kind = map_kind if map_kind in ("papers", "collab", "projects") else "papers"
+    if kind == "projects":
+        pub_type = "Project"
+    agent_instance = await _explorer_agent_instance(agent_id)
+    results = await run_in_threadpool(
+        _explorer_search_results, agent_id, agent_instance,
+        university, year, year_op, pub_type, topic, author,
+    )
+    data = _explorer_build_map_data(results, kind, agent_instance)
+    data["total"] = len(results)
+    data["kind"] = kind
+    return data
 
 
 @app.get("/api/agents/{agent_id}/pdf-list")

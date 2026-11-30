@@ -967,7 +967,17 @@ function cleanPdfLinks(text) {
     return text;
 }
 
+function escapeMapHtml(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
 function replaceMapLinksWithPlaceholders(text) {
+    // Chat maps built with exactly the same logic as the filters (/filter-map)
+    text = text.replace(/\[([^\]]+)\]\(([^)]*\/filter-map\?[^)]*)\)/g, (match, linkText, href) => {
+        const mapId = 'topic-map-' + (++mapCounter);
+        const safeUrl = href.replace(/&amp;/g, '&').replace(/&/g, '&amp;').replace(/"/g, '%22');
+        return '<div class="inline-map-container"><div class="inline-map-header" style="font-weight:600;font-size:14px;padding:8px 0 4px;">' + escapeMapHtml(linkText) + '</div><div id="' + mapId + '" class="inline-map" style="height:500px;" data-map-url="' + safeUrl + '" data-map-type="filter"><span class="loading" style="padding:12px;display:block;">Loading map...</span></div></div>';
+    });
     return text.replace(/\[([^\]]+)\]\(([^)]*(?:project-topic-map|projects-map|topic-map|publications-map|collaboration-map)[^)]*)\)/g, (match, linkText, href) => {
         const mapId = 'topic-map-' + (++mapCounter);
         let mapType = href.includes('project-topic-map') ? 'project-topic' :
@@ -1003,6 +1013,21 @@ function renderInlineMapPlaceholders(container) {
         const url = mapDiv.getAttribute('data-map-url');
         const mapId = mapDiv.id;
         const mapType = mapDiv.getAttribute('data-map-type') || 'topic';
+        if (mapType === 'filter') {
+            // Same data and same drawing code as the filter form's maps
+            try {
+                const resp = await fetch(url);
+                if (!resp.ok) throw new Error('Error ' + resp.status);
+                const result = await resp.json();
+                const header = mapDiv.closest('.inline-map-container').querySelector('.inline-map-header');
+                const unit = result.kind === 'projects' ? 'project' : 'paper';
+                if (header) header.textContent += ' (' + result.total + ' ' + unit + (result.total !== 1 ? 's' : '') + ')';
+                renderFilterMap(mapId, result.kind === 'collab' ? 'collaboration' : 'publications', result);
+            } catch (e) {
+                mapDiv.innerHTML = '<p style="color:#dc2626;padding:12px;">Error loading map: ' + escapeMapHtml(e.message) + '</p>';
+            }
+            return;
+        }
         try {
             const resp = await fetch(url);
             const result = await resp.json();

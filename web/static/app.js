@@ -1090,9 +1090,18 @@ function replaceMapLinksWithPlaceholders(text) {
     console.log('[MAP DEBUG] text contains "collaboration-map":', text.includes('collaboration-map'));
     console.log('[MAP DEBUG] text contains "projects-map":', text.includes('projects-map'));
     console.log('[MAP DEBUG] text contains "project-topic-map":', text.includes('project-topic-map'));
-    return text.replace(/\[([^\]]+)\]\(([^)]*(?:project-topic-map|projects-map|topic-map|publications-map|collaboration-map|agreements-map)[^)]*)\)/g, (match, linkText, href) => {
+    return text.replace(/\[([^\]]+)\]\(([^)]*(?:project-topic-map|projects-map|topic-map|publications-map|collaboration-map|agreements-map|filter-map)[^)]*)\)/g, (match, linkText, href) => {
         console.log('[MAP DEBUG] Matched link:', match, '-> href:', href);
         const mapId = 'topic-map-' + (++state.mapCounter);
+        // Research Explorer chat maps: the URL already returns map data built
+        // with the same filter logic as the hub pages' filters.
+        if (href.includes('/filter-map?')) {
+            const kind = (href.match(/[?&]map=([a-z]+)/) || [])[1] || 'papers';
+            const filterType = kind === 'collab' ? 'collaboration' : kind === 'projects' ? 'projects' : 'publications';
+            const safeHref = href.replace(/&amp;/g, '&').replace(/&/g, '&amp;').replace(/"/g, '%22');
+            const safeText = String(linkText).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            return `<div class="inline-map-container"><div class="inline-map-header">${safeText}</div><div id="${mapId}" class="inline-map" data-map-url="${safeHref}" data-map-type="${filterType}"><span class="loading" style="padding:12px;display:block;">Loading map...</span></div></div>`;
+        }
         let dataUrl;
         const mapType = href.includes('project-topic-map') ? 'project-topic' :
                          href.includes('projects-map') ? 'projects' :
