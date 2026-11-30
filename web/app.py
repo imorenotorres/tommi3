@@ -404,11 +404,6 @@ app.add_middleware(SecurityHeadersMiddleware)
 # refused before anything else reads their body (see request_limits.py).
 app.add_middleware(BodySizeLimitMiddleware)
 
-# Compress JSON/HTML responses (map and filter data can be several MB).
-# Starlette skips text/event-stream, so chat streaming is not buffered.
-from starlette.middleware.gzip import GZipMiddleware
-app.add_middleware(GZipMiddleware, minimum_size=1000)
-
 # Old /static/... URLs of the Averroes pages (now in UltiR/averroes_designer)
 # redirect to their new addresses. Must come before the /static mount.
 from UltiR.averroes_designer.designer import legacy_router as averroes_legacy_router
@@ -7174,31 +7169,6 @@ def _explorer_is_umbrella(agent_instance, topic: str) -> bool:
         return False
 
 
-_EXPLORER_META_CACHE: dict = {}  # path -> (mtime, parsed metadata.json)
-_EXPLORER_META_LOCK = _threading.Lock()  # imported further up as _threading
-
-
-def _explorer_load_metadata(meta_path: Path) -> dict:
-    """Parse metadata.json once and reuse it until the file changes on disk.
-
-    The filters and every chat map used to re-read and re-parse the whole
-    file on each request, which made maps slow. Callers only read it.
-    """
-    key = str(meta_path)
-    mtime = meta_path.stat().st_mtime
-    cached = _EXPLORER_META_CACHE.get(key)
-    if cached and cached[0] == mtime:
-        return cached[1]
-    with _EXPLORER_META_LOCK:
-        cached = _EXPLORER_META_CACHE.get(key)
-        if cached and cached[0] == mtime:
-            return cached[1]
-        with open(meta_path, "r", encoding="utf-8") as f:
-            meta = json.load(f)
-        _EXPLORER_META_CACHE[key] = (mtime, meta)
-        return meta
-
-
 def _explorer_search_results(agent_id: str, agent_instance, university: str = "", year: str = "",
                              year_op: str = "=", pub_type: str = "", topic: str = "",
                              author: str = "") -> list:
@@ -7208,7 +7178,8 @@ def _explorer_search_results(agent_id: str, agent_instance, university: str = ""
     if not meta_path.exists():
         return []
 
-    meta = _explorer_load_metadata(meta_path)
+    with open(meta_path, "r", encoding="utf-8") as f:
+        meta = json.load(f)
 
     # The hub's umbrella topic covers the whole database: same as no topic
     if _explorer_is_umbrella(agent_instance, topic):
