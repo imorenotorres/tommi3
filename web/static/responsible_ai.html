@@ -117,8 +117,8 @@ body { font-family: system-ui, -apple-system, sans-serif; height: 100vh; display
 .bubble img { max-width: 100%; border-radius: 6px; }
 .bubble h1, .bubble h2, .bubble h3, .bubble h4 { margin: 12px 0 6px; }
 .loading { color: #94a3b8; font-style: italic; }
-.inline-map { width: 100%; max-width: 900px; height: 450px; border-radius: 8px; margin: 8px 0; border: 1px solid #e2e8f0; }
-.inline-map-container { position: relative; }
+.inline-map { width: 100%; height: 450px; border-radius: 8px; margin: 8px 0; border: 1px solid #e2e8f0; }
+.inline-map-container { position: relative; width: 100vw; max-width: 100%; } /* push the shrink-wrapped chat bubble to full width, then fill it */
 .inline-map-header { font-weight: 600; font-size: 14px; padding: 8px 0 4px; }
 .inline-map-panel {
     position: absolute; top: 0; width: 280px; height: 100%; background: #fff;
@@ -378,6 +378,9 @@ function renderFilterMap(mapId, mapType, result) {
         mapDiv.innerHTML = '';
         var map = L.map(mapId, {minZoom: 3, maxZoom: 10, zoomControl: true, attributionControl: false});
         map.setView([48, 12], 3);
+        // Re-measure once layout settles, otherwise Leaflet keeps the size it saw first
+        requestAnimationFrame(function() { map.invalidateSize(); });
+        setTimeout(function() { map.invalidateSize(); }, 300);
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 10, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
 
         var mapContainer = mapDiv.closest('.inline-map-container');
