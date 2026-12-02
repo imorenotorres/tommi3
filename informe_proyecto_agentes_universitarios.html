@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Informe de Proyecto — Agentes de IA para Docentes Universitarios</title>
+  <style>
+    :root {
+      --blue:    #2563eb;
+      --indigo:  #4f46e5;
+      --violet:  #7c3aed;
+      --teal:    #0d9488;
+      --amber:   #d97706;
+      --red:     #dc2626;
+      --gray-50: #f9fafb;
+      --gray-100:#f3f4f6;
+      --gray-200:#e5e7eb;
+      --gray-400:#9ca3af;
+      --gray-600:#4b5563;
+      --gray-800:#1f2937;
+      --gray-900:#111827;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--gray-50);
+      color: var(--gray-800);
+      line-height: 1.6;
+    }
+
+    /* ── HERO ── */
+    .hero {
+      background: linear-gradient(135deg, #1e3a8a 0%, #4f46e5 50%, #7c3aed 100%);
+      color: white;
+      padding: 64px 32px 80px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.05'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+    }
+    .hero h1 {
+      font-size: clamp(1.8rem, 4vw, 3rem);
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      position: relative;
+      margin-bottom: 16px;
+    }
+    .hero-meta {
+      display: flex;
+      justify-content: center;
+      gap: 24px;
+      flex-wrap: wrap;
+      position: relative;
+      margin-top: 20px;
+    }
+    .hero-badge {
+      background: rgba(255,255,255,0.15);
+      border: 1px solid rgba(255,255,255,0.3);
+      border-radius: 999px;
+      padding: 6px 20px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      backdrop-filter: blur(4px);
+    }
+
+    /* ── LAYOUT ── */
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    section {
+      padding: 60px 0;
+    }
+
+    .section-title {
+      font-size: 1.6rem;
+      font-weight: 800;
+      color: var(--gray-900);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .section-title .num {
+      background: var(--indigo);
+      color: white;
+      border-radius: 50%;
+      width: 36px;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      flex-shrink: 0;
+    }
+    .section-subtitle {
+      color: var(--gray-600);
+      margin-bottom: 36px;
+      font-size: 1.05rem;
+      padding-left: 48px;
+    }
+
+    /* ── CONTEXT CARDS ── */
+    .context-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 20px;
+    }
+    .context-card {
+      background: white;
+      border-radius: 16px;
+      padding: 28px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08), 0 4px 16px rgba(0,0,0,0.04);
+      border-top: 4px solid var(--indigo);
+    }
+    .context-card h3 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--indigo);
+      margin-bottom: 10px;
+    }
+    .context-card p {
+      font-size: 0.95rem;
+      color: var(--gray-600);
+    }
+    .context-card code {
+      background: var(--gray-100);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 0.85rem;
+      color: var(--violet);
+    }
+
+    /* ── PHASES ── */
+    .phases-wrapper {
+      display: flex;
+      flex-direction: column;
+      gap: 32px;
+    }
+
+    .phase-card {
+      background: white;
+      border-radius: 20px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08), 0 8px 24px rgba(0,0,0,0.05);
+      overflow: hidden;
+    }
+
+    .phase-header {
+      padding: 24px 32px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+    .phase-num {
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      font-weight: 900;
+      color: white;
+      flex-shrink: 0;
+    }
+    .phase-header-text h3 {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: white;
+    }
+    .phase-header-text .duration {
+      font-size: 0.85rem;
+      color: rgba(255,255,255,0.8);
+      margin-top: 2px;
+    }
+
+    .phase-body {
+      padding: 28px 32px;
+    }
+
+    .phase-goal {
+      background: var(--gray-50);
+      border-left: 4px solid;
+      border-radius: 0 8px 8px 0;
+      padding: 14px 18px;
+      font-size: 0.95rem;
+      color: var(--gray-700);
+      margin-bottom: 24px;
+    }
+
+    .phase-cols {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+
+    .sub-block {
+      background: var(--gray-50);
+      border-radius: 12px;
+      padding: 18px;
+    }
+    .sub-block h4 {
+      font-size: 0.85rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 10px;
+    }
+    .sub-block ul {
+      list-style: none;
+      padding: 0;
+    }
+    .sub-block ul li {
+      font-size: 0.9rem;
+      color: var(--gray-600);
+      padding: 4px 0;
+      padding-left: 16px;
+      position: relative;
+    }
+    .sub-block ul li::before {
+      content: '→';
+      position: absolute;
+      left: 0;
+      color: var(--gray-400);
+      font-size: 0.75rem;
+      top: 5px;
+    }
+    .sub-block ul li strong {
+      color: var(--gray-800);
+    }
+
+    .deliverable {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      background: white;
+      border: 1px solid var(--gray-200);
+      border-radius: 10px;
+      padding: 14px 18px;
+      font-size: 0.9rem;
+      color: var(--gray-700);
+    }
+    .deliverable-icon {
+      font-size: 1.3rem;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .note-box {
+      background: #fffbeb;
+      border: 1px solid #fcd34d;
+      border-radius: 10px;
+      padding: 14px 18px;
+      font-size: 0.88rem;
+      color: #92400e;
+      margin-top: 16px;
+    }
+
+    /* Phase colors */
+    .p1 .phase-header { background: linear-gradient(135deg, #2563eb, #3b82f6); }
+    .p1 .phase-num    { background: rgba(255,255,255,0.2); }
+    .p1 .phase-goal   { border-color: #3b82f6; }
+    .p1 .sub-block h4 { color: #2563eb; }
+
+    .p2 .phase-header { background: linear-gradient(135deg, #0d9488, #14b8a6); }
+    .p2 .phase-num    { background: rgba(255,255,255,0.2); }
+    .p2 .phase-goal   { border-color: #14b8a6; }
+    .p2 .sub-block h4 { color: #0d9488; }
+
+    .p3 .phase-header { background: linear-gradient(135deg, #7c3aed, #8b5cf6); }
+    .p3 .phase-num    { background: rgba(255,255,255,0.2); }
+    .p3 .phase-goal   { border-color: #8b5cf6; }
+    .p3 .sub-block h4 { color: #7c3aed; }
+
+    .p4 .phase-header { background: linear-gradient(135deg, #d97706, #f59e0b); }
+    .p4 .phase-num    { background: rgba(255,255,255,0.2); }
+    .p4 .phase-goal   { border-color: #f59e0b; }
+    .p4 .sub-block h4 { color: #d97706; }
+
+    /* ── TIMELINE ── */
+    .timeline {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 0;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1), 0 8px 24px rgba(0,0,0,0.06);
+    }
+    .tl-month {
+      background: white;
+      padding: 20px 14px;
+      border-right: 1px solid var(--gray-200);
+      text-align: center;
+    }
+    .tl-month:last-child { border-right: none; }
+    .tl-num {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--gray-400);
+      letter-spacing: 0.5px;
+      margin-bottom: 6px;
+    }
+    .tl-label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--gray-800);
+      margin-bottom: 10px;
+    }
+    .tl-tags {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .tl-tag {
+      border-radius: 6px;
+      padding: 3px 6px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: white;
+      text-align: center;
+    }
+    .tag-blue   { background: #2563eb; }
+    .tag-teal   { background: #0d9488; }
+    .tag-violet { background: #7c3aed; }
+    .tag-amber  { background: #d97706; }
+
+    .timeline-note {
+      text-align: center;
+      margin-top: 16px;
+      font-size: 0.88rem;
+      color: var(--gray-600);
+      font-style: italic;
+    }
+
+    /* ── TECH TABLE ── */
+    .tech-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+    }
+    .tech-item {
+      background: white;
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .tech-item .label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--gray-400);
+    }
+    .tech-item .value {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--gray-800);
+    }
+
+    /* ── RISKS ── */
+    .risks-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .risk-item {
+      background: white;
+      border-radius: 12px;
+      padding: 18px 22px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.07);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      align-items: center;
+    }
+    .risk-item .risk {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--red);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .risk-item .mitigation {
+      font-size: 0.9rem;
+      color: var(--gray-600);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* ── OUTCOMES ── */
+    .outcomes-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 20px;
+      margin-bottom: 32px;
+    }
+    .outcome-card {
+      background: white;
+      border-radius: 16px;
+      padding: 28px 24px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08), 0 4px 16px rgba(0,0,0,0.04);
+      text-align: center;
+    }
+    .outcome-num {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--indigo), var(--violet));
+      color: white;
+      font-size: 1.3rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 14px;
+    }
+    .outcome-card h4 {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--gray-900);
+      margin-bottom: 8px;
+    }
+    .outcome-card p {
+      font-size: 0.88rem;
+      color: var(--gray-600);
+    }
+
+    .closing-statement {
+      background: linear-gradient(135deg, #1e3a8a, #4f46e5);
+      color: white;
+      border-radius: 16px;
+      padding: 32px 36px;
+      font-size: 1.05rem;
+      line-height: 1.7;
+      text-align: center;
+    }
+
+    /* ── DIVIDER ── */
+    .divider {
+      border: none;
+      border-top: 1px solid var(--gray-200);
+      margin: 0;
+    }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 700px) {
+      .timeline {
+        grid-template-columns: repeat(3, 1fr);
+      }
+      .risk-item {
+        grid-template-columns: 1fr;
+      }
+      .phase-body { padding: 20px; }
+      .phase-header { padding: 20px; }
+    }
+    @media (max-width: 480px) {
+      .timeline {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+
+<!-- HERO -->
+<div class="hero">
+  <h1>Entorno de Agentes de IA<br>para Docentes Universitarios</h1>
+  <div class="hero-meta">
+    <span class="hero-badge">Duración: 6 meses</span>
+    <span class="hero-badge">Base: tommi3 + UltiR</span>
+    <span class="hero-badge">Modelos: Mistral API</span>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- 1. CONTEXTO -->
+  <section>
+    <div class="section-title"><span class="num">1</span> Contexto y punto de partida</div>
+    <p class="section-subtitle">Infraestructura existente sobre la que se construye el proyecto</p>
+
+    <div class="context-grid">
+      <div class="context-card">
+        <h3>tommi3</h3>
+        <p>Servidor de agentes de IA en Python con arquitectura modular: <code>BaseRAGAgent</code>, <code>SimpleVectorlessMixin</code>, <code>VectorlessMixin</code>. Backend Flask con frontend web.</p>
+      </div>
+      <div class="context-card">
+        <h3>Eulalia</h3>
+        <p>Agente tutor operativo que combina RAG sobre documentos de asignatura, autenticación SSO con Moodle, gestión de usuarios y seguimiento del progreso del estudiante.</p>
+      </div>
+      <div class="context-card">
+        <h3>UltiR</h3>
+        <p>Plataforma web de herramientas LTI con diseñador de tutores socráticos (variante local incluida). Punto de entrada para docentes sin conocimientos técnicos.</p>
+      </div>
+      <div class="context-card" style="border-top-color: #7c3aed;">
+        <h3 style="color:#7c3aed">Objetivo</h3>
+        <p>Generalizar esta base para que <strong>cualquier docente</strong>, sin conocimientos técnicos, pueda crear, configurar y desplegar sus propios agentes RAG o Socráticos integrados en su entorno institucional.</p>
+      </div>
+    </div>
+  </section>
+
+  <hr class="divider">
+
+  <!-- 2. FASES -->
+  <section>
+    <div class="section-title"><span class="num">2</span> Fases del proyecto</div>
+    <p class="section-subtitle">Las fases 2, 3 y 4 son iterables: los datos de cada ciclo informan mejoras en las anteriores</p>
+
+    <div class="phases-wrapper">
+
+      <!-- FASE 1 -->
+      <div class="phase-card p1">
+        <div class="phase-header">
+          <div class="phase-num">1</div>
+          <div class="phase-header-text">
+            <h3>Diseño básico de agentes de referencia</h3>
+            <div class="duration">Mes 1</div>
+          </div>
+        </div>
+        <div class="phase-body">
+          <div class="phase-goal">
+            Crear un agente prototipo de cada tipo que sirva como referencia técnica y pedagógica, e identificar y documentar el espacio de parámetros que los define.
+          </div>
+          <div class="phase-cols">
+            <div class="sub-block">
+              <h4>Agente RAG</h4>
+              <ul>
+                <li>Fuentes: formato, volumen, actualización</li>
+                <li>Estrategia de recuperación (chunking, umbral)</li>
+                <li>Prompt de sistema: tono, restricciones, idioma</li>
+                <li>Semáforo de fiabilidad (verde / amarillo / rojo)</li>
+                <li>Límites de respuesta y rechazo off-topic</li>
+              </ul>
+            </div>
+            <div class="sub-block">
+              <h4>Agente Socrático</h4>
+              <ul>
+                <li>Objetivos de aprendizaje declarados</li>
+                <li>Nivel de ayuda permitido (andamiaje)</li>
+                <li>Estrategia ante errores repetidos</li>
+                <li>Criterios de cierre de sesión</li>
+                <li>Idioma y registro</li>
+              </ul>
+            </div>
+          </div>
+          <div class="deliverable">
+            <span class="deliverable-icon">📦</span>
+            <span>Dos agentes funcionales y desplegados, con documentación técnica de parámetros y <strong>ficha de diseño</strong> por tipo reutilizable en fases posteriores.</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- FASE 2 -->
+      <div class="phase-card p2">
+        <div class="phase-header">
+          <div class="phase-num">2</div>
+          <div class="phase-header-text">
+            <h3>Optimización y control de uso</h3>
+            <div class="duration">Meses 2–5 (iterable)</div>
+          </div>
+        </div>
+        <div class="phase-body">
+          <div class="phase-goal">
+            Establecer mecanismos de control que garanticen un uso responsable, seguro y eficiente, sin comprometer la experiencia del usuario.
+          </div>
+          <div class="phase-cols">
+            <div class="sub-block">
+              <h4>Control de consumo</h4>
+              <ul>
+                <li><strong>Cuotas por usuario</strong>: tokens/consultas diarias, por rol</li>
+                <li><strong>Límites por sesión</strong>: longitud, número de turnos</li>
+                <li><strong>Gestión de contexto</strong>: truncado y resumen de historial</li>
+                <li><strong>Caché</strong>: respuestas a consultas frecuentes</li>
+              </ul>
+            </div>
+            <div class="sub-block">
+              <h4>Seguridad</h4>
+              <ul>
+                <li>Filtros de contenido entrada/salida</li>
+                <li>Detección de jailbreak o extracción de prompt</li>
+                <li>Rate limiting por IP y usuario</li>
+                <li>Logs anonimizados y configurables</li>
+              </ul>
+            </div>
+            <div class="sub-block">
+              <h4>Analítica</h4>
+              <ul>
+                <li><strong>Dashboard interno</strong>: tokens, consultas, usuarios únicos</li>
+                <li><strong>API de Mistral</strong>: logs y métricas del proveedor</li>
+                <li>Panel de configuración en caliente sin redespliegue</li>
+              </ul>
+            </div>
+          </div>
+          <div class="deliverable">
+            <span class="deliverable-icon">📦</span>
+            <span>Sistema de control operativo, panel de configuración y documento de recomendaciones basado en primeros datos de uso real.</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- FASE 3 -->
+      <div class="phase-card p3">
+        <div class="phase-header">
+          <div class="phase-num">3</div>
+          <div class="phase-header-text">
+            <h3>Generador de agentes</h3>
+            <div class="duration">Meses 2–5 (iterable)</div>
+          </div>
+        </div>
+        <div class="phase-body">
+          <div class="phase-goal">
+            Desarrollar una herramienta intuitiva y multilingüe que permita a cualquier docente diseñar y desplegar su propio agente sin intervención técnica. Punto de partida: diseñador de tutores socráticos ya existente en UltiR.
+          </div>
+          <div class="phase-cols">
+            <div class="sub-block">
+              <h4>Interfaz</h4>
+              <ul>
+                <li>Asistente paso a paso para el docente</li>
+                <li>Multilingüe (ES / EN / PT)</li>
+                <li>Carga de documentos: PDF, DOCX, MD</li>
+                <li>Sandbox de prueba antes del despliegue</li>
+              </ul>
+            </div>
+            <div class="sub-block">
+              <h4>Generación y despliegue</h4>
+              <ul>
+                <li>Genera instancias de <code>BaseRAGAgent</code> o módulo socrático</li>
+                <li>Exportación para uso local o despliegue en servidor</li>
+                <li>Versionado con historial reversible</li>
+                <li>Integrado en UltiR</li>
+              </ul>
+            </div>
+          </div>
+          <div class="deliverable">
+            <span class="deliverable-icon">📦</span>
+            <span>Generador funcional integrado en UltiR, probado con al menos tres docentes piloto de distintas áreas.</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- FASE 4 -->
+      <div class="phase-card p4">
+        <div class="phase-header">
+          <div class="phase-num">4</div>
+          <div class="phase-header-text">
+            <h3>Análisis final de coste y escalabilidad</h3>
+            <div class="duration">Meses 5–6</div>
+          </div>
+        </div>
+        <div class="phase-body">
+          <div class="phase-goal">
+            Obtener una estimación fundamentada del coste computacional y en tokens del uso intensivo, basada en datos reales del piloto o en simulaciones con perfiles de uso realistas.
+          </div>
+          <div class="phase-cols">
+            <div class="sub-block">
+              <h4>Escenarios</h4>
+              <ul>
+                <li>Uso medio: 100–500 usuarios activos</li>
+                <li>Uso intensivo: 1.000+ usuarios (exámenes)</li>
+                <li>Uso mixto: varios agentes simultáneos</li>
+              </ul>
+            </div>
+            <div class="sub-block">
+              <h4>Métricas</h4>
+              <ul>
+                <li>Tokens por sesión, usuario y agente</li>
+                <li>Coste económico: API vs hardware propio</li>
+                <li>Latencia media y en pico</li>
+                <li>Proyección a 1 y 3 años</li>
+              </ul>
+            </div>
+          </div>
+          <div class="deliverable">
+            <span class="deliverable-icon">📦</span>
+            <span>Informe técnico-económico con recomendaciones sobre modelo de despliegue (API, hardware propio o híbrido).</span>
+          </div>
+          <div class="note-box">
+            Nota: está previsto un curso intensivo sobre creación de agentes en mayo de 2027. Los agentes creados por los participantes (docentes en sus asignaturas) podrían servir como base de datos real para esta fase.
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <hr class="divider">
+
+  <!-- 3. TIMELINE -->
+  <section>
+    <div class="section-title"><span class="num">3</span> Planificación temporal</div>
+    <p class="section-subtitle">Distribución de actividades a lo largo de los 6 meses</p>
+
+    <div class="timeline">
+      <div class="tl-month">
+        <div class="tl-num">Mes 1</div>
+        <div class="tl-tags">
+          <span class="tl-tag tag-blue">F1 — RAG prototipo</span>
+          <span class="tl-tag tag-blue">F1 — Socrático prototipo</span>
+        </div>
+      </div>
+      <div class="tl-month">
+        <div class="tl-num">Mes 2</div>
+        <div class="tl-tags">
+          <span class="tl-tag tag-teal">F2 — Control uso básico</span>
+          <span class="tl-tag tag-violet">F3 — Inicio generador</span>
+        </div>
+      </div>
+      <div class="tl-month">
+        <div class="tl-num">Mes 3</div>
+        <div class="tl-tags">
+          <span class="tl-tag tag-teal">F2 — Seguridad</span>
+          <span class="tl-tag tag-violet">F3 — Generador</span>
+        </div>
+      </div>
+      <div class="tl-month">
+        <div class="tl-num">Mes 4</div>
+        <div class="tl-tags">
+          <span class="tl-tag tag-teal">F2 — Panel config.</span>
+          <span class="tl-tag tag-violet">F3 — Generador</span>
+        </div>
+      </div>
+      <div class="tl-month">
+        <div class="tl-num">Mes 5</div>
+        <div class="tl-tags">
+          <span class="tl-tag tag-teal">F2 — Piloto docentes</span>
+          <span class="tl-tag tag-violet">F3 — Iteración</span>
+          <span class="tl-tag tag-amber">F4 — Inicio análisis</span>
+        </div>
+      </div>
+      <div class="tl-month">
+        <div class="tl-num">Mes 6</div>
+        <div class="tl-tags">
+          <span class="tl-tag tag-amber">F4 — Análisis final</span>
+          <span class="tl-tag tag-amber">F4 — Informe final</span>
+        </div>
+      </div>
+    </div>
+    <p class="timeline-note">Las fases 2, 3 y 4 son iterables: los datos obtenidos en cada ciclo informan mejoras en las anteriores.</p>
+  </section>
+
+  <hr class="divider">
+
+  <!-- 4. TECNOLOGÍA -->
+  <section>
+    <div class="section-title"><span class="num">4</span> Recursos y tecnología</div>
+    <p class="section-subtitle">Stack tecnológico sobre el que se construye el proyecto</p>
+
+    <div class="tech-grid">
+      <div class="tech-item">
+        <span class="label">Backend agentes</span>
+        <span class="value">Python · Flask · tommi3</span>
+      </div>
+      <div class="tech-item">
+        <span class="label">Frontend</span>
+        <span class="value">HTML / JS · UltiR</span>
+      </div>
+      <div class="tech-item">
+        <span class="label">Modelos LLM</span>
+        <span class="value">Mistral API</span>
+      </div>
+      <div class="tech-item">
+        <span class="label">Analítica</span>
+        <span class="value">Dashboard interno</span>
+      </div>
+      <div class="tech-item">
+        <span class="label">Autenticación</span>
+        <span class="value">Moodle SSO · LTI</span>
+      </div>
+      <div class="tech-item">
+        <span class="label">Almacenamiento</span>
+        <span class="value">TSV / JSON · Índice vectorial RAG</span>
+      </div>
+      <div class="tech-item">
+        <span class="label">Despliegue</span>
+        <span class="value">Servidor Linux institucional</span>
+      </div>
+    </div>
+  </section>
+
+  <hr class="divider">
+
+  <!-- 5. RIESGOS -->
+  <section>
+    <div class="section-title"><span class="num">5</span> Riesgos y mitigaciones</div>
+    <p class="section-subtitle"></p>
+
+    <div class="risks-list">
+      <div class="risk-item">
+        <div class="risk">⚠ Uso excesivo de tokens en piloto</div>
+        <div class="mitigation">✓ Cuotas configurables desde el inicio (Fase 2 anticipada)</div>
+      </div>
+      <div class="risk-item">
+        <div class="risk">⚠ Resistencia de docentes a la herramienta</div>
+        <div class="mitigation">✓ Generador multilingüe e intuitivo + sesiones de formación breves</div>
+      </div>
+      <div class="risk-item">
+        <div class="risk">⚠ Cambios en la API de Mistral</div>
+        <div class="mitigation">✓ Arquitectura desacoplada; cambio de proveedor sin reescribir agentes</div>
+      </div>
+      <div class="risk-item">
+        <div class="risk">⚠ Datos sensibles de estudiantes</div>
+        <div class="mitigation">✓ Logs anonimizados · cumplimiento GDPR</div>
+      </div>
+      <div class="risk-item">
+        <div class="risk">⚠ Calidad irregular de agentes generados</div>
+        <div class="mitigation">✓ Sandbox de prueba obligatorio antes de cualquier despliegue</div>
+      </div>
+    </div>
+  </section>
+
+  <hr class="divider">
+
+  <!-- 6. RESULTADOS -->
+  <section>
+    <div class="section-title"><span class="num">6</span> Resultado esperado</div>
+    <p class="section-subtitle">Al finalizar el proyecto, la universidad dispondrá de</p>
+
+    <div class="outcomes-grid">
+      <div class="outcome-card">
+        <div class="outcome-num">1</div>
+        <h4>Agentes de referencia</h4>
+        <p>RAG y Socrático documentados, desplegados y listos para ser usados como plantilla.</p>
+      </div>
+      <div class="outcome-card">
+        <div class="outcome-num">2</div>
+        <h4>Sistema de control</h4>
+        <p>Analítica, cuotas y seguridad configurables para un uso responsable y eficiente.</p>
+      </div>
+      <div class="outcome-card">
+        <div class="outcome-num">3</div>
+        <h4>Generador de agentes</h4>
+        <p>Integrado en UltiR, multilingüe, accesible a cualquier docente sin conocimientos técnicos.</p>
+      </div>
+      <div class="outcome-card">
+        <div class="outcome-num">4</div>
+        <h4>Informe de escalabilidad</h4>
+        <p>Coste y arquitectura óptima para el crecimiento del servicio a nivel institucional.</p>
+      </div>
+    </div>
+
+    <div class="closing-statement">
+      La arquitectura resultante será <strong>modular, multilingüe e integrable con Moodle vía LTI</strong>, dimensionable para crecer desde un piloto pequeño hasta un despliegue institucional a gran escala.
+    </div>
+  </section>
+
+</div>
+
+</body>
+</html>

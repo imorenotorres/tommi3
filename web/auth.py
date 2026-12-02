@@ -66,6 +66,8 @@ _DEFAULT_TOOL_ACCESS = {
     "holiday_tracker":    ["uninovis_staff", "content_manager", "superuser"],
     # BIP Tools — the Averroes tile; also governs use of the online designer API
     "averroes_designer":  ["superuser"],
+    # Betania — municipal information agent designer (for teaching staff)
+    "betania_designer":   ["teaching_staff", "tester", "content_manager", "superuser"],
     # Analytics & System Administration — reserved for superuser
     "log_analytics":      ["superuser"],
     "matomo_analytics":   ["superuser"],

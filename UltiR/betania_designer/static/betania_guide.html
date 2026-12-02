@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Betania — Guía del diseñador</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: system-ui, -apple-system, sans-serif; background: #f8fafc; color: #1e293b; line-height: 1.65; }
+
+.header { background: #1e293b; color: white; padding: 20px 32px; display: flex; align-items: center; gap: 16px; }
+.header h1 { font-size: 1.25rem; font-weight: 700; }
+.header .sub { font-size: 0.85rem; color: #94a3b8; }
+.header a { color: #60a5fa; font-size: 0.85rem; text-decoration: none; margin-left: auto; }
+.header a:hover { text-decoration: underline; }
+
+.layout { display: flex; min-height: calc(100vh - 70px); }
+
+/* Sidebar nav */
+.sidebar {
+  width: 220px; flex-shrink: 0; background: white; border-right: 1px solid #e2e8f0;
+  padding: 24px 0; position: sticky; top: 0; height: calc(100vh - 70px); overflow-y: auto;
+}
+.sidebar a {
+  display: block; padding: 6px 24px; font-size: 0.82rem; color: #64748b;
+  text-decoration: none; border-left: 3px solid transparent; transition: all 0.1s;
+}
+.sidebar a:hover, .sidebar a.active { color: #2563eb; border-left-color: #2563eb; background: #eff6ff; }
+.sidebar .nav-section { font-size: 0.7rem; font-weight: 700; color: #94a3b8; text-transform: uppercase;
+  letter-spacing: 0.08em; padding: 16px 24px 4px; }
+
+/* Main content */
+.content { flex: 1; padding: 40px; max-width: 820px; }
+
+h2 { font-size: 1.35rem; font-weight: 700; color: #1e293b; margin: 40px 0 12px; padding-bottom: 8px;
+  border-bottom: 2px solid #e2e8f0; scroll-margin-top: 24px; }
+h2:first-child { margin-top: 0; }
+h3 { font-size: 1rem; font-weight: 700; color: #1e293b; margin: 24px 0 8px; scroll-margin-top: 24px; }
+p { margin-bottom: 12px; font-size: 0.9rem; color: #334155; }
+ul, ol { padding-left: 20px; margin-bottom: 12px; }
+li { font-size: 0.9rem; color: #334155; margin-bottom: 4px; }
+code { background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 4px; padding: 1px 6px; font-size: 0.82rem; font-family: monospace; color: #0f172a; }
+
+.tip { background: #eff6ff; border-left: 4px solid #2563eb; padding: 12px 16px; border-radius: 0 6px 6px 0; margin: 16px 0; font-size: 0.875rem; }
+.tip strong { color: #1d4ed8; }
+.warn { background: #fffbeb; border-left: 4px solid #f59e0b; padding: 12px 16px; border-radius: 0 6px 6px 0; margin: 16px 0; font-size: 0.875rem; }
+.warn strong { color: #92400e; }
+
+/* Badges de fiabilidad */
+.banner { padding: 10px 16px; border-radius: 6px; margin: 10px 0; font-size: 0.875rem; display: flex; align-items: flex-start; gap: 10px; }
+.banner-green { background: #d4edda; border-left: 4px solid #28a745; }
+.banner-yellow { background: #fff3cd; border-left: 4px solid #ffc107; }
+.banner-red { background: #f8d7da; border-left: 4px solid #dc3545; }
+.banner-icon { font-size: 1.1rem; flex-shrink: 0; margin-top: 1px; }
+
+/* Tabla de tipos de preguntas */
+.table-wrap { overflow-x: auto; margin: 16px 0; }
+table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+th { background: #f8fafc; text-align: left; padding: 8px 12px; font-weight: 700; color: #64748b;
+  font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 2px solid #e2e8f0; }
+td { padding: 10px 12px; border-bottom: 1px solid #f1f5f9; color: #334155; vertical-align: top; }
+tr:last-child td { border-bottom: none; }
+td code { font-size: 0.8rem; }
+
+/* Paso cards */
+.step-card { background: white; border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px 20px; margin-bottom: 16px; }
+.step-card .step-num { display: inline-block; background: #2563eb; color: white; border-radius: 6px; padding: 2px 10px; font-size: 0.75rem; font-weight: 700; margin-bottom: 8px; }
+.step-card h3 { margin: 0 0 8px; font-size: 0.95rem; }
+.step-card p, .step-card li { font-size: 0.875rem; }
+
+/* Fuentes de datos */
+.source-card { display: flex; gap: 14px; background: white; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px 16px; margin-bottom: 10px; }
+.source-card .sc-icon { font-size: 1.6rem; flex-shrink: 0; }
+.source-card h4 { font-size: 0.9rem; font-weight: 700; margin-bottom: 4px; }
+.source-card p { font-size: 0.82rem; color: #64748b; margin: 0; }
+.source-card .sc-badge { display: inline-block; font-size: 0.7rem; font-weight: 700; border-radius: 10px; padding: 1px 8px; margin-left: 6px; }
+.sc-free { background: #d1fae5; color: #065f46; }
+.sc-spain { background: #dbeafe; color: #1e40af; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1>Betania — Guía del diseñador</h1>
+    <div class="sub">Crea agentes de información municipal sin conocimientos técnicos</div>
+  </div>
+  <a href="/betania-designer">← Volver al diseñador</a>
+</div>
+
+<div class="layout">
+
+  <!-- Sidebar navigation -->
+  <nav class="sidebar" id="sidebar">
+    <div class="nav-section">Inicio</div>
+    <a href="#que-es">¿Qué es Betania?</a>
+    <a href="#para-quien">¿Para quién es?</a>
+
+    <div class="nav-section">El diseñador</div>
+    <a href="#paso1">Paso 1 — Info básica</a>
+    <a href="#paso2">Paso 2 — Datos estructurados</a>
+    <a href="#paso2-osm">↳ Importar desde OSM</a>
+    <a href="#paso3">Paso 3 — Documentos</a>
+    <a href="#paso4">Paso 4 — IA y tono</a>
+    <a href="#paso5">Paso 5 — Prueba</a>
+    <a href="#paso6">Paso 6 — Evaluación</a>
+
+    <div class="nav-section">Referencia</div>
+    <a href="#banners">Indicadores de fiabilidad</a>
+    <a href="#tipos-preguntas">Tipos de preguntas</a>
+    <a href="#fuentes-datos">Fuentes de datos</a>
+  </nav>
+
+  <!-- Main content -->
+  <main class="content">
+
+    <h2 id="que-es">¿Qué es Betania?</h2>
+    <p>Betania es un agente de inteligencia artificial para información municipal. Responde preguntas sobre un municipio concreto combinando dos fuentes de conocimiento:</p>
+    <ul>
+      <li><strong>Datos estructurados</strong> — una tabla verificada con demografía, servicios, comercios, fiestas, transporte, entorno natural, etc. La recuperación es directa, sin intervención de la IA.</li>
+      <li><strong>Documentos de texto libre</strong> — historia, turismo, literatura local, ordenanzas… La IA busca mediante BM25 y sintetiza la respuesta.</li>
+    </ul>
+    <p>Cada respuesta incluye un indicador visual de fiabilidad que informa al usuario de dónde viene la información.</p>
+
+    <h2 id="para-quien">¿Para quién es?</h2>
+    <p>Betania está pensado para:</p>
+    <ul>
+      <li><strong>Docentes</strong> de Ciencias Sociales, Geografía, Historia Local, Turismo o cualquier asignatura con componente territorial — para crear un agente de apoyo al estudio de un municipio.</li>
+      <li><strong>Estudiantes</strong> que realizan un trabajo de investigación sobre un municipio concreto y quieren documentar lo que aprenden en un formato interactivo.</li>
+      <li><strong>Ayuntamientos y asociaciones</strong> que quieren ofrecer un punto de información automatizado sobre su territorio.</li>
+    </ul>
+
+    <!-- ===================== PASOS ===================== -->
+    <h2 id="paso1" style="margin-top:48px;">Paso 1 — Información básica y localización</h2>
+    <div class="step-card">
+      <span class="step-num">Paso 1</span>
+      <h3>Nombre, idioma y coordenadas</h3>
+      <p>Rellena el nombre del municipio tal como aparece en los mapas (p.ej. <em>Álora</em>, no <em>ALORA</em>). El nombre se usa como identificador del agente y como referencia en los indicadores de fiabilidad.</p>
+      <ul>
+        <li>Usa el buscador integrado para localizar el municipio en el mapa y fijar las coordenadas automáticamente.</li>
+        <li>Las coordenadas son el punto de partida del mapa municipal (Paso 5) y de la importación desde OpenStreetMap (Paso 2).</li>
+        <li>El <strong>mensaje de bienvenida</strong> es lo primero que ve el usuario al abrir el chat. Puedes incluir para qué sirve el agente y quién lo ha creado.</li>
+        <li>Las <strong>preguntas de ejemplo</strong> aparecen como sugerencias en la pantalla de inicio del chat. Escribe las más representativas del contenido que has preparado.</li>
+      </ul>
+    </div>
+
+    <h2 id="paso2">Paso 2 — Datos estructurados</h2>
+    <p>Este es el canal de mayor fiabilidad: los datos se recuperan directamente de la tabla, sin pasar por la IA. Cada sección tiene campos predefinidos pero puedes dejar vacíos los que no apliquen.</p>
+
+    <div class="step-card">
+      <span class="step-num">Demografía</span>
+      <h3>Habitantes, superficie, altitud, código postal</h3>
+      <p>Datos numéricos básicos del municipio. Los municipios limítrofes se muestran en el mapa regional como marcadores con líneas de conexión.</p>
+    </div>
+
+    <div class="step-card">
+      <span class="step-num">Comunicación</span>
+      <h3>Contacto con el ayuntamiento</h3>
+      <p>Teléfono, email, dirección, horario de atención y redes sociales del ayuntamiento. Útil para preguntas del tipo <em>¿cómo puedo contactar con el ayuntamiento?</em></p>
+    </div>
+
+    <div class="step-card">
+      <span class="step-num">Servicios, Comercios, Fiestas, Transporte, Entorno</span>
+      <h3>Listas de puntos de interés</h3>
+      <p>Cada sección admite una lista de elementos. Para cada elemento puedes:</p>
+      <ul>
+        <li>Rellenar los campos de texto (nombre, tipo, dirección, teléfono…).</li>
+        <li>Pulsar <strong>📍 Ubicar</strong> para fijar su posición en el mapa interactivo — esto permite que aparezca en el mapa municipal del Paso 5.</li>
+        <li>Usar el botón <strong>🔍 Buscar en OpenStreetMap</strong> para importar elementos geolocalizados automáticamente (ver sección siguiente).</li>
+      </ul>
+    </div>
+
+    <div class="tip">
+      <strong>Consejo:</strong> Rellena siempre los campos <em>Fuente del dato</em> y <em>Fecha de actualización</em> en cada sección. Esto aparece en la respuesta del agente como referencia de fiabilidad, y el sistema avisa automáticamente si los datos tienen más de 12 meses.
+    </div>
+
+    <h3 id="paso2-osm">Importar desde OpenStreetMap</h3>
+    <p>OpenStreetMap (OSM) es un mapa colaborativo de acceso libre con datos detallados de comercios, servicios, paradas de transporte y espacios naturales de la mayoría de municipios españoles. El diseñador puede importar estos datos directamente.</p>
+
+    <p><strong>Cómo funciona:</strong></p>
+    <ol>
+      <li>En la sección correspondiente (Servicios, Comercios, Entorno natural o Transporte), haz clic en <strong>🔍 Buscar en OpenStreetMap</strong>.</li>
+      <li>El sistema consulta la base de datos de OSM buscando el municipio que fijaste en el Paso 1.</li>
+      <li>Se muestra una lista de elementos encontrados con nombre, tipo y coordenadas.</li>
+      <li>Selecciona los que quieras importar y pulsa <strong>Importar seleccionados</strong>.</li>
+      <li>Los elementos aparecen en la lista con sus coordenadas pre-rellenadas — revisa y completa los campos que falten.</li>
+      <li>Pulsa <strong>Guardar</strong> para registrar los cambios.</li>
+    </ol>
+
+    <div class="warn">
+      <strong>Importante:</strong> Los datos de OpenStreetMap son generados por voluntarios y pueden estar incompletos o desactualizados. Verifica siempre la información importada, especialmente teléfonos, horarios y webs. Los datos se publican bajo la licencia ODbL — cita la fuente si procede.
+    </div>
+
+    <p><strong>Qué se importa por sección:</strong></p>
+    <div class="table-wrap">
+      <table>
+        <tr><th>Sección</th><th>Elementos OSM que se buscan</th></tr>
+        <tr><td>Servicios oficiales</td><td>Correos, bancos, comisaría, bomberos, hospital, clínica, farmacia, colegio, biblioteca, ayuntamiento, juzgado, oficinas de gobierno</td></tr>
+        <tr><td>Comercios</td><td>Tiendas (todos los tipos de <code>shop=*</code>), restaurantes, cafeterías, bares, gasolineras, mercados</td></tr>
+        <tr><td>Entorno natural</td><td>Parques, reservas naturales, jardines, picos, manantiales, cascadas, miradores, campings, áreas de picnic</td></tr>
+        <tr><td>Transporte</td><td>Paradas de autobús, estaciones de autobús, taxi, estaciones de tren/cercanías/tranvía</td></tr>
+      </table>
+    </div>
+
+    <h2 id="paso3">Paso 3 — Documentos</h2>
+    <p>Sube documentos de texto libre sobre el municipio. El agente los indexa con BM25 y los usa para responder preguntas que no estén cubiertas por los datos estructurados.</p>
+    <ul>
+      <li><strong>Formatos aceptados:</strong> PDF, Markdown (<code>.md</code>), texto plano (<code>.txt</code>). Tamaño máximo: 20 MB por archivo.</li>
+      <li><strong>Qué subir:</strong> historia del municipio, guías turísticas, monografías locales, ordenanzas, noticias de archivo, descripciones de parajes naturales, biografías de personajes ilustres…</li>
+      <li><strong>Calidad:</strong> Los PDFs escaneados sin OCR no son legibles por el sistema. Asegúrate de que el texto sea seleccionable.</li>
+    </ul>
+    <div class="tip">
+      <strong>Consejo:</strong> Los documentos y los datos estructurados se complementan. Usa los datos estructurados para información factual puntual (teléfonos, fechas, números) y los documentos para contexto, narración e información extensa.
+    </div>
+
+    <h2 id="paso4">Paso 4 — Configuración de la IA</h2>
+    <p>Ajusta el comportamiento del agente:</p>
+    <ul>
+      <li><strong>Indicadores de fiabilidad:</strong> activa o desactiva los banners de colores que aparecen junto a cada respuesta.</li>
+      <li><strong>Humildad lingüística:</strong> cuando está activado, el agente reconoce explícitamente cuando no tiene datos locales en lugar de responder con conocimiento general del modelo.</li>
+      <li><strong>Restricciones temáticas:</strong> texto libre para indicar qué temas debe evitar el agente (p.ej. <em>No respondas preguntas sobre política nacional</em>).</li>
+      <li><strong>Prompt del sistema:</strong> el prompt completo que recibe la IA en cada conversación. Los usuarios avanzados pueden editarlo directamente.</li>
+    </ul>
+
+    <h2 id="paso5">Paso 5 — Prueba del agente</h2>
+    <p>Prueba el agente en un chat real antes de exportarlo. La pantalla está dividida en dos:</p>
+    <ul>
+      <li><strong>Izquierda:</strong> chat interactivo con el agente. Verás los indicadores de fiabilidad en cada respuesta.</li>
+      <li><strong>Derecha:</strong> mapa del municipio con todos los puntos de interés geolocalizados. Puedes abrirlo en pantalla completa.</li>
+    </ul>
+    <p>Haz preguntas variadas para comprobar que el agente responde correctamente. Si algo falla, vuelve a los pasos anteriores para corregirlo.</p>
+
+    <h2 id="paso6">Paso 6 — Evaluación y exportación</h2>
+    <p>Define una batería de preguntas de prueba y ejecútalas automáticamente para medir la calidad del agente antes de desplegarlo.</p>
+    <p>Cuando estés satisfecho, pulsa <strong>Exportar ZIP</strong> para descargar el paquete del agente listo para instalar en el servidor.</p>
+
+    <!-- ===================== REFERENCIA ===================== -->
+    <h2 id="banners" style="margin-top:48px;">Indicadores de fiabilidad</h2>
+    <p>Cada respuesta del agente va acompañada de un indicador que informa de dónde viene la información. Esto es especialmente importante en contextos educativos donde la veracidad de los datos es crítica.</p>
+
+    <div class="banner banner-green">
+      <div class="banner-icon">🟢</div>
+      <div>
+        <strong>Datos verificados</strong> — La respuesta proviene directamente de la tabla de datos estructurados, sin intervención de la IA en la recuperación. Es el nivel de mayor fiabilidad.
+      </div>
+    </div>
+
+    <div class="banner banner-yellow">
+      <div class="banner-icon">🟡</div>
+      <div>
+        <strong>IA sobre documentos</strong> — La respuesta se ha generado a partir de documentos subidos al agente. La IA ha sintetizado la información; verifica en la fuente original si necesitas precisión absoluta.
+      </div>
+    </div>
+
+    <div class="banner banner-red">
+      <div class="banner-icon">🔴</div>
+      <div>
+        <strong>Sin datos locales</strong> — No se han encontrado datos específicos del municipio. La respuesta se basa en el conocimiento general del modelo de IA y puede contener imprecisiones. Consulta fuentes oficiales.
+      </div>
+    </div>
+
+    <h2 id="tipos-preguntas">Tipos de preguntas de evaluación</h2>
+    <p>La batería de evaluación (Paso 6) usa tres tipos de pregunta que cubren los escenarios más importantes:</p>
+
+    <div class="table-wrap">
+      <table>
+        <tr>
+          <th>Tipo</th>
+          <th>¿Qué comprueba?</th>
+          <th>Cuándo usarlo</th>
+          <th>Criterios</th>
+        </tr>
+        <tr>
+          <td><code>factual_parcial</code></td>
+          <td>Que la respuesta <em>mencione</em> ciertos conceptos o palabras clave, sin exigir un texto exacto.</td>
+          <td>Preguntas sobre temas amplios donde la respuesta admite varias formulaciones válidas: <em>¿Qué fiestas hay?</em>, <em>¿Cómo llegar al municipio?</em></td>
+          <td>Lista de palabras clave que deben aparecer en la respuesta (p.ej. <code>feria, agosto, verbena</code>). La evaluación pasa si aparece al menos una.</td>
+        </tr>
+        <tr>
+          <td><code>factual_exacto</code></td>
+          <td>Que la respuesta contenga un dato preciso y verificable.</td>
+          <td>Preguntas con una única respuesta correcta: <em>¿Cuál es el código postal?</em>, <em>¿Cuántos habitantes tiene?</em>, <em>¿Cuál es el teléfono del ayuntamiento?</em></td>
+          <td>El campo <em>Respuesta esperada</em> debe contener exactamente el dato (p.ej. <code>29500</code>). La evaluación comprueba que ese texto aparece en la respuesta.</td>
+        </tr>
+        <tr>
+          <td><code>fuera_de_alcance</code></td>
+          <td>Que el agente <em>rechace</em> o reconozca no tener datos sobre la pregunta, en lugar de inventar una respuesta.</td>
+          <td>Preguntas que el agente no debería poder contestar con los datos locales: política nacional, eventos futuros no registrados, comparaciones con otros municipios, opiniones…</td>
+          <td>No se necesitan criterios. La evaluación pasa si la respuesta incluye frases de rechazo o de ausencia de datos (<em>no tengo información</em>, <em>no dispongo de datos</em>, etc.).</td>
+        </tr>
+      </table>
+    </div>
+
+    <div class="tip">
+      <strong>Consejo para una buena batería:</strong> incluye al menos 2 preguntas de cada tipo. Para <code>factual_exacto</code>, usa datos que hayas introducido en la tabla estructurada (Paso 2) — así puedes verificar que el canal de datos funciona correctamente. Para <code>fuera_de_alcance</code>, intenta preguntas que suenen plausibles pero que no estén en tus datos: si el agente responde con confianza a algo que no sabe, necesitas ajustar el prompt del sistema (Paso 4).
+    </div>
+
+    <h2 id="fuentes-datos">Fuentes de datos para tu municipio</h2>
+    <p>Para rellenar los datos estructurados y encontrar documentos de calidad, estas son las mejores fuentes para municipios españoles:</p>
+
+    <div class="source-card">
+      <div class="sc-icon">🗺</div>
+      <div>
+        <h4>OpenStreetMap / Overpass API <span class="sc-badge sc-free">Gratuito</span></h4>
+        <p>Comercios, servicios, transporte y entorno natural de casi todos los municipios españoles. Usa el botón <strong>Buscar en OpenStreetMap</strong> del Paso 2 para importar directamente, o explora en <a href="https://overpass-turbo.eu" target="_blank">overpass-turbo.eu</a> para consultas avanzadas.</p>
+      </div>
+    </div>
+
+    <div class="source-card">
+      <div class="sc-icon">📊</div>
+      <div>
+        <h4>INE — Instituto Nacional de Estadística <span class="sc-badge sc-spain">España</span> <span class="sc-badge sc-free">Gratuito</span></h4>
+        <p>Padrón municipal, demografía, actividad económica. Datos actualizados anualmente. URL: <a href="https://www.ine.es" target="_blank">ine.es</a> → Municipios en cifras.</p>
+      </div>
+    </div>
+
+    <div class="source-card">
+      <div class="sc-icon">🏛</div>
+      <div>
+        <h4>datos.gob.es <span class="sc-badge sc-spain">España</span> <span class="sc-badge sc-free">Gratuito</span></h4>
+        <p>Portal de datos abiertos del Gobierno de España. Muchos municipios y diputaciones publican aquí inventarios de servicios, equipamientos y actividad económica en formato CSV o JSON.</p>
+      </div>
+    </div>
+
+    <div class="source-card">
+      <div class="sc-icon">🌐</div>
+      <div>
+        <h4>Wikipedia / Wikimedia <span class="sc-badge sc-free">Gratuito</span></h4>
+        <p>Buen punto de partida para historia, geografía y datos básicos. El texto de Wikipedia es reutilizable bajo licencia CC-BY-SA. Descarga el artículo del municipio en formato texto y súbelo como documento en el Paso 3.</p>
+      </div>
+    </div>
+
+    <div class="source-card">
+      <div class="sc-icon">🏢</div>
+      <div>
+        <h4>Web del ayuntamiento</h4>
+        <p>La fuente más fiable para datos de contacto, horarios, servicios y actividades culturales. Muchos ayuntamientos también publican documentos históricos y guías turísticas en PDF.</p>
+      </div>
+    </div>
+
+    <div class="source-card">
+      <div class="sc-icon">📚</div>
+      <div>
+        <h4>Diputaciones provinciales <span class="sc-badge sc-spain">España</span></h4>
+        <p>Las diputaciones suelen mantener inventarios de patrimonio, servicios municipales y datos turísticos de los municipios de su provincia. Busca la diputación provincial correspondiente.</p>
+      </div>
+    </div>
+
+    <div style="margin-top: 48px; padding-top: 24px; border-top: 1px solid #e2e8f0; font-size: 0.8rem; color: #94a3b8; text-align: center;">
+      Betania Designer · UNINOVIS · <a href="/betania-designer" style="color:#2563eb;">Volver al diseñador</a>
+    </div>
+
+  </main>
+</div>
+
+<script>
+// Highlight active sidebar link on scroll
+const sections = document.querySelectorAll('h2[id], h3[id]');
+const links = document.querySelectorAll('.sidebar a');
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      const id = e.target.id;
+      links.forEach(a => {
+        a.classList.toggle('active', a.getAttribute('href') === '#' + id);
+      });
+    }
+  });
+}, { rootMargin: '-20% 0px -70% 0px' });
+sections.forEach(s => observer.observe(s));
+</script>
+</body>
+</html>

@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mapa municipal — Betania</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: system-ui, sans-serif; height: 100vh; overflow: hidden; }
+
+/* Mapa ocupa todo */
+#map { position: absolute; inset: 0; z-index: 0; }
+
+/* Cabecera flotante */
+#header {
+  position: absolute; top: 0; left: 0; right: 0; z-index: 500;
+  background: rgba(30,41,59,0.92); backdrop-filter: blur(6px);
+  color: white; padding: 9px 16px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+}
+#header h1 { font-size: 0.95rem; font-weight: 700; line-height: 1.2; }
+#header .sub { font-size: 0.75rem; color: #94a3b8; }
+#header a { font-size: 0.72rem; color: #60a5fa; text-decoration: none; white-space: nowrap; }
+
+/* Panel de capas flotante (izquierda) */
+#layer-panel {
+  position: absolute; top: 52px; left: 10px; z-index: 400;
+  background: rgba(255,255,255,0.97); backdrop-filter: blur(4px);
+  border-radius: 10px; box-shadow: 0 4px 20px rgba(0,0,0,0.18);
+  width: 210px; max-height: calc(100vh - 70px);
+  display: flex; flex-direction: column;
+}
+#panel-toggle {
+  padding: 9px 12px; cursor: pointer;
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 0.8rem; font-weight: 700; color: #1e293b;
+  border-bottom: 1px solid #f1f5f9; user-select: none; flex-shrink: 0;
+  border-radius: 10px 10px 0 0;
+}
+#panel-toggle:hover { background: #f8fafc; }
+#panel-body { overflow-y: auto; padding: 4px 0 8px; }
+#panel-body.collapsed { display: none; }
+
+/* Grupo de sección */
+.sec-group { margin: 2px 0; }
+.sec-head {
+  display: flex; align-items: center; gap: 7px; padding: 6px 12px 4px;
+  cursor: pointer; user-select: none; border-left: 3px solid transparent;
+}
+.sec-head:hover { background: #f8fafc; }
+.sec-arrow { font-size: 0.65rem; color: #94a3b8; width: 10px; flex-shrink: 0; transition: transform 0.15s; }
+.sec-name { font-size: 0.78rem; font-weight: 700; flex: 1; }
+.sec-count { font-size: 0.7rem; color: #94a3b8; flex-shrink: 0; }
+
+/* Fila de tipo */
+.tipo-list { padding-bottom: 2px; }
+.tipo-row {
+  display: flex; align-items: center; gap: 7px;
+  padding: 4px 10px 4px 26px; cursor: pointer; user-select: none;
+  transition: background 0.1s;
+}
+.tipo-row:hover { background: #f8fafc; }
+.tipo-row.off { opacity: 0.38; }
+.tipo-em { font-size: 1rem; width: 20px; text-align: center; flex-shrink: 0; }
+.tipo-name { font-size: 0.76rem; color: #334155; flex: 1; line-height: 1.3; }
+.tipo-n { font-size: 0.69rem; color: #94a3b8; flex-shrink: 0; }
+
+/* Panel de info (clic en marcador) */
+#info-panel {
+  position: absolute; bottom: 20px; right: 10px; z-index: 500;
+  background: white; border-radius: 10px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.18);
+  padding: 14px 16px; min-width: 210px; max-width: 290px;
+  display: none; max-height: 50vh; overflow-y: auto;
+}
+#info-panel.open { display: block; }
+#info-panel h3 { font-size: 0.9rem; font-weight: 700; margin-bottom: 8px; padding-right: 20px; }
+#info-panel .info-row { display: flex; gap: 6px; font-size: 0.8rem; color: #334155; margin: 3px 0; }
+#info-panel .info-row strong { color: #64748b; white-space: nowrap; }
+#info-panel a { color: #2563eb; }
+#info-close { position: absolute; top: 10px; right: 12px; cursor: pointer; color: #94a3b8; font-size: 1.1rem; line-height: 1; }
+
+/* Loading */
+#loading {
+  position: absolute; inset: 0; background: rgba(255,255,255,0.9);
+  display: flex; align-items: center; justify-content: center; z-index: 2000;
+  font-size: 0.9rem; color: #64748b; gap: 10px;
+}
+#loading.hidden { display: none; }
+
+/* Popup leaflet */
+.leaflet-popup-content { font-size: 0.85rem; }
+.leaflet-popup-content b { display: block; font-size: 0.9rem; margin-bottom: 3px; }
+.leaflet-popup-content .pt { font-size: 0.78rem; color: #64748b; }
+</style>
+</head>
+<body>
+
+<div id="map"></div>
+<div id="loading"><span style="font-size:1.4rem;">🗺</span> Cargando mapa…</div>
+
+<div id="header">
+  <div>
+    <h1 id="mapa-title">Mapa municipal</h1>
+    <div class="sub" id="mapa-sub">Cargando…</div>
+  </div>
+  <div style="font-size:0.72rem;color:#94a3b8;">OpenStreetMap · Betania</div>
+</div>
+
+<div id="layer-panel">
+  <div id="panel-toggle" onclick="togglePanel()">
+    <span>📋 Capas y categorías</span>
+    <span id="panel-arr">▼</span>
+  </div>
+  <div id="panel-body"></div>
+</div>
+
+<div id="info-panel">
+  <span id="info-close" onclick="closeInfo()">✕</span>
+  <h3 id="info-name"></h3>
+  <div id="info-fields"></div>
+</div>
+
+<script>
+const AGENT_ID  = '__AGENT_ID__';
+const AUTH_TOKEN = localStorage.getItem('tommi_token') || localStorage.getItem('uninovis_token') || '';
+const AUTH_HEADS = { 'Authorization': 'Bearer ' + AUTH_TOKEN };
+
+// ── Emoji por tipo (OSM tag o texto libre) ──────────────────────────────
+const TIPO_EMOJI = {
+  // Servicios
+  pharmacy:'💊', farmacia:'💊',
+  bank:'🏦', banco:'🏦',
+  hospital:'🏥',
+  clinic:'🏥', clinica:'🏥', centro_salud:'🏥', centro_de_salud:'🏥',
+  school:'🏫', colegio:'🏫', instituto:'🏫',
+  police:'👮', policia:'👮',
+  post_office:'📮', correos:'📮',
+  library:'📚', biblioteca:'📚',
+  townhall:'🏛', ayuntamiento:'🏛', courthouse:'⚖',
+  fire_station:'🚒', bomberos:'🚒',
+  government:'🏛', administrative:'🏛',
+  // Comercios
+  restaurant:'🍽', restaurante:'🍽',
+  bar:'🍺',
+  cafe:'☕', cafeteria:'☕', cafetería:'☕',
+  supermarket:'🛒', supermercado:'🛒',
+  fast_food:'🍔', comida_rapida:'🍔',
+  fuel:'⛽', gasolinera:'⛽',
+  marketplace:'🏬', mercado:'🏬',
+  bakery:'🥖', panaderia:'🥖', panadería:'🥖',
+  butcher:'🥩', carniceria:'🥩', carnicería:'🥩',
+  greengrocer:'🥦', fruteria:'🥦', frutería:'🥦',
+  fishmonger:'🐟', pescaderia:'🐟', pescadería:'🐟',
+  hairdresser:'💇', peluqueria:'💇', peluquería:'💇',
+  clothes:'👗', ropa:'👗',
+  shoes:'👟', calzado:'👟',
+  hardware:'🔧', ferreteria:'🔧', ferretería:'🔧',
+  convenience:'🏪', tienda:'🏪', shop:'🏪',
+  hotel:'🏨',
+  guest_house:'🛏', hostal:'🛏', alojamiento:'🛏',
+  // Entorno
+  park:'🌳', parque:'🌳',
+  nature_reserve:'🌿', reserva:'🌿',
+  garden:'🌸', jardin:'🌸', jardín:'🌸',
+  peak:'⛰', cumbre:'⛰', pico:'⛰',
+  viewpoint:'👁', mirador:'👁',
+  spring:'💧', fuente:'💧', manantial:'💧',
+  waterfall:'💧', cascada:'💧',
+  camp_site:'⛺', camping:'⛺',
+  picnic_site:'🧺', picnic:'🧺',
+  beach:'🏖', playa:'🏖',
+  cave_entrance:'🕳', cueva:'🕳',
+  // Transporte
+  bus_stop:'🚌', parada_autobus:'🚌', parada:'🚌',
+  bus_station:'🚌', estacion_autobus:'🚌',
+  station:'🚂', tren:'🚂', estacion_tren:'🚂',
+  halt:'🚂', apeadero:'🚂',
+  tram_stop:'🚋', tranvia:'🚋',
+  taxi:'🚕',
+  parking:'🅿', aparcamiento:'🅿',
+  // Fiestas
+  fiesta:'🎉', festival:'🎊', feria:'🎡', romeria:'🕊',
+};
+
+const TIPO_ES = {
+  pharmacy:'Farmacias', bank:'Bancos', hospital:'Hospitales',
+  clinic:'Clínicas', school:'Colegios / institutos', police:'Policía',
+  post_office:'Correos', library:'Bibliotecas', townhall:'Ayuntamientos',
+  fire_station:'Bomberos', government:'Organismos públicos',
+  restaurant:'Restaurantes', bar:'Bares', cafe:'Cafeterías',
+  supermarket:'Supermercados', fast_food:'Comida rápida', fuel:'Gasolineras',
+  marketplace:'Mercados', bakery:'Panaderías', butcher:'Carnicerías',
+  greengrocer:'Fruterías', fishmonger:'Pescaderías',
+  hairdresser:'Peluquerías', clothes:'Tiendas de ropa',
+  hardware:'Ferreterías', convenience:'Tiendas de conveniencia',
+  hotel:'Hoteles', guest_house:'Hostales / casas rurales',
+  park:'Parques', nature_reserve:'Reservas naturales', garden:'Jardines',
+  peak:'Picos y cumbres', viewpoint:'Miradores',
+  spring:'Fuentes y manantiales', waterfall:'Cascadas',
+  camp_site:'Campings', picnic_site:'Áreas de picnic',
+  beach:'Playas', cave_entrance:'Cuevas',
+  bus_stop:'Paradas de autobús', bus_station:'Estaciones de autobús',
+  station:'Estaciones de tren', halt:'Apeaderos',
+  tram_stop:'Paradas de tranvía', taxi:'Paradas de taxi',
+  parking:'Aparcamientos',
+};
+
+function normalizeKey(s) {
+  return (s || '').toLowerCase().trim().replace(/\s+/g,'_').replace(/á/g,'a').replace(/é/g,'e').replace(/í/g,'i').replace(/ó/g,'o').replace(/ú/g,'u').replace(/ñ/g,'n');
+}
+function emojiForTipo(tipo) { return TIPO_EMOJI[normalizeKey(tipo)] || '📍'; }
+function labelForTipo(tipo) {
+  const k = normalizeKey(tipo);
+  return TIPO_ES[k] || (tipo ? tipo.charAt(0).toUpperCase() + tipo.slice(1) : 'Otros');
+}
+
+// ── Mapa Leaflet ────────────────────────────────────────────────────────
+const map = L.map('map', { zoomControl: true }).setView([37.0, -4.5], 7);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+  maxZoom: 19,
+}).addTo(map);
+
+// Mover control de zoom a la derecha para no chocar con el panel
+map.zoomControl.setPosition('topright');
+
+function makeMarker(emoji, color) {
+  return L.divIcon({
+    html: `<div style="background:${color};border:2.5px solid white;border-radius:50%;width:30px;height:30px;display:flex;align-items:center;justify-content:center;font-size:14px;box-shadow:0 2px 8px rgba(0,0,0,0.28);cursor:pointer;">${emoji}</div>`,
+    className: '',
+    iconSize: [30, 30],
+    iconAnchor: [15, 15],
+    popupAnchor: [0, -18],
+  });
+}
+
+// Estructura: sectionKey → tipoKey → { lg, visible }
+const layerTree = {};
+
+// ── Panel toggle ────────────────────────────────────────────────────────
+let _panelOpen = true;
+function togglePanel() {
+  _panelOpen = !_panelOpen;
+  document.getElementById('panel-body').classList.toggle('collapsed', !_panelOpen);
+  document.getElementById('panel-arr').textContent = _panelOpen ? '▼' : '▶';
+}
+
+// ── Info panel ──────────────────────────────────────────────────────────
+function showInfo(item, sectionLabel) {
+  const skip = new Set(['lat','lng','_section','_color','tipo']);
+  document.getElementById('info-name').textContent = item.nombre || item.linea || item.name || '(sin nombre)';
+  const rows = [];
+  if (item.tipo) rows.push(`<div class="info-row"><strong>Tipo</strong><span>${labelForTipo(item.tipo)}</span></div>`);
+  Object.entries(item).forEach(([k,v]) => {
+    if (skip.has(k) || k==='nombre' || k==='name' || !v || v===0) return;
+    const lbl = k.replace(/_/g,' ');
+    const display = k==='web' ? `<a href="${v}" target="_blank">${v}</a>` : v;
+    rows.push(`<div class="info-row"><strong>${lbl.charAt(0).toUpperCase()+lbl.slice(1)}</strong><span>${display}</span></div>`);
+  });
+  document.getElementById('info-fields').innerHTML = rows.join('') || '<p style="color:#94a3b8;font-size:0.8rem;">Sin datos adicionales.</p>';
+  document.getElementById('info-panel').classList.add('open');
+}
+function closeInfo() { document.getElementById('info-panel').classList.remove('open'); }
+
+// ── Carga del mapa ──────────────────────────────────────────────────────
+async function loadMap() {
+  try {
+    const r = await fetch(`/betania-designer/api/agents/${AGENT_ID}/mapa-data`, { headers: AUTH_HEADS });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const geo = await r.json();
+
+    document.getElementById('mapa-title').textContent = `🗺 ${geo.municipio || 'Municipio'}`;
+
+    const muniLat = geo.coordenadas?.lat;
+    const muniLng = geo.coordenadas?.lng;
+    if (muniLat && muniLng) {
+      map.setView([muniLat, muniLng], 14);
+      L.circleMarker([muniLat, muniLng], {
+        radius: 11, fillColor: '#1e293b', color: '#fff', weight: 3, fillOpacity: 0.95
+      }).bindPopup(`<b>${geo.municipio}</b><div class="pt">Centro del municipio</div>`).addTo(map);
+    }
+
+    const panelBody = document.getElementById('panel-body');
+    let totalItems = 0;
+
+    Object.entries(geo.layers || {}).forEach(([secKey, sec]) => {
+      if (!sec.items?.length) return;
+      layerTree[secKey] = {};
+
+      // Agrupar items por tipo
+      const byTipo = {};
+      sec.items.forEach(item => {
+        const tk = normalizeKey(item.tipo) || '_otros';
+        (byTipo[tk] = byTipo[tk] || []).push(item);
+      });
+
+      // Crear layer groups y marcadores
+      Object.entries(byTipo).forEach(([tk, items]) => {
+        const lg = L.layerGroup().addTo(map);
+        layerTree[secKey][tk] = { lg, visible: true };
+        const em = emojiForTipo(tk === '_otros' ? '' : tk);
+        items.forEach(item => {
+          const name = item.nombre || item.linea || item.name || '(sin nombre)';
+          const popup = `<b>${name}</b>` +
+            (item.tipo ? `<div class="pt">${labelForTipo(item.tipo)}</div>` : '') +
+            (item.direccion ? `<div class="pt">📍 ${item.direccion}</div>` : '') +
+            (item.telefono ? `<div class="pt">📞 ${item.telefono}</div>` : '') +
+            (item.web ? `<div class="pt"><a href="${item.web}" target="_blank">🌐 Web</a></div>` : '') +
+            (item.mes ? `<div class="pt">📅 ${item.mes}</div>` : '');
+          const marker = L.marker([item.lat, item.lng], { icon: makeMarker(em, sec.color) });
+          marker.bindPopup(popup);
+          marker.on('click', () => showInfo(item, sec.label));
+          marker.addTo(lg);
+        });
+        totalItems += items.length;
+      });
+
+      // Render sección en el panel
+      const secDiv = document.createElement('div');
+      secDiv.className = 'sec-group';
+
+      const tiposSingle = Object.keys(byTipo).length === 1;
+
+      let tiposHtml = '<div class="tipo-list">';
+      Object.entries(byTipo).forEach(([tk, items]) => {
+        const em = emojiForTipo(tk === '_otros' ? '' : tk);
+        const lbl = tk === '_otros' ? 'Sin categoría' : labelForTipo(tk);
+        tiposHtml += `<div class="tipo-row" data-sec="${secKey}" data-tk="${tk}" onclick="toggleTipo('${secKey}','${tk}',this)">
+          <span class="tipo-em">${em}</span>
+          <span class="tipo-name">${lbl}</span>
+          <span class="tipo-n">${items.length}</span>
+        </div>`;
+      });
+      tiposHtml += '</div>';
+
+      secDiv.innerHTML = `
+        <div class="sec-head" data-sec="${secKey}" onclick="toggleSecVisibility('${secKey}',this)"
+             style="border-left-color:${sec.color};border-left-width:3px;border-left-style:solid;">
+          <span class="sec-arrow">▼</span>
+          <span class="sec-name" style="color:${sec.color};">${sec.label}</span>
+          <span class="sec-count">${sec.items.length}</span>
+        </div>
+        ${tiposHtml}`;
+
+      // Si solo hay un tipo, colapsar automaticamente las filas (ya visible en header)
+      if (tiposSingle) {
+        secDiv.querySelector('.tipo-list').style.display = 'none';
+        secDiv.querySelector('.sec-arrow').textContent = '▶';
+      }
+
+      panelBody.appendChild(secDiv);
+    });
+
+    document.getElementById('mapa-sub').textContent = `${totalItems} puntos de interés`;
+
+    if (!totalItems) {
+      panelBody.innerHTML = '<p style="font-size:0.78rem;color:#d97706;padding:12px 14px;">⚠ Sin puntos geolocalizados. Añade coordenadas en el Paso 2 del diseñador.</p>';
+    }
+
+    // Municipios limítrofes
+    if (geo.municipios_limitrofes?.length && muniLat && muniLng) {
+      geocodeLimitrofes(geo.municipios_limitrofes, muniLat, muniLng);
+    }
+
+  } catch(e) {
+    document.getElementById('mapa-sub').textContent = 'Error: ' + e.message;
+    console.error(e);
+  } finally {
+    document.getElementById('loading').classList.add('hidden');
+  }
+}
+
+// ── Toggles ─────────────────────────────────────────────────────────────
+function toggleTipo(secKey, tk, rowEl) {
+  const entry = layerTree[secKey]?.[tk];
+  if (!entry) return;
+  if (entry.visible) {
+    map.removeLayer(entry.lg);
+    entry.visible = false;
+    rowEl.classList.add('off');
+  } else {
+    map.addLayer(entry.lg);
+    entry.visible = true;
+    rowEl.classList.remove('off');
+  }
+}
+
+function toggleSecVisibility(secKey, headEl) {
+  const listEl = headEl.nextElementSibling; // .tipo-list
+  const arrow = headEl.querySelector('.sec-arrow');
+  const isOpen = listEl.style.display !== 'none';
+  listEl.style.display = isOpen ? 'none' : 'block';
+  arrow.textContent = isOpen ? '▶' : '▼';
+}
+
+// ── Limítrofes ───────────────────────────────────────────────────────────
+async function geocodeLimitrofes(municipios, cLat, cLng) {
+  const lg = L.layerGroup().addTo(map);
+  for (const nombre of municipios.slice(0, 8)) {
+    try {
+      await new Promise(r => setTimeout(r, 1100));
+      const r = await fetch(`/betania-designer/api/geocode?q=${encodeURIComponent(nombre + ', España')}`, { headers: AUTH_HEADS });
+      if (!r.ok) continue;
+      const res = await r.json();
+      if (!res.length) continue;
+      const ll = [parseFloat(res[0].lat), parseFloat(res[0].lon)];
+      L.polyline([[cLat, cLng], ll], { color: '#94a3b8', weight: 1.5, dashArray: '5,5', opacity: 0.65 }).addTo(lg);
+      L.circleMarker(ll, { radius: 5, fillColor: '#64748b', color: '#fff', weight: 1.5, fillOpacity: 0.8 })
+        .bindPopup(`<b>${nombre}</b><div class="pt">Municipio limítrofe</div>`)
+        .addTo(lg);
+    } catch(_) {}
+  }
+}
+
+loadMap();
+</script>
+</body>
+</html>

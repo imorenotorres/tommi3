@@ -477,6 +477,10 @@ from UltiR.anatomy.lti_provider import router as lti_anatomy_router
 app.include_router(lti_anatomy_router)
 from UltiR.stats.lti_provider import router as lti_stats_router
 app.include_router(lti_stats_router)
+from UltiR.betania_designer.designer import router as betania_designer_router, mapa_public_router as betania_mapa_router
+app.include_router(betania_designer_router)
+app.include_router(betania_mapa_router)
+app.mount("/betania-designer/static", StaticFiles(directory=str(Path(__file__).parent.parent / "UltiR" / "betania_designer" / "static")), name="betania_designer_static")
 from UltiR.bloom.lti_provider import router as lti_bloom_router
 app.include_router(lti_bloom_router)
 from UltiR.averroes_designer.designer import router as averroes_designer_router, public_router as averroes_public_router, STATIC_DIR as _AVERROES_STATIC
@@ -1679,6 +1683,17 @@ async def sonic_composer2_page():
 async def sonic_composer2_help():
     """Serve the Sonic Composer v2 help page"""
     return FileResponse(SCRIPT_DIR / "static" / "sonic_composer2_howto.html")
+
+
+@app.get("/betania/{municipio}")
+async def betania_municipio_page(municipio: str):
+    """Serve the Betania chat page for a specific municipality."""
+    # Validate: only allow agent IDs that are in the public set
+    # Agent ID comes from config.json, not necessarily the URL segment —
+    # but by convention both match, so we accept only known betania agents.
+    if municipio not in _PUBLIC_AGENT_IDS:
+        raise HTTPException(status_code=404, detail="Agente no encontrado")
+    return FileResponse(SCRIPT_DIR / "static" / "betania_chat.html")
 
 
 @app.get("/tutores-virtuales")
@@ -5230,6 +5245,23 @@ async def get_public_tools():
 
 # Set of agent IDs that are allowed to be accessed publicly
 _PUBLIC_AGENT_IDS = {"responsible_ai3", "health_wellbeing_sistems", "proyectoseuopeos", "pisha5", "algoria_map", "eulalia", "sonic_composer", "sonic_composer2", "quiron"}
+
+# Auto-discover deployed Betania municipality agents (agents/betania/<municipio>/)
+_BETANIA_AGENTS_DIR = Path(__file__).parent.parent / "agents" / "betania"
+if _BETANIA_AGENTS_DIR.exists():
+    for _bd in _BETANIA_AGENTS_DIR.iterdir():
+        if _bd.is_dir() and _bd.name != "base" and (_bd / "agent.py").exists():
+            # Use agent_id from config.json if available, else directory name
+            _bcfg = _bd / "config.json"
+            if _bcfg.exists():
+                try:
+                    import json as _json
+                    _aid = _json.loads(_bcfg.read_text()).get("agent_id", _bd.name)
+                    _PUBLIC_AGENT_IDS.add(_aid)
+                except Exception:
+                    _PUBLIC_AGENT_IDS.add(_bd.name)
+            else:
+                _PUBLIC_AGENT_IDS.add(_bd.name)
 
 
 @app.get("/api/public-agent/{agent_id}/config")

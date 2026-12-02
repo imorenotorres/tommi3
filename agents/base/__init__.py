@@ -14,6 +14,8 @@ from .rag_mixin import SimpleRAGMixin
 from .rag_metadata_mixin import MetadataRAGMixin
 from .vectorless_mixin import VectorlessMixin
 from .simple_vectorless_mixin import SimpleVectorlessMixin
+from .structured_data_mixin import StructuredDataMixin
+from .base_betania import BaseBetaniaAgent
 from .badges import ReliabilityBadge, AuditLogger
 from .humility import HumilityRewriter
 
@@ -23,6 +25,8 @@ __all__ = [
     "MetadataRAGMixin",
     "VectorlessMixin",
     "SimpleVectorlessMixin",
+    "StructuredDataMixin",
+    "BaseBetaniaAgent",
     "ReliabilityBadge",
     "AuditLogger",
     "HumilityRewriter",

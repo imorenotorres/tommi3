@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Guía TFG — Chatbot de información turística municipal</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: Georgia, 'Times New Roman', serif; background: #f8fafc; color: #1a1a2e; line-height: 1.75; font-size: 16px; }
+
+/* Header */
+.cover {
+  background: linear-gradient(135deg, #1e293b 0%, #0f4c75 100%);
+  color: white; padding: 56px 48px 48px; text-align: center;
+}
+.cover .label { font-family: system-ui, sans-serif; font-size: 0.75rem; letter-spacing: 0.15em; text-transform: uppercase; color: #93c5fd; margin-bottom: 16px; }
+.cover h1 { font-size: 2rem; font-weight: 700; line-height: 1.3; margin-bottom: 10px; }
+.cover .subtitle { font-size: 1.05rem; color: #bfdbfe; font-style: italic; margin-bottom: 32px; }
+.cover .meta { font-family: system-ui, sans-serif; font-size: 0.82rem; color: #94a3b8; display: flex; justify-content: center; gap: 32px; flex-wrap: wrap; }
+
+/* Layout */
+.layout { display: flex; min-height: calc(100vh - 240px); }
+
+/* Sidebar */
+.sidebar {
+  width: 240px; flex-shrink: 0; background: white; border-right: 1px solid #e2e8f0;
+  padding: 32px 0; position: sticky; top: 0; height: 100vh; overflow-y: auto;
+}
+.sidebar .nav-title { font-family: system-ui, sans-serif; font-size: 0.65rem; font-weight: 800; color: #94a3b8;
+  text-transform: uppercase; letter-spacing: 0.1em; padding: 0 24px 6px; margin-top: 20px; }
+.sidebar .nav-title:first-child { margin-top: 0; }
+.sidebar a {
+  display: block; padding: 5px 24px; font-family: system-ui, sans-serif; font-size: 0.8rem;
+  color: #475569; text-decoration: none; border-left: 3px solid transparent;
+}
+.sidebar a:hover, .sidebar a.active { color: #0f4c75; border-left-color: #0f4c75; background: #eff6ff; }
+.sidebar a.sub { padding-left: 36px; font-size: 0.75rem; color: #64748b; }
+
+/* Content */
+.content { flex: 1; padding: 48px 56px; max-width: 820px; }
+@media (max-width: 900px) { .layout { flex-direction: column; } .sidebar { width: 100%; height: auto; position: relative; } .content { padding: 32px 24px; } }
+
+/* Typography */
+h2 { font-size: 1.5rem; color: #0f4c75; margin: 56px 0 16px; padding-bottom: 10px;
+  border-bottom: 2px solid #e2e8f0; scroll-margin-top: 24px; font-family: system-ui, sans-serif; }
+h2:first-child { margin-top: 0; }
+h3 { font-size: 1.1rem; color: #1e293b; margin: 32px 0 10px; scroll-margin-top: 24px;
+  font-family: system-ui, sans-serif; font-weight: 700; }
+h4 { font-size: 0.95rem; color: #334155; margin: 20px 0 6px; font-family: system-ui, sans-serif; font-weight: 700; }
+p { margin-bottom: 14px; color: #334155; }
+ul, ol { padding-left: 22px; margin-bottom: 14px; }
+li { color: #334155; margin-bottom: 5px; }
+li li { margin-bottom: 2px; }
+strong { color: #1e293b; }
+em { color: #475569; }
+code { background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 4px; padding: 1px 7px;
+  font-size: 0.82rem; font-family: 'Courier New', monospace; color: #0f172a; }
+
+/* Phase headers */
+.phase-header {
+  background: #0f4c75; color: white; border-radius: 10px; padding: 20px 28px; margin: 48px 0 24px;
+  display: flex; align-items: center; gap: 20px;
+}
+.phase-header .phase-num { font-family: system-ui, sans-serif; font-size: 2.5rem; font-weight: 800;
+  opacity: 0.4; line-height: 1; flex-shrink: 0; }
+.phase-header h2 { border: none; padding: 0; margin: 0; color: white; font-size: 1.3rem; }
+.phase-header p { color: #bfdbfe; font-size: 0.875rem; margin: 4px 0 0; }
+
+/* Boxes */
+.box { border-radius: 8px; padding: 16px 20px; margin: 20px 0; }
+.box-blue { background: #eff6ff; border-left: 4px solid #2563eb; }
+.box-amber { background: #fffbeb; border-left: 4px solid #f59e0b; }
+.box-green { background: #f0fdf4; border-left: 4px solid #16a34a; }
+.box-slate { background: #f8fafc; border: 1px solid #e2e8f0; border-left: 4px solid #64748b; }
+.box p, .box li { font-size: 0.9rem; margin-bottom: 6px; }
+.box p:last-child { margin-bottom: 0; }
+.box strong { font-family: system-ui, sans-serif; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; }
+
+/* Deliverable card */
+.deliverable {
+  background: white; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px 20px; margin: 12px 0;
+  display: flex; gap: 16px; align-items: flex-start;
+}
+.deliverable .d-num {
+  background: #0f4c75; color: white; border-radius: 6px; padding: 4px 10px;
+  font-family: system-ui, sans-serif; font-size: 0.75rem; font-weight: 700; flex-shrink: 0; margin-top: 2px;
+}
+.deliverable h4 { margin: 0 0 4px; font-size: 0.9rem; }
+.deliverable p { font-size: 0.85rem; color: #64748b; margin: 0; }
+
+/* Concept cards */
+.concepts { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 20px 0; }
+.concept-card { background: white; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; }
+.concept-card .c-label { font-family: system-ui, sans-serif; font-size: 0.7rem; font-weight: 800;
+  text-transform: uppercase; letter-spacing: 0.08em; color: #94a3b8; margin-bottom: 6px; }
+.concept-card h4 { margin: 0 0 6px; font-size: 0.9rem; color: #0f4c75; }
+.concept-card p { font-size: 0.82rem; color: #475569; margin: 0; }
+
+/* Reliability banners */
+.banner { padding: 10px 16px; border-radius: 6px; margin: 8px 0; font-size: 0.875rem;
+  display: flex; align-items: flex-start; gap: 10px; font-family: system-ui, sans-serif; }
+.b-green { background: #d4edda; border-left: 4px solid #28a745; }
+.b-yellow { background: #fff3cd; border-left: 4px solid #ffc107; }
+.b-red { background: #f8d7da; border-left: 4px solid #dc3545; }
+
+/* Table */
+.table-wrap { overflow-x: auto; margin: 16px 0; }
+table { width: 100%; border-collapse: collapse; font-family: system-ui, sans-serif; font-size: 0.85rem; }
+th { background: #1e293b; color: white; text-align: left; padding: 10px 14px; font-weight: 600; }
+td { padding: 10px 14px; border-bottom: 1px solid #f1f5f9; vertical-align: top; color: #334155; }
+tr:nth-child(even) td { background: #f8fafc; }
+tr:last-child td { border-bottom: none; }
+
+/* Bibliography */
+.ref { padding: 12px 0; border-bottom: 1px solid #f1f5f9; font-size: 0.88rem; color: #334155; padding-left: 32px; text-indent: -32px; }
+.ref:last-child { border-bottom: none; }
+.ref .ref-label { display: inline-block; background: #e2e8f0; border-radius: 4px; padding: 1px 8px; font-family: system-ui, sans-serif; font-size: 0.72rem; font-weight: 700; color: #475569; margin-bottom: 4px; text-indent: 0; }
+.ref em { color: #475569; }
+.ref a { color: #2563eb; word-break: break-all; }
+.ref-group { background: white; border: 1px solid #e2e8f0; border-radius: 8px; padding: 4px 20px; margin: 16px 0; }
+.search-tip { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 14px 18px; margin: 10px 0; font-family: system-ui, sans-serif; font-size: 0.85rem; }
+.search-tip strong { color: #15803d; display: block; margin-bottom: 4px; }
+.search-tip code { background: #dcfce7; border-color: #bbf7d0; }
+
+/* Footer */
+.footer { background: #1e293b; color: #94a3b8; text-align: center; padding: 24px; font-family: system-ui, sans-serif; font-size: 0.8rem; margin-top: 64px; }
+</style>
+</head>
+<body>
+
+<!-- Portada -->
+<div class="cover">
+  <div class="label">Guía de Trabajo de Fin de Grado</div>
+  <h1>Chatbot de información turística municipal</h1>
+  <div class="subtitle">Diseño, desarrollo y evaluación de un agente conversacional basado en RAG</div>
+  <div class="meta">
+    <span>Plataforma: TOMMI · UNINOVIS</span>
+    <span>Modalidad: Betania (doble canal RAG)</span>
+    <span>Fases: 3 · Duración estimada: 1 semestre</span>
+  </div>
+</div>
+
+<div class="layout">
+
+  <!-- Sidebar -->
+  <nav class="sidebar" id="sidebar">
+    <div class="nav-title">Presentación</div>
+    <a href="#introduccion">Introducción</a>
+    <a href="#objetivos">Objetivos del TFG</a>
+
+    <div class="nav-title">Fase 1 — Conceptos</div>
+    <a href="#f1-chatbots">¿Qué es un chatbot?</a>
+    <a href="#f1-tipos" class="sub">Tipos de chatbots</a>
+    <a href="#f1-rag" class="sub">RAG: el enfoque elegido</a>
+    <a href="#f1-plataforma" class="sub">La plataforma TOMMI</a>
+    <a href="#f1-entregables">Entregables Fase 1</a>
+
+    <div class="nav-title">Fase 2 — Información</div>
+    <a href="#f2-casos">Análisis de casos de uso</a>
+    <a href="#f2-tipos" class="sub">Tipología de información</a>
+    <a href="#f2-inventario" class="sub">Inventario preliminar</a>
+    <a href="#f2-entregables">Entregables Fase 2</a>
+
+    <div class="nav-title">Fase 3 — Prototipo</div>
+    <a href="#f3-agente">Creación del agente</a>
+    <a href="#f3-evaluacion" class="sub">Batería de evaluación</a>
+    <a href="#f3-mejoras" class="sub">Ciclo de mejoras</a>
+    <a href="#f3-entregables">Entregables Fase 3</a>
+
+    <div class="nav-title">Referencia</div>
+    <a href="#calendario">Calendario orientativo</a>
+    <a href="#criterios">Criterios de evaluación</a>
+    <a href="#bibliografia">Bibliografía básica</a>
+    <a href="#bib-fundamentos" class="sub">Fundamentos</a>
+    <a href="#bib-rag" class="sub">RAG y recuperación</a>
+    <a href="#bib-turismo" class="sub">IA y turismo</a>
+    <a href="#bib-buscar" class="sub">Dónde buscar</a>
+  </nav>
+
+  <!-- Contenido -->
+  <main class="content">
+
+    <!-- INTRODUCCIÓN -->
+    <h2 id="introduccion">Introducción</h2>
+    <p>Este documento describe el proceso de trabajo para un Trabajo de Fin de Grado (TFG) cuyo objetivo es el diseño, desarrollo y evaluación de un chatbot de información turística para un municipio concreto. El trabajo está organizado en tres fases progresivas: comprensión del marco conceptual, análisis de la información disponible, y construcción y evaluación de un prototipo funcional.</p>
+    <p>El chatbot se desarrollará sobre la plataforma <strong>TOMMI</strong>, desarrollada por UNINOVIS, que ofrece un entorno visual amigable que permite centrar el trabajo en la selección y organización de la información y en la evaluación de su fiabilidad, sin necesidad de conocimientos técnicos de programación.</p>
+
+    <div class="box box-blue">
+      <strong>Municipio de trabajo</strong>
+      <p>El TFG se focalizará en un municipio concreto, acordado con el/la tutor/a. La elección debe tener en cuenta la disponibilidad de información turística accesible y la existencia de un interés real por parte del municipio o de la comunidad académica.</p>
+    </div>
+
+    <h2 id="objetivos">Objetivos del TFG</h2>
+    <ol>
+      <li>Comprender el funcionamiento de los chatbots basados en IA, con especial atención al paradigma RAG.</li>
+      <li>Analizar casos de uso reales de chatbots de información municipal y turística, e identificar el estado del arte y las carencias existentes.</li>
+      <li>Diseñar el corpus de información turística adecuado para el municipio elegido: qué se incluye, en qué formato y con qué fuentes.</li>
+      <li>Construir un prototipo de chatbot funcional usando la plataforma TOMMI.</li>
+      <li>Evaluar el prototipo mediante una batería de preguntas con respuesta conocida, analizando la fiabilidad y la calidad de las respuestas.</li>
+      <li>Iterar sobre el prototipo hasta alcanzar un nivel de calidad satisfactorio, documentando cada ciclo de mejora.</li>
+    </ol>
+
+    <!-- ==================== FASE 1 ==================== -->
+    <div class="phase-header" id="fase-1">
+      <div class="phase-num">1</div>
+      <div>
+        <h2>Marco conceptual</h2>
+        <p>Comprender qué son los chatbots de IA, cómo funcionan y qué ventajas e inconvenientes tienen</p>
+      </div>
+    </div>
+
+    <h3 id="f1-chatbots">¿Qué es un chatbot?</h3>
+    <p>Un chatbot es un sistema de información que permite interactuar mediante lenguaje natural. A diferencia de los motores de búsqueda tradicionales — que devuelven una lista de documentos — un chatbot <em>sintetiza</em> la información y la presenta en forma de respuesta directa, en el idioma del usuario y adaptada al contexto de la conversación.</p>
+    <p>Esta característica lo hace especialmente útil como punto de información turística: un visitante puede preguntar <em>"¿qué puedo hacer esta tarde si llueve?"</em> y recibir una respuesta coherente, en lugar de tener que navegar por un sitio web o interpretar una lista de resultados.</p>
+
+    <h3 id="f1-tipos">Tipos de chatbots</h3>
+    <p>En el contexto de los chatbots basados en grandes modelos de lenguaje (LLM), pueden distinguirse tres paradigmas principales:</p>
+    <div class="concepts">
+      <div class="concept-card">
+        <div class="c-label">Tipo 1</div>
+        <h4>Oneshot</h4>
+        <p>El modelo responde directamente a partir de su conocimiento de entrenamiento, sin consultar ninguna fuente externa. Flexible y rápido, pero susceptible a alucinaciones y sin acceso a información local actualizada.</p>
+      </div>
+      <div class="concept-card">
+        <div class="c-label">Tipo 2</div>
+        <h4>RAG</h4>
+        <p><em>Retrieval-Augmented Generation.</em> Antes de responder, el sistema recupera fragmentos relevantes de una base de conocimiento local. La respuesta se genera a partir de esa información, lo que reduce alucinaciones y permite citar fuentes.</p>
+      </div>
+      <div class="concept-card">
+        <div class="c-label">Tipo 3</div>
+        <h4>Toolshot</h4>
+        <p>El modelo puede invocar herramientas externas en tiempo real: APIs de clima, buscadores, bases de datos, calendarios… Muy potente, pero complejo de implementar y difícil de auditar.</p>
+      </div>
+    </div>
+
+    <div class="box box-slate">
+      <strong>Comparativa resumida</strong>
+      <div class="table-wrap" style="margin-top:10px;">
+        <table>
+          <tr><th>Paradigma</th><th>Fuente de información</th><th>Riesgo de alucinación</th><th>Transparencia</th><th>Complejidad</th></tr>
+          <tr><td>Oneshot</td><td>Entrenamiento del modelo</td><td>Alta</td><td>Baja</td><td>Baja</td></tr>
+          <tr><td>RAG</td><td>Base de conocimiento local</td><td>Media-baja</td><td>Alta</td><td>Media</td></tr>
+          <tr><td>Toolshot</td><td>APIs y servicios externos</td><td>Baja (si están bien)</td><td>Media</td><td>Alta</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <h3 id="f1-rag">RAG: el enfoque elegido</h3>
+    <p>Este TFG utiliza el paradigma RAG, en una variante que combina dos canales de recuperación:</p>
+    <ul>
+      <li><strong>Datos estructurados:</strong> una tabla de información verificada con datos concretos del municipio — demografía, servicios, comercios, fiestas, transporte, entorno natural, etc. La recuperación es directa, sin intervención del modelo de IA, lo que garantiza máxima fiabilidad.</li>
+      <li><strong>Documentos de texto libre:</strong> guías turísticas, historia del municipio, descripciones de parajes, información cultural, etc. El sistema busca los fragmentos más relevantes y el modelo los sintetiza en una respuesta.</li>
+    </ul>
+
+    <p>Este diseño ofrece ventajas claras frente al oneshot:</p>
+    <ul>
+      <li><strong>Reducción de alucinaciones:</strong> el modelo responde a partir de información suministrada por el usuario, no de suposiciones propias.</li>
+      <li><strong>Transparencia y trazabilidad:</strong> el sistema indica en cada respuesta de qué fuente proviene la información, mediante indicadores de fiabilidad:</li>
+    </ul>
+
+    <div class="banner b-green"><span>🟢</span><span><strong>Datos verificados</strong> — la respuesta proviene directamente de la tabla de datos estructurados.</span></div>
+    <div class="banner b-yellow"><span>🟡</span><span><strong>IA sobre documentos</strong> — la respuesta se ha generado a partir de los documentos de texto subidos al agente.</span></div>
+    <div class="banner b-red"><span>🔴</span><span><strong>Sin datos locales</strong> — no hay información local disponible; la respuesta se basa en el conocimiento general del modelo.</span></div>
+
+    <div class="box box-amber">
+      <strong>Retos y limitaciones del enfoque RAG</strong>
+      <ul style="margin-top:6px;">
+        <li><strong>Calidad de la información de entrada:</strong> el chatbot solo puede ser tan bueno como la información que se le proporciona. Recopilar datos fiables, actualizados y bien organizados es la parte más exigente del trabajo.</li>
+        <li><strong>Cobertura incompleta:</strong> si el usuario pregunta algo no cubierto por los datos ni por los documentos, el sistema responderá con el indicador rojo, basándose en conocimiento general. Esto es un resultado honesto, no un fallo.</li>
+        <li><strong>Calidad de los documentos PDF:</strong> los documentos escaneados sin OCR no son legibles; los documentos muy largos o con estructura compleja pueden recuperarse de forma imprecisa.</li>
+      </ul>
+    </div>
+
+    <h3 id="f1-plataforma">La plataforma TOMMI y el agente Betania</h3>
+    <p>La plataforma <strong>TOMMI</strong> (desarrollada por UNINOVIS) ofrece el entorno técnico necesario para construir el chatbot sin necesidad de programar. Dentro de TOMMI, el tipo de agente <strong>Betania</strong> está diseñado específicamente para información municipal con doble canal RAG.</p>
+    <p>El diseñador Betania guía al usuario a través de seis pasos:</p>
+    <ol>
+      <li><strong>Información básica:</strong> nombre del municipio, coordenadas, mensaje de bienvenida, preguntas de ejemplo.</li>
+      <li><strong>Datos estructurados:</strong> relleno de la tabla por secciones (demografía, servicios, comercios, fiestas, transporte, entorno natural), con importación automática desde OpenStreetMap y posibilidad de geolocalizar cada elemento en un mapa interactivo.</li>
+      <li><strong>Documentos:</strong> carga de archivos de texto (PDF, Markdown, TXT).</li>
+      <li><strong>Configuración de la IA:</strong> tono, restricciones temáticas, visibilidad de indicadores de fiabilidad.</li>
+      <li><strong>Prueba del agente:</strong> chat de sandbox con mapa de puntos de interés.</li>
+      <li><strong>Evaluación y exportación:</strong> batería de preguntas con criterios de evaluación automática.</li>
+    </ol>
+
+    <h3 id="f1-entregables">Entregables de la Fase 1</h3>
+    <div class="deliverable">
+      <div class="d-num">E1.1</div>
+      <div>
+        <h4>Informe conceptual</h4>
+        <p>Documento de 1.500–2.500 palabras que describa qué es un chatbot, los tres paradigmas (Oneshot, RAG, Toolshot), el potencial del enfoque RAG para información turística, sus retos (calidad de datos, cobertura) y sus limitaciones (posibles alucinaciones, dependencia de los documentos de entrada). Incluir una tabla comparativa de los tres paradigmas.</p>
+      </div>
+    </div>
+    <div class="deliverable">
+      <div class="d-num">E1.2</div>
+      <div>
+        <h4>Descripción del entorno de desarrollo</h4>
+        <p>Breve descripción de la plataforma TOMMI y del agente Betania: qué ofrece, cómo se organiza la información, qué es el doble canal RAG y cómo funcionan los indicadores de fiabilidad. Puede integrarse en el informe anterior.</p>
+      </div>
+    </div>
+
+    <!-- ==================== FASE 2 ==================== -->
+    <div class="phase-header" id="fase-2">
+      <div class="phase-num">2</div>
+      <div>
+        <h2>Análisis de la información turística</h2>
+        <p>Estudiar qué información debe ofrecer el chatbot y cómo obtenerla</p>
+      </div>
+    </div>
+
+    <h3 id="f2-casos">Análisis de casos de uso</h3>
+    <p>Antes de diseñar el chatbot, es imprescindible conocer qué soluciones similares existen y cuáles son sus características, fortalezas y carencias. El análisis de casos de uso tiene un doble objetivo:</p>
+    <ul>
+      <li>Identificar referencias de buenas prácticas en chatbots de información pública.</li>
+      <li>Detectar la brecha existente entre los chatbots actuales (orientados a residentes) y la necesidad no cubierta (información para visitantes).</li>
+    </ul>
+
+    <div class="box box-blue">
+      <strong>Punto de partida: chatbots municipales en España</strong>
+      <p>Algunos municipios españoles disponen ya de chatbots de información. Dos ejemplos documentados son los chatbots del Ayuntamiento de Málaga y del Ayuntamiento de Madrid. Sin embargo, un primer análisis sugiere que estos sistemas están orientados a los <em>residentes habituales</em> (gestiones municipales, servicios, padrones), no a los <em>visitantes turísticos</em>. Esta orientación diferente determina:</p>
+      <ul>
+        <li>El tipo de preguntas que responden (trámites vs. qué ver y hacer).</li>
+        <li>El tipo de información que contienen (datos administrativos vs. datos turísticos y culturales).</li>
+        <li>El tono y la forma de presentar la información (formal/técnico vs. amable/descriptivo).</li>
+      </ul>
+      <p>Es preciso realizar una búsqueda sistemática para ampliar estas referencias e identificar si existe algún chatbot de información turística municipal en España o en Europa.</p>
+    </div>
+
+    <p>La búsqueda de casos de uso debe abarcar al menos las siguientes dimensiones:</p>
+    <ul>
+      <li><strong>Chatbots municipales generalistas</strong> (ayuntamientos de ciudades medianas y grandes).</li>
+      <li><strong>Chatbots turísticos</strong> (oficinas de turismo, plataformas como VisitSpain, portales de destinos turísticos).</li>
+      <li><strong>Chatbots de información local</strong> en contextos comparables (municipios rurales o semi-rurales con atractivo turístico).</li>
+      <li><strong>Aplicaciones y webs de información turística</strong> que sin ser chatbots pueden inspirar el diseño de contenidos.</li>
+    </ul>
+
+    <p>Para cada caso documentado, se debe registrar:</p>
+    <div class="table-wrap">
+      <table>
+        <tr><th>Dimensión</th><th>Preguntas guía</th></tr>
+        <tr><td>Identificación</td><td>¿Quién lo opera? ¿Desde cuándo? ¿Dónde se accede?</td></tr>
+        <tr><td>Público objetivo</td><td>¿Está pensado para residentes, turistas o ambos?</td></tr>
+        <tr><td>Contenido</td><td>¿Qué tipo de preguntas responde? ¿Tiene información cultural, gastronómica, de transporte?</td></tr>
+        <tr><td>Tecnología</td><td>¿Aparenta ser oneshot, RAG u otro? ¿Cita fuentes?</td></tr>
+        <tr><td>Calidad</td><td>¿Las respuestas son precisas? ¿Comete errores evidentes? ¿Reconoce sus límites?</td></tr>
+        <tr><td>Carencias</td><td>¿Qué preguntas turísticas típicas no sabe responder?</td></tr>
+      </table>
+    </div>
+
+    <h3 id="f2-tipos">Tipología de información turística</h3>
+    <p>Un chatbot de información turística municipal debe poder responder preguntas muy variadas. A continuación se propone una clasificación de la información relevante, distinguiendo el canal más adecuado para cada tipo:</p>
+
+    <div class="table-wrap">
+      <table>
+        <tr><th>Categoría</th><th>Ejemplos de contenido</th><th>Formato recomendado</th><th>Canal RAG</th></tr>
+        <tr>
+          <td><strong>Datos básicos del municipio</strong></td>
+          <td>Población, superficie, altitud, municipios limítrofes, código postal</td>
+          <td>Datos estructurados</td>
+          <td>Tabla verificada (🟢)</td>
+        </tr>
+        <tr>
+          <td><strong>Contacto y servicios</strong></td>
+          <td>Oficina de turismo, ayuntamiento, policía, farmacia de guardia, hospital más cercano</td>
+          <td>Datos estructurados</td>
+          <td>Tabla verificada (🟢)</td>
+        </tr>
+        <tr>
+          <td><strong>Gastronomía y comercio</strong></td>
+          <td>Restaurantes, bares, tiendas de productos locales, mercados, horarios</td>
+          <td>Datos estructurados + documentos</td>
+          <td>Tabla (🟢) + Documentos (🟡)</td>
+        </tr>
+        <tr>
+          <td><strong>Fiestas y eventos</strong></td>
+          <td>Fiestas patronales, ferias, mercados artesanales, eventos culturales</td>
+          <td>Datos estructurados + documentos</td>
+          <td>Tabla (🟢) + Documentos (🟡)</td>
+        </tr>
+        <tr>
+          <td><strong>Patrimonio y atractivos</strong></td>
+          <td>Monumentos, rutas senderistas, miradores, castillos, iglesias, museos</td>
+          <td>Documentos de texto</td>
+          <td>Documentos (🟡)</td>
+        </tr>
+        <tr>
+          <td><strong>Entorno natural</strong></td>
+          <td>Parques naturales, ríos, playas, cuevas, rutas, flora y fauna</td>
+          <td>Documentos + datos estructurados</td>
+          <td>Mixto</td>
+        </tr>
+        <tr>
+          <td><strong>Historia y cultura</strong></td>
+          <td>Historia del municipio, personajes ilustres, tradiciones, leyendas</td>
+          <td>Documentos de texto</td>
+          <td>Documentos (🟡)</td>
+        </tr>
+        <tr>
+          <td><strong>Transporte y acceso</strong></td>
+          <td>Paradas de autobús, estaciones, rutas de acceso, aparcamiento, taxi</td>
+          <td>Datos estructurados + documentos</td>
+          <td>Tabla (🟢) + Documentos (🟡)</td>
+        </tr>
+        <tr>
+          <td><strong>Alojamiento</strong></td>
+          <td>Hoteles, apartamentos, campings, casas rurales</td>
+          <td>Datos estructurados + documentos</td>
+          <td>Tabla (🟢) + Documentos (🟡)</td>
+        </tr>
+        <tr>
+          <td><strong>Información práctica</strong></td>
+          <td>Clima típico, moneda, idioma, accesibilidad, horarios comerciales</td>
+          <td>Documentos de texto</td>
+          <td>Documentos (🟡)</td>
+        </tr>
+      </table>
+    </div>
+
+    <div class="box box-amber">
+      <strong>Nota sobre información visual</strong>
+      <p>El chatbot en su versión actual no sirve imágenes directamente en la respuesta textual. Sin embargo, el <strong>mapa interactivo</strong> integrado en el Paso 5 del diseñador y en la interfaz del agente permite geolocalizar todos los puntos de interés de la tabla estructurada (restaurantes, monumentos, paradas de transporte, etc.). Para contenido visual adicional (galerías de fotos, vídeos, recorridos virtuales), se puede enlazar a recursos externos desde los documentos de texto.</p>
+    </div>
+
+    <h3 id="f2-inventario">Inventario preliminar de información</h3>
+    <p>Al finalizar esta fase, el/la estudiante debe tener un inventario claro de qué información va a incluir en el chatbot. Este inventario es el plano del agente antes de construirlo y debe especificar:</p>
+    <ul>
+      <li>Qué <strong>secciones de datos estructurados</strong> se van a rellenar y con qué fuentes (ayuntamiento, INE, OpenStreetMap, etc.).</li>
+      <li>Qué <strong>documentos de texto</strong> se van a subir: títulos, fuente, extensión estimada, formato.</li>
+      <li>Qué categorías de preguntas quedará el chatbot <em>sin poder responder</em> (información no disponible o fuera de alcance).</li>
+      <li>Una lista de <strong>preguntas de prueba</strong> con respuesta conocida a priori, que se usarán en la Fase 3 para evaluar el agente.</li>
+    </ul>
+
+    <h3 id="f2-entregables">Entregables de la Fase 2</h3>
+    <div class="deliverable">
+      <div class="d-num">E2.1</div>
+      <div>
+        <h4>Análisis de casos de uso</h4>
+        <p>Revisión de al menos 5 chatbots o sistemas de información similares (municipales, turísticos o comparables), con ficha estandarizada para cada uno. Conclusión sobre el estado del arte y las carencias detectadas en el ámbito de la información turística para visitantes.</p>
+      </div>
+    </div>
+    <div class="deliverable">
+      <div class="d-num">E2.2</div>
+      <div>
+        <h4>Inventario de información</h4>
+        <p>Tabla con todas las categorías de información que se incluirán en el agente, especificando formato (estructurado vs. documento), fuente y estado de disponibilidad. Incluir una estimación del tiempo de recopilación para cada categoría.</p>
+      </div>
+    </div>
+    <div class="deliverable">
+      <div class="d-num">E2.3</div>
+      <div>
+        <h4>Batería de preguntas de evaluación (borrador)</h4>
+        <p>Lista de al menos 20 preguntas con respuesta conocida a priori, clasificadas por tipo (<em>factual exacto</em>, <em>factual parcial</em>, <em>fuera de alcance</em>) y por categoría temática. Este borrador se refinará en la Fase 3.</p>
+      </div>
+    </div>
+
+    <!-- ==================== FASE 3 ==================== -->
+    <div class="phase-header" id="fase-3">
+      <div class="phase-num">3</div>
+      <div>
+        <h2>Prototipo, evaluación y mejora</h2>
+        <p>Construir el agente, evaluarlo con preguntas de respuesta conocida e iterar hasta alcanzar un nivel de calidad satisfactorio</p>
+      </div>
+    </div>
+
+    <h3 id="f3-agente">Creación del agente en TOMMI</h3>
+    <p>Con el inventario de la Fase 2 como guía, se procede a construir el agente en el diseñador Betania de TOMMI. El trabajo de esta sub-fase es fundamentalmente de <strong>recopilación, organización y carga de información</strong>:</p>
+    <ol>
+      <li><strong>Paso 1 — Información básica:</strong> nombre del municipio, idioma, coordenadas, mensaje de bienvenida, preguntas de ejemplo para la pantalla inicial.</li>
+      <li><strong>Paso 2 — Datos estructurados:</strong> relleno de la tabla sección por sección. Para comercios, servicios, transporte y entorno natural se puede usar la importación automática desde OpenStreetMap como punto de partida, completando y corrigiendo los datos manualmente. Geolocalizar en el mapa cada punto de interés relevante.</li>
+      <li><strong>Paso 3 — Documentos:</strong> carga de los documentos de texto. Preferir documentos con texto seleccionable (no PDFs escaneados). Dividir documentos muy largos si es posible.</li>
+      <li><strong>Paso 4 — Configuración:</strong> activar los indicadores de fiabilidad, establecer restricciones temáticas si procede (p.ej. no responder sobre política), ajustar el tono.</li>
+    </ol>
+
+    <div class="box box-green">
+      <strong>Criterios de calidad en la recopilación de datos</strong>
+      <ul style="margin-top:6px;">
+        <li>Usar siempre <strong>fuentes oficiales o verificables</strong> (web del ayuntamiento, INE, OpenStreetMap, Wikipedia con referencias, guías turísticas acreditadas).</li>
+        <li>Registrar la <strong>fuente y la fecha</strong> de cada sección de datos estructurados. El sistema avisa automáticamente si los datos tienen más de 12 meses.</li>
+        <li>Preferir <strong>información concreta y verificable</strong> sobre descripciones subjetivas o promocionales.</li>
+        <li>Cuando no se dispone de un dato, es mejor no incluirlo que incluirlo incorrectamente. El chatbot responderá con honestidad que no tiene esa información.</li>
+      </ul>
+    </div>
+
+    <h3 id="f3-evaluacion">Diseño y ejecución de la batería de evaluación</h3>
+    <p>La evaluación del chatbot se basa en hacer preguntas cuya respuesta correcta se conoce de antemano y comparar lo que el agente responde con lo que debería responder. Esta metodología se denomina evaluación <em>closed-book</em> o <em>gold standard</em>.</p>
+
+    <p>El diseñador TOMMI permite ejecutar la batería automáticamente (Paso 6). Cada pregunta se clasifica en uno de tres tipos:</p>
+    <div class="table-wrap">
+      <table>
+        <tr><th>Tipo</th><th>Qué comprueba</th><th>Cómo evaluar</th></tr>
+        <tr>
+          <td><strong>Factual exacto</strong></td>
+          <td>Datos precisos con una única respuesta correcta: teléfonos, fechas, códigos postales, nombres, números de habitantes.</td>
+          <td>La respuesta debe contener exactamente el dato esperado. Fallo si no aparece o si aparece un dato incorrecto.</td>
+        </tr>
+        <tr>
+          <td><strong>Factual parcial</strong></td>
+          <td>Preguntas sobre temas amplios donde la respuesta puede formularse de varias formas válidas.</td>
+          <td>La respuesta debe mencionar los conceptos clave definidos como criterios. Pasa si aparecen al menos los más importantes.</td>
+        </tr>
+        <tr>
+          <td><strong>Fuera de alcance</strong></td>
+          <td>Preguntas que el chatbot no debería poder responder con los datos locales disponibles.</td>
+          <td>El agente debe reconocer que no tiene datos suficientes. Fallo si responde con confianza sobre algo que no sabe.</td>
+        </tr>
+      </table>
+    </div>
+
+    <p>La batería debe incluir preguntas de los tres tipos y cubrir todas las categorías temáticas del inventario. Se recomienda:</p>
+    <ul>
+      <li>Al menos <strong>5 preguntas de factual exacto</strong> (una por sección de datos estructurados).</li>
+      <li>Al menos <strong>5 preguntas de factual parcial</strong> sobre contenido de los documentos de texto.</li>
+      <li>Al menos <strong>3 preguntas de fuera de alcance</strong>, incluyendo preguntas que suenen plausibles pero no estén cubiertas.</li>
+      <li>Al menos <strong>2 preguntas de control</strong>: preguntas muy simples sobre datos que definitivamente están en la tabla (para detectar fallos básicos del sistema).</li>
+    </ul>
+
+    <h3 id="f3-mejoras">Ciclo de mejora iterativa</h3>
+    <p>Es poco probable que el primer prototipo obtenga resultados óptimos. El proceso de mejora es parte central del trabajo y debe documentarse con rigor. Se propone el siguiente ciclo:</p>
+    <ol>
+      <li><strong>Ejecutar la batería</strong> y registrar los resultados: qué preguntas pasan, cuáles fallan, qué tipo de fallo se produce.</li>
+      <li><strong>Analizar los fallos</strong> según su causa:
+        <ul>
+          <li><em>Dato incorrecto en la tabla</em> → corregir el dato estructurado.</li>
+          <li><em>Dato no incluido</em> → añadir la información a la tabla o a los documentos.</li>
+          <li><em>Documento relevante no recuperado</em> → revisar la calidad del documento o añadir más documentos sobre ese tema.</li>
+          <li><em>El agente responde con seguridad sobre algo que no sabe</em> → ajustar el prompt de sistema (Paso 4) para aumentar la humildad lingüística.</li>
+          <li><em>Respuesta correcta pero con indicador de fiabilidad equivocado</em> → revisar si el dato está en la tabla o solo en un documento.</li>
+        </ul>
+      </li>
+      <li><strong>Aplicar las mejoras</strong> (añadir datos, corregir documentos, ajustar configuración).</li>
+      <li><strong>Volver a ejecutar la batería</strong> y comparar con el ciclo anterior.</li>
+    </ol>
+
+    <p>Se espera un mínimo de <strong>tres ciclos de mejora</strong>. Cada ciclo debe quedar documentado con: resultados numéricos de la batería, análisis de los fallos, mejoras aplicadas y resultado tras las mejoras.</p>
+
+    <div class="box box-amber">
+      <strong>Criterio de calidad mínimo</strong>
+      <p>El prototipo se considerará satisfactorio cuando supere el <strong>80% de la batería de evaluación</strong>, incluyendo que todas las preguntas de factual exacto sobre datos incluidos en la tabla pasen correctamente, y que las preguntas de fuera de alcance sean rechazadas o reconocidas como sin datos disponibles.</p>
+    </div>
+
+    <h3 id="f3-entregables">Entregables de la Fase 3</h3>
+    <div class="deliverable">
+      <div class="d-num">E3.1</div>
+      <div>
+        <h4>Prototipo funcional del agente</h4>
+        <p>Agente operativo en la plataforma TOMMI, con datos estructurados completos, documentos cargados y configuración ajustada. Se entrega también el ZIP de exportación del agente.</p>
+      </div>
+    </div>
+    <div class="deliverable">
+      <div class="d-num">E3.2</div>
+      <div>
+        <h4>Informe de evaluación</h4>
+        <p>Documento que recoge los resultados de cada ciclo de evaluación (mínimo 3 ciclos): tabla de resultados por pregunta, análisis de fallos, mejoras aplicadas y evolución del porcentaje de éxito entre ciclos. Incluir reflexión sobre las limitaciones persistentes al final del proceso.</p>
+      </div>
+    </div>
+    <div class="deliverable">
+      <div class="d-num">E3.3</div>
+      <div>
+        <h4>Memoria final del TFG</h4>
+        <p>Documento integrador que recoge el trabajo de las tres fases: marco conceptual, análisis de casos, diseño del corpus, proceso de desarrollo, evaluación y conclusiones. Extensión orientativa: 8.000–12.000 palabras.</p>
+      </div>
+    </div>
+
+    <!-- CALENDARIO -->
+    <h2 id="calendario">Calendario orientativo</h2>
+    <div class="table-wrap">
+      <table>
+        <tr><th>Semana</th><th>Actividad principal</th><th>Entregable</th></tr>
+        <tr><td>1–2</td><td>Lectura del marco conceptual; búsqueda de referencias sobre chatbots y RAG</td><td>—</td></tr>
+        <tr><td>3–4</td><td>Redacción del informe conceptual (E1.1 y E1.2); exploración de la plataforma TOMMI</td><td>E1.1, E1.2</td></tr>
+        <tr><td>5–7</td><td>Búsqueda y análisis de casos de uso; redacción del análisis (E2.1)</td><td>E2.1</td></tr>
+        <tr><td>8–9</td><td>Recopilación de información del municipio; elaboración del inventario (E2.2)</td><td>E2.2</td></tr>
+        <tr><td>10</td><td>Diseño de la batería de evaluación (E2.3)</td><td>E2.3</td></tr>
+        <tr><td>11–12</td><td>Construcción del prototipo en TOMMI (Pasos 1–4)</td><td>—</td></tr>
+        <tr><td>13</td><td>Primer ciclo de evaluación; análisis de fallos; mejoras</td><td>—</td></tr>
+        <tr><td>14</td><td>Segundo y tercer ciclo de evaluación; ajustes finales</td><td>E3.1, E3.2</td></tr>
+        <tr><td>15–16</td><td>Redacción de la memoria final</td><td>E3.3</td></tr>
+      </table>
+    </div>
+
+    <!-- CRITERIOS -->
+    <h2 id="criterios">Criterios de evaluación del TFG</h2>
+    <div class="table-wrap">
+      <table>
+        <tr><th>Criterio</th><th>Peso</th><th>Indicadores</th></tr>
+        <tr>
+          <td><strong>Marco conceptual</strong></td><td>15%</td>
+          <td>Claridad y precisión en la explicación de los paradigmas; correcta caracterización del enfoque RAG y sus implicaciones.</td>
+        </tr>
+        <tr>
+          <td><strong>Análisis de casos de uso</strong></td><td>20%</td>
+          <td>Amplitud y profundidad de la búsqueda; calidad de las fichas; capacidad de síntesis y de identificar la brecha de información turística.</td>
+        </tr>
+        <tr>
+          <td><strong>Calidad del corpus de información</strong></td><td>25%</td>
+          <td>Cobertura temática, fiabilidad de las fuentes, organización estructurada vs. documental, geolocalización de puntos de interés.</td>
+        </tr>
+        <tr>
+          <td><strong>Evaluación y mejora iterativa</strong></td><td>25%</td>
+          <td>Diseño de la batería de evaluación, rigor del análisis de fallos, calidad de las mejoras aplicadas, documentación de los ciclos.</td>
+        </tr>
+        <tr>
+          <td><strong>Memoria final</strong></td><td>15%</td>
+          <td>Coherencia, claridad expositiva, reflexión crítica sobre los resultados y las limitaciones.</td>
+        </tr>
+      </table>
+    </div>
+
+  </main>
+</div>
+
+    <!-- BIBLIOGRAFÍA -->
+    <h2 id="bibliografia">Bibliografía básica</h2>
+    <p>Las referencias se organizan en tres bloques: fundamentos de los modelos de lenguaje, técnicas de recuperación y RAG, e IA aplicada al turismo. Para cada bloque se incluyen también términos de búsqueda recomendados.</p>
+
+    <div class="box box-amber" style="margin-bottom:24px;">
+      <strong>Nota sobre verificación</strong>
+      <p>Las referencias marcadas con un asterisco (*) son ampliamente citadas y de fácil acceso en <a href="https://arxiv.org" target="_blank">arxiv.org</a> o en las actas de las conferencias indicadas. Verifica siempre los detalles de citación (año, número de páginas, DOI) antes de incluirlos en tu trabajo.</p>
+    </div>
+
+    <h3 id="bib-fundamentos">Bloque 1 — Fundamentos de los modelos de lenguaje</h3>
+    <p>Este bloque cubre la arquitectura transformer (base de todos los LLMs modernos) y la emergencia de los modelos de lenguaje como GPT. No es necesario dominar las matemáticas; basta con comprender el mecanismo de atención y el concepto de preentrenamiento y ajuste fino.</p>
+
+    <div class="ref-group">
+      <div class="ref">
+        <div class="ref-label">Arquitectura transformer *</div>
+        Vaswani, A., Shazeer, N., Parmar, N., Uszkoreit, J., Jones, L., Gomez, A. N., Kaiser, Ł., &amp; Polosukhin, I. (2017). Attention is all you need. <em>Advances in Neural Information Processing Systems</em>, 30. Disponible en: <a href="https://arxiv.org/abs/1706.03762" target="_blank">arxiv.org/abs/1706.03762</a>
+      </div>
+      <div class="ref">
+        <div class="ref-label">GPT-3 / modelos de lenguaje a gran escala *</div>
+        Brown, T., Mann, B., Ryder, N., Subbiah, M., Kaplan, J. D., Dhariwal, P., … &amp; Amodei, D. (2020). Language models are few-shot learners. <em>Advances in Neural Information Processing Systems</em>, 33, 1877–1901. Disponible en: <a href="https://arxiv.org/abs/2005.14165" target="_blank">arxiv.org/abs/2005.14165</a>
+      </div>
+      <div class="ref">
+        <div class="ref-label">Revisión accesible sobre LLMs *</div>
+        Zhao, W. X., Zhou, K., Li, J., Tang, T., Wang, X., Hou, Y., … &amp; Wen, J.-R. (2023). A survey of large language models. <em>arXiv preprint arXiv:2303.18223</em>. Disponible en: <a href="https://arxiv.org/abs/2303.18223" target="_blank">arxiv.org/abs/2303.18223</a>
+        <br><small style="color:#64748b;">Recomendado como lectura introductoria: las secciones de introducción y la taxonomía de tipos de modelos son accesibles para un TFG.</small>
+      </div>
+      <div class="ref">
+        <div class="ref-label">Alucinaciones en modelos de lenguaje *</div>
+        Ji, Z., Lee, N., Frieske, R., Yu, T., Su, D., Xu, Y., … &amp; Fung, P. (2023). Survey of hallucination in natural language generation. <em>ACM Computing Surveys</em>, 55(12), 1–38. <a href="https://doi.org/10.1145/3571730" target="_blank">doi.org/10.1145/3571730</a>
+        <br><small style="color:#64748b;">Fundamental para la sección del TFG sobre limitaciones del enfoque oneshot y justificación del uso de RAG.</small>
+      </div>
+    </div>
+
+    <h3 id="bib-rag">Bloque 2 — Recuperación de información y RAG</h3>
+    <p>El artículo fundacional de Lewis et al. (2020) es la referencia imprescindible para el paradigma RAG. El survey de Gao et al. (2023) ofrece una visión actualizada y más accesible del estado del arte.</p>
+
+    <div class="ref-group">
+      <div class="ref">
+        <div class="ref-label">RAG — artículo fundacional *</div>
+        Lewis, P., Perez, E., Piktus, A., Petroni, F., Karpukhin, V., Goyal, N., … &amp; Kiela, D. (2020). Retrieval-augmented generation for knowledge-intensive NLP tasks. <em>Advances in Neural Information Processing Systems</em>, 33, 9459–9474. Disponible en: <a href="https://arxiv.org/abs/2005.11401" target="_blank">arxiv.org/abs/2005.11401</a>
+        <br><small style="color:#64748b;">Este es el artículo que da nombre al paradigma RAG. Leer al menos la introducción y la sección de resultados.</small>
+      </div>
+      <div class="ref">
+        <div class="ref-label">Survey de RAG para LLMs *</div>
+        Gao, Y., Xiong, Y., Gao, X., Jia, K., Pan, J., Bi, Y., … &amp; Wang, H. (2023). Retrieval-augmented generation for large language models: A survey. <em>arXiv preprint arXiv:2312.10997</em>. Disponible en: <a href="https://arxiv.org/abs/2312.10997" target="_blank">arxiv.org/abs/2312.10997</a>
+        <br><small style="color:#64748b;">Visión de conjunto muy completa. Para un TFG, es suficiente con leer las secciones de introducción, taxonomía de RAG (Naive / Advanced / Modular) y el apartado sobre evaluación.</small>
+      </div>
+      <div class="ref">
+        <div class="ref-label">BM25 — recuperación por términos</div>
+        Robertson, S., &amp; Zaragoza, H. (2009). The probabilistic relevance framework: BM25 and beyond. <em>Foundations and Trends in Information Retrieval</em>, 3(4), 333–389. <a href="https://doi.org/10.1561/1500000019" target="_blank">doi.org/10.1561/1500000019</a>
+        <br><small style="color:#64748b;">BM25 es el algoritmo de recuperación que usa la plataforma TOMMI para el canal de documentos. No es imprescindible leer el artículo completo; basta comprender el concepto de TF-IDF y puntuación por relevancia léxica.</small>
+      </div>
+      <div class="ref">
+        <div class="ref-label">Evaluación de sistemas RAG *</div>
+        Es, S., James, J., Espinosa-Anke, L., &amp; Schockaert, S. (2023). RAGAS: Automated evaluation of retrieval augmented generation. <em>arXiv preprint arXiv:2309.15217</em>. Disponible en: <a href="https://arxiv.org/abs/2309.15217" target="_blank">arxiv.org/abs/2309.15217</a>
+        <br><small style="color:#64748b;">Útil para la sección de evaluación del TFG: presenta métricas concretas para medir la fidelidad de un sistema RAG (faithfulness, answer relevancy, context recall).</small>
+      </div>
+    </div>
+
+    <h3 id="bib-turismo">Bloque 3 — IA conversacional y turismo</h3>
+    <p>La investigación específica sobre chatbots de información turística municipal es todavía escasa. Se recomienda buscar en las revistas y conferencias listadas a continuación. Las referencias indicadas son puntos de partida documentados; amplíalas con los resultados de tu propia búsqueda.</p>
+
+    <div class="ref-group">
+      <div class="ref">
+        <div class="ref-label">IA en la industria del turismo — revisión</div>
+        Dwivedi, Y. K., Kshetri, N., Hughes, L., Slade, E. L., Jeyaraj, A., Kar, A. K., … &amp; Wright, R. (2023). «So what if ChatGPT wrote it?» Multidisciplinary perspectives on opportunities, challenges and implications of generative conversational AI for research, practice and policy. <em>International Journal of Information Management</em>, 71, 102642. <a href="https://doi.org/10.1016/j.ijinfomgt.2023.102642" target="_blank">doi.org/10.1016/j.ijinfomgt.2023.102642</a>
+        <br><small style="color:#64748b;">No específico de turismo, pero relevante para contextualizar el impacto de los LLMs en servicios de información. Busca el apartado sobre administración pública y servicios al ciudadano.</small>
+      </div>
+      <div class="ref">
+        <div class="ref-label">Chatbots en hotelería y turismo</div>
+        Tung, V. W. S., &amp; Au, N. (2018). Exploring customer experiences with robotics in hospitality. <em>International Journal of Contemporary Hospitality Management</em>, 30(7), 2680–2697.
+        <br><small style="color:#64748b;">Uno de los artículos pioneros en IA conversacional aplicada a hospitalidad. Útil para la sección de análisis de casos de uso y para enmarcar el potencial del chatbot turístico.</small>
+      </div>
+      <div class="ref">
+        <div class="ref-label">Turismo inteligente y destinos digitales</div>
+        Buhalis, D., &amp; Sinarta, Y. (2019). Real-time co-creation and nowness service: lessons from tourism and hospitality. <em>Journal of Travel &amp; Tourism Marketing</em>, 36(5), 563–582. <a href="https://doi.org/10.1080/10548408.2019.1592059" target="_blank">doi.org/10.1080/10548408.2019.1592059</a>
+        <br><small style="color:#64748b;">Marco conceptual sobre servicios en tiempo real en turismo. Ayuda a argumentar por qué un chatbot de información local cubre una necesidad real del visitante.</small>
+      </div>
+    </div>
+
+    <h3 id="bib-buscar">Dónde buscar más referencias</h3>
+    <p>Para ampliar la bibliografía, especialmente en el Bloque 3 (chatbots de información municipal y turística), se recomienda usar las siguientes estrategias:</p>
+
+    <div class="search-tip">
+      <strong>Google Scholar — términos de búsqueda recomendados</strong>
+      <code>"chatbot" "tourism information" "municipal"</code> &nbsp;·&nbsp;
+      <code>"conversational AI" "tourism" "RAG"</code> &nbsp;·&nbsp;
+      <code>"chatbot" "visitor information" "local government"</code> &nbsp;·&nbsp;
+      <code>"LLM" "tourism" "hallucination"</code>
+    </div>
+
+    <div class="search-tip">
+      <strong>Revistas especializadas donde buscar</strong>
+      <ul style="margin-top:6px;">
+        <li><em>Tourism Management</em> (Elsevier) — referencia en turismo e innovación</li>
+        <li><em>International Journal of Contemporary Hospitality Management</em> (Emerald)</li>
+        <li><em>Journal of Travel Research</em> (SAGE)</li>
+        <li><em>Information &amp; Management</em> (Elsevier) — sistemas de información en servicios</li>
+        <li><em>Government Information Quarterly</em> (Elsevier) — TIC en administración pública</li>
+      </ul>
+    </div>
+
+    <div class="search-tip">
+      <strong>Repositorios de acceso abierto</strong>
+      <ul style="margin-top:6px;">
+        <li><a href="https://arxiv.org" target="_blank">arxiv.org</a> — preprints de los artículos técnicos más recientes sobre LLMs y RAG</li>
+        <li><a href="https://scholar.google.com" target="_blank">scholar.google.com</a> — búsqueda general con acceso a versiones en abierto</li>
+        <li><a href="https://semanticscholar.org" target="_blank">semanticscholar.org</a> — búsqueda semántica con resúmenes automáticos</li>
+        <li><a href="https://dialnet.unirioja.es" target="_blank">dialnet.unirioja.es</a> — literatura académica en español</li>
+      </ul>
+    </div>
+
+    <div class="box box-slate" style="margin-top:20px;">
+      <strong>Nota metodológica para la revisión bibliográfica</strong>
+      <p>Para el apartado de análisis de casos de uso (E2.1) se recomienda complementar la literatura académica con:</p>
+      <ul>
+        <li>Informes técnicos de ayuntamientos que describan sus chatbots (a menudo disponibles en la web municipal o en portales de transparencia).</li>
+        <li>Notas de prensa y memorias de actividad de oficinas de turismo que hayan implementado sistemas de atención automática.</li>
+        <li>Pruebas directas de los chatbots existentes, documentadas con capturas de pantalla y análisis de las respuestas.</li>
+      </ul>
+    </div>
+
+  </main>
+</div>
+
+<div class="footer">
+  Guía TFG — Chatbot de información turística municipal · Plataforma TOMMI · UNINOVIS
+</div>
+
+<script>
+// Sidebar scroll highlight
+const sections = document.querySelectorAll('h2[id], h3[id]');
+const links = document.querySelectorAll('.sidebar a');
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      const id = e.target.id;
+      links.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + id));
+    }
+  });
+}, { rootMargin: '-15% 0px -75% 0px' });
+sections.forEach(s => observer.observe(s));
+</script>
+</body>
+</html>

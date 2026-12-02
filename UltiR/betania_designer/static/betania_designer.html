@@ -1,0 +1,1495 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Betania Designer — Agente municipal de informacion</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  :root {
+    --primary: #2563eb; --primary-dark: #1d4ed8; --success: #16a34a;
+    --warning: #d97706; --danger: #dc2626; --bg: #f8fafc; --surface: #ffffff;
+    --border: #e2e8f0; --text: #1e293b; --muted: #64748b; --radius: 8px; --sidebar-w: 220px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, sans-serif; background: var(--bg); color: var(--text); display: flex; height: 100vh; overflow: hidden; }
+
+  /* Sidebar */
+  #sidebar { width: var(--sidebar-w); background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; padding: 16px 0; flex-shrink: 0; }
+  #sidebar-header { padding: 0 16px 16px; border-bottom: 1px solid var(--border); }
+  #sidebar-header h1 { font-size: 1rem; font-weight: 700; color: var(--primary); }
+  #sidebar-header .municipio-name { font-size: 0.8rem; color: var(--muted); margin-top: 4px; min-height: 1em; }
+  #step-list { list-style: none; padding: 8px 0; flex: 1; }
+  #step-list li { display: flex; align-items: center; gap: 10px; padding: 10px 16px; cursor: pointer; font-size: 0.875rem; border-left: 3px solid transparent; transition: all 0.15s; }
+  #step-list li:hover { background: var(--bg); }
+  #step-list li.active { border-left-color: var(--primary); background: #eff6ff; color: var(--primary); font-weight: 600; }
+  .step-num { width: 22px; height: 22px; border-radius: 50%; background: var(--border); color: white; font-size: 0.75rem; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  #step-list li.active .step-num { background: var(--primary); }
+  #step-list li.done .step-num { background: var(--success); }
+  #agents-btn { margin: 12px 16px 0; padding: 8px; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); font-size: 0.8rem; cursor: pointer; text-align: center; }
+  #agents-btn:hover { background: var(--border); }
+
+  /* Main */
+  #main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+  #topbar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; }
+  #topbar h2 { font-size: 1.1rem; font-weight: 600; }
+  #step-content { flex: 1; overflow-y: auto; padding: 24px; }
+
+  /* Cards / Forms */
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; }
+  .card h3 { font-size: 0.95rem; font-weight: 600; margin-bottom: 12px; }
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 0.8rem; font-weight: 600; color: var(--muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.03em; }
+  .field input, .field textarea, .field select { width: 100%; border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; font-size: 0.9rem; font-family: inherit; transition: border-color 0.15s; }
+  .field input:focus, .field textarea:focus, .field select:focus { outline: none; border-color: var(--primary); }
+  .field textarea { min-height: 80px; resize: vertical; }
+  .field small { font-size: 0.75rem; color: var(--muted); margin-top: 3px; display: block; }
+
+  /* Buttons */
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 6px; font-size: 0.875rem; font-weight: 600; cursor: pointer; border: none; transition: all 0.15s; }
+  .btn-primary { background: var(--primary); color: white; }
+  .btn-primary:hover { background: var(--primary-dark); }
+  .btn-success { background: var(--success); color: white; }
+  .btn-danger { background: var(--danger); color: white; }
+  .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+  .btn-ghost:hover { background: var(--bg); }
+  .btn-sm { padding: 5px 10px; font-size: 0.8rem; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 16px; }
+  .tab { padding: 6px 14px; border-radius: 6px; font-size: 0.8rem; font-weight: 600; cursor: pointer; border: 1px solid var(--border); background: var(--bg); color: var(--muted); }
+  .tab.active { background: var(--primary); color: white; border-color: var(--primary); }
+  .tab.has-data { border-color: var(--success); color: var(--success); }
+  .tab.active.has-data { background: var(--success); border-color: var(--success); color: white; }
+
+  /* Doc upload */
+  #drop-zone { border: 2px dashed var(--border); border-radius: var(--radius); padding: 32px; text-align: center; color: var(--muted); cursor: pointer; transition: all 0.15s; }
+  #drop-zone:hover, #drop-zone.drag-over { border-color: var(--primary); background: #eff6ff; color: var(--primary); }
+  .doc-item { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: var(--bg); border-radius: 6px; margin-bottom: 6px; }
+  .doc-item .doc-name { flex: 1; font-size: 0.875rem; font-weight: 500; }
+  .doc-item .doc-size { font-size: 0.75rem; color: var(--muted); }
+
+  /* Chat */
+  #chat-container { display: flex; flex-direction: column; height: 450px; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; background: var(--surface); }
+  #chat-messages { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .msg { max-width: 80%; }
+  .msg.user { align-self: flex-end; background: var(--primary); color: white; padding: 10px 14px; border-radius: 18px 18px 4px 18px; font-size: 0.9rem; }
+  .msg.bot { align-self: flex-start; background: var(--bg); padding: 10px 14px; border-radius: 18px 18px 18px 4px; font-size: 0.9rem; border: 1px solid var(--border); }
+  #chat-input-row { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--border); }
+  #chat-input { flex: 1; border: 1px solid var(--border); border-radius: 6px; padding: 8px 12px; font-size: 0.9rem; font-family: inherit; }
+  #chat-input:focus { outline: none; border-color: var(--primary); }
+
+  /* Mapa */
+  .map-container { height: 300px; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--border); margin-top: 10px; }
+  .map-container-sm { height: 180px; border-radius: 6px; overflow: hidden; border: 1px solid var(--border); margin-top: 8px; }
+  .geocode-row { display: flex; gap: 8px; align-items: flex-end; margin-bottom: 8px; }
+  .geocode-row .field { flex: 1; margin: 0; }
+  .geocode-results { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; margin-top: 4px; max-height: 180px; overflow-y: auto; }
+  .geocode-result { padding: 8px 12px; cursor: pointer; font-size: 0.85rem; border-bottom: 1px solid var(--border); }
+  .geocode-result:last-child { border-bottom: none; }
+  .geocode-result:hover { background: var(--bg); }
+  .coords-display { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+  .coords-display span { font-weight: 600; color: var(--success); }
+
+  /* Modal mapa item */
+  #map-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; }
+  #map-modal.open { display: flex; }
+  #map-modal-inner { background: var(--surface); border-radius: var(--radius); width: 600px; max-width: 95vw; padding: 20px; }
+  #map-modal-inner h3 { margin-bottom: 12px; font-size: 1rem; }
+  #modal-map { height: 380px; border-radius: 6px; overflow: hidden; border: 1px solid var(--border); }
+  #modal-coords { font-size: 0.85rem; color: var(--muted); margin-top: 8px; min-height: 1.2em; }
+  #modal-actions { display: flex; gap: 8px; margin-top: 12px; justify-content: flex-end; }
+
+  /* Modal importar desde OSM */
+  #osm-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; }
+  #osm-modal.open { display: flex; }
+  #osm-modal-inner { background: var(--surface); border-radius: var(--radius); width: 560px; max-width: 95vw; padding: 20px; max-height: 88vh; display: flex; flex-direction: column; }
+  #osm-modal-inner h3 { margin-bottom: 6px; font-size: 1rem; }
+  #osm-results { flex: 1; overflow-y: auto; margin: 10px 0; display: flex; flex-direction: column; gap: 6px; }
+  .osm-item { display: flex; align-items: flex-start; gap: 10px; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border); cursor: pointer; transition: all 0.1s; }
+  .osm-item:hover { background: var(--bg); }
+  .osm-item.selected { border-color: var(--primary); background: rgba(37,99,235,0.06); }
+  .osm-item input[type=checkbox] { margin-top: 3px; flex-shrink: 0; cursor: pointer; }
+
+  /* Eval */
+  .eval-row { display: flex; gap: 8px; align-items: flex-start; padding: 10px; border-radius: 6px; background: var(--bg); margin-bottom: 6px; }
+  .eval-status { font-size: 1.1rem; flex-shrink: 0; }
+  .eval-q { font-size: 0.85rem; font-weight: 600; }
+  .eval-detail { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+
+  /* Dashboard */
+  .agent-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 10px; display: flex; align-items: center; gap: 12px; cursor: pointer; transition: all 0.15s; }
+  .agent-card:hover { border-color: var(--primary); box-shadow: 0 2px 8px rgba(37,99,235,0.08); }
+  .badge { display: inline-block; padding: 2px 7px; border-radius: 10px; font-size: 0.72rem; font-weight: 600; }
+  .badge-blue { background: #dbeafe; color: var(--primary); }
+  .badge-green { background: #dcfce7; color: var(--success); }
+
+  /* Utils */
+  .row { display: flex; gap: 12px; }
+  .row .field { flex: 1; }
+  .alert { padding: 10px 14px; border-radius: 6px; font-size: 0.875rem; margin-bottom: 12px; }
+  .alert-info { background: #dbeafe; border: 1px solid #93c5fd; color: #1d4ed8; }
+  #status-msg { position: fixed; bottom: 20px; right: 20px; padding: 10px 18px; border-radius: 8px; font-size: 0.875rem; font-weight: 600; display: none; z-index: 100; box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+  #status-msg.show { display: block; }
+  #status-msg.ok { background: #dcfce7; color: #15803d; border: 1px solid #86efac; }
+  #status-msg.err { background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; }
+</style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<nav id="sidebar">
+  <div id="sidebar-header">
+    <h1>🏘 Betania</h1>
+    <div class="municipio-name" id="sidebar-municipio">— Selecciona o crea un agente —</div>
+  </div>
+  <ul id="step-list">
+    <li data-step="1" class="active"><span class="step-num">1</span> Info y ubicación</li>
+    <li data-step="2"><span class="step-num">2</span> Datos estructurados</li>
+    <li data-step="3"><span class="step-num">3</span> Documentos</li>
+    <li data-step="4"><span class="step-num">4</span> Config IA</li>
+    <li data-step="5"><span class="step-num">5</span> Probar agente</li>
+    <li data-step="6"><span class="step-num">6</span> Evaluar y exportar</li>
+  </ul>
+  <button id="agents-btn" onclick="showDashboard()">← Mis agentes</button>
+</nav>
+
+<!-- Main -->
+<div id="main">
+  <div id="topbar">
+    <h2 id="topbar-title">Betania Designer</h2>
+  </div>
+  <div id="step-content">
+
+    <!-- DASHBOARD -->
+    <div id="dashboard" class="active">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
+        <div>
+          <h2 style="font-size:1.3rem;margin-bottom:4px;">Mis agentes Betania</h2>
+          <p style="color:var(--muted);font-size:0.875rem;">Crea y gestiona agentes de información municipal</p>
+        </div>
+        <button class="btn btn-primary" onclick="showNewAgentForm()">+ Nuevo agente</button>
+      </div>
+
+      <div id="new-agent-form" class="card" style="display:none;margin-bottom:20px;">
+        <h3>Crear nuevo agente</h3>
+        <div class="row">
+          <div class="field">
+            <label>Nombre del municipio *</label>
+            <input type="text" id="new-municipio" placeholder="p.ej. Álora" oninput="updateNewId()">
+          </div>
+          <div class="field">
+            <label>ID del agente</label>
+            <input type="text" id="new-agent-id" placeholder="generado automáticamente">
+          </div>
+          <div class="field">
+            <label>Tu nombre (autor)</label>
+            <input type="text" id="new-author" placeholder="Nombre Apellidos">
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:4px;">
+          <button class="btn btn-primary" onclick="createAgent()">Crear</button>
+          <button class="btn btn-ghost" onclick="document.getElementById('new-agent-form').style.display='none'">Cancelar</button>
+        </div>
+      </div>
+
+      <div id="agents-list"><p style="color:var(--muted);font-size:0.875rem;">Cargando...</p></div>
+    </div>
+
+    <!-- DESIGNER -->
+    <div id="designer" style="display:none;">
+
+      <!-- PASO 1: Info básica + ubicación -->
+      <div id="step-1" class="step-panel">
+        <div class="card">
+          <h3>Datos básicos del agente</h3>
+          <div class="row">
+            <div class="field">
+              <label>Municipio</label>
+              <input type="text" id="p1-municipio" placeholder="Nombre del municipio">
+            </div>
+            <div class="field">
+              <label>Idioma principal</label>
+              <select id="p1-language">
+                <option value="es">Español</option>
+                <option value="en">Inglés</option>
+                <option value="pt">Portugués</option>
+                <option value="fr">Francés</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label>Mensaje de bienvenida</label>
+            <textarea id="p1-welcome" rows="3"></textarea>
+          </div>
+          <div class="field">
+            <label>Preguntas de ejemplo (una por línea)</label>
+            <textarea id="p1-examples" rows="4" placeholder="¿Cuántos habitantes tiene el municipio?&#10;¿Cuáles son las fiestas locales?"></textarea>
+          </div>
+        </div>
+
+        <!-- Mapa de ubicación del municipio -->
+        <div class="card">
+          <h3>📍 Ubicación del municipio en el mapa</h3>
+          <p style="font-size:0.875rem;color:var(--muted);margin-bottom:12px;">
+            Fija las coordenadas del municipio. Se usarán como centro del mapa y para geocodificar elementos sin ubicación exacta.
+          </p>
+          <div class="geocode-row">
+            <div class="field">
+              <label>Buscar municipio</label>
+              <input type="text" id="geocode-search" placeholder="p.ej. Álora, Málaga">
+            </div>
+            <button class="btn btn-ghost" onclick="geocodeMunicipio()" style="flex-shrink:0;margin-bottom:14px;">🔍 Buscar</button>
+          </div>
+          <div id="geocode-results" class="geocode-results" style="display:none;"></div>
+          <div class="coords-display" id="coords-display">Sin coordenadas fijadas.</div>
+          <input type="hidden" id="p1-lat">
+          <input type="hidden" id="p1-lng">
+          <div class="map-container" id="municipio-map"></div>
+          <small style="color:var(--muted);margin-top:6px;display:block;">
+            También puedes hacer clic en el mapa para fijar la ubicación manualmente.
+          </small>
+        </div>
+
+        <button class="btn btn-primary" onclick="saveStep1()">Guardar y continuar →</button>
+      </div>
+
+      <!-- PASO 2: Datos estructurados -->
+      <div id="step-2" class="step-panel" style="display:none">
+        <div class="card">
+          <h3>Datos estructurados del municipio</h3>
+          <p style="font-size:0.875rem;color:var(--muted);margin-bottom:16px;">
+            Rellena la información por secciones. Usa el botón 📍 de cada elemento para situarlo en el mapa.
+          </p>
+          <div class="tabs" id="section-tabs"></div>
+          <div id="section-editor"></div>
+        </div>
+      </div>
+
+      <!-- PASO 3: Documentos -->
+      <div id="step-3" class="step-panel" style="display:none">
+        <div class="card">
+          <h3>Documentos del municipio</h3>
+          <p style="font-size:0.875rem;color:var(--muted);margin-bottom:16px;">
+            Sube documentos de texto libre: historia, literatura, turismo, noticias. PDF · MD · TXT — máx. 20 MB.
+          </p>
+          <div id="drop-zone" onclick="document.getElementById('file-input').click()">
+            <div style="font-size:2rem;margin-bottom:8px;">📄</div>
+            <strong>Haz clic o arrastra archivos aquí</strong>
+          </div>
+          <input type="file" id="file-input" accept=".pdf,.md,.txt" multiple style="display:none" onchange="uploadFiles(this.files)">
+          <div id="doc-list" style="margin-top:12px;"></div>
+        </div>
+      </div>
+
+      <!-- PASO 4: Config IA -->
+      <div id="step-4" class="step-panel" style="display:none">
+        <div class="card">
+          <h3>Comportamiento del agente</h3>
+          <div class="row">
+            <div class="field">
+              <label>Indicadores de fiabilidad</label>
+              <select id="p4-reliability">
+                <option value="shown">Mostrar (verde/amarillo/rojo)</option>
+                <option value="hidden">Ocultar</option>
+              </select>
+              <small>Recomendado: mostrar siempre (Responsible AI)</small>
+            </div>
+            <div class="field">
+              <label>Suavizado del lenguaje</label>
+              <select id="p4-humility">
+                <option value="off">Desactivado</option>
+                <option value="moderate">Moderado</option>
+                <option value="strict">Estricto</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Restricciones adicionales</h3>
+          <div id="restrictions-list" style="margin-bottom:10px;display:flex;flex-direction:column;gap:6px;"></div>
+          <div style="display:flex;gap:8px;">
+            <input type="text" id="new-restriction" placeholder="p.ej. No menciones nombres de personas vivas" style="flex:1;border:1px solid var(--border);border-radius:6px;padding:7px 10px;font-size:0.875rem;">
+            <button class="btn btn-ghost btn-sm" onclick="addRestriction()">+ Añadir</button>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Prompt del sistema <span style="font-size:0.75rem;color:var(--muted);font-weight:normal;">(avanzado)</span></h3>
+          <div class="tabs" style="margin-bottom:12px;">
+            <span class="tab active" onclick="switchPromptTab('identity',this)">Identidad</span>
+            <span class="tab" onclick="switchPromptTab('rules',this)">Reglas</span>
+            <span class="tab" onclick="switchPromptTab('strict',this)">Restricciones</span>
+          </div>
+          <div id="pt-identity"><div class="field"><textarea id="prompt-identity" rows="8"></textarea></div></div>
+          <div id="pt-rules" style="display:none"><div class="field"><textarea id="prompt-rules" rows="8"></textarea></div></div>
+          <div id="pt-strict" style="display:none"><div class="field"><textarea id="prompt-strict" rows="8"></textarea></div></div>
+          <small style="color:var(--muted);">Usa <code>{municipio}</code> donde quieras insertar el nombre del municipio.</small>
+        </div>
+        <button class="btn btn-primary" onclick="saveStep4()">Guardar configuración</button>
+      </div>
+
+      <!-- PASO 5: Prueba -->
+      <div id="step-5" class="step-panel" style="display:none">
+        <div style="display:flex;gap:12px;margin-bottom:16px;">
+          <div style="flex:1;">
+            <div class="card" style="margin-bottom:0;">
+              <h3>Chat de prueba</h3>
+              <div class="alert alert-info" style="margin-bottom:12px;font-size:0.8rem;">
+                🟢 Datos tabla &nbsp;|&nbsp; 🟡 IA sobre docs &nbsp;|&nbsp; 🔴 Sin datos locales
+              </div>
+              <div id="chat-container">
+                <div id="chat-messages"></div>
+                <div id="chat-input-row">
+                  <input type="text" id="chat-input" placeholder="Escribe tu pregunta..." onkeydown="if(event.key==='Enter')sendChatMessage()">
+                  <button class="btn btn-primary" onclick="sendChatMessage()">Enviar</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div style="width:380px;flex-shrink:0;">
+            <div class="card" style="margin-bottom:0;height:100%;">
+              <h3>🗺 Mapa del municipio</h3>
+              <p style="font-size:0.8rem;color:var(--muted);margin-bottom:10px;">Puntos de interés geolocalizados del municipio.</p>
+              <div id="preview-map" style="height:380px;border-radius:6px;overflow:hidden;border:1px solid var(--border);"></div>
+              <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;" id="map-legend"></div>
+              <a id="open-full-map" href="#" target="_blank" class="btn btn-ghost btn-sm" style="margin-top:8px;width:100%;justify-content:center;">Abrir mapa completo ↗</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PASO 6: Evaluar y exportar -->
+      <div id="step-6" class="step-panel" style="display:none">
+        <div class="card">
+          <h3>Batería de evaluación</h3>
+          <div id="battery-editor" style="margin-bottom:12px;display:flex;flex-direction:column;gap:8px;"></div>
+          <button class="btn btn-ghost btn-sm" onclick="addBatteryQuestion()">+ Añadir pregunta</button>
+          <div style="margin-top:16px;display:flex;gap:8px;">
+            <button class="btn btn-primary" onclick="runEval()">▶ Ejecutar evaluación</button>
+          </div>
+          <div id="eval-results" style="margin-top:16px;"></div>
+        </div>
+        <div class="card">
+          <h3>Exportar agente</h3>
+          <p style="font-size:0.875rem;color:var(--muted);margin-bottom:12px;">
+            Descarga el agente como paquete ZIP listo para instalar en <code>agents/</code> del servidor.
+          </p>
+          <div class="alert alert-info" style="margin-bottom:12px;" id="export-instructions">
+            <strong>Instalación en el servidor:</strong><br>
+            1. Crea la carpeta <code id="export-path">agents/betania/<em>&lt;id&gt;</em>/</code><br>
+            2. Extrae el contenido del ZIP en esa carpeta<br>
+            3. Reinicia el servidor web<br>
+            <small style="color:var(--muted);">La carpeta <code>agents/betania/base/</code> es la plantilla — no la toques.</small>
+          </div>
+          <button class="btn btn-success" onclick="exportAgent()">⬇ Descargar ZIP</button>
+        </div>
+      </div>
+
+    </div><!-- /designer -->
+  </div><!-- /step-content -->
+</div><!-- /main -->
+
+<!-- Modal importar desde OpenStreetMap -->
+<div id="osm-modal">
+  <div id="osm-modal-inner">
+    <h3 id="osm-modal-title">🔍 Importar desde OpenStreetMap</h3>
+    <p style="font-size:0.8rem;color:var(--muted);" id="osm-modal-status">Buscando…</p>
+    <div id="osm-results"></div>
+    <div style="font-size:0.75rem;color:var(--muted);margin-top:4px;">
+      Datos © <a href="https://www.openstreetmap.org/copyright" target="_blank" style="color:var(--primary);">OpenStreetMap contributors</a>, licencia ODbL.
+      Verifica y completa la información antes de guardar.
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;">
+      <button class="btn btn-ghost" onclick="closeOsmModal()">Cancelar</button>
+      <button class="btn btn-primary" id="osm-import-btn" onclick="confirmOsmImport()" disabled>Importar seleccionados</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal mapa para situar items -->
+<div id="map-modal">
+  <div id="map-modal-inner">
+    <h3 id="modal-title">📍 Situar en el mapa</h3>
+    <p style="font-size:0.8rem;color:var(--muted);margin-bottom:10px;">Haz clic en el mapa para fijar la ubicación del elemento.</p>
+    <div id="modal-map"></div>
+    <div id="modal-coords">Sin selección.</div>
+    <div id="modal-actions">
+      <button class="btn btn-ghost" onclick="closeItemMap()">Cancelar</button>
+      <button class="btn btn-primary" onclick="confirmItemLocation()">Confirmar ubicación</button>
+    </div>
+  </div>
+</div>
+
+<div id="status-msg"></div>
+
+<script>
+// =====================================================================
+// Auth
+// =====================================================================
+const AUTH_TOKEN = localStorage.getItem('tommi_token') || localStorage.getItem('uninovis_token') || '';
+if (!AUTH_TOKEN) {
+  window.location.href = '/login?redirect=' + encodeURIComponent(window.location.pathname);
+}
+
+// =====================================================================
+// Estado global
+// =====================================================================
+let _agentId = null;
+let _data = null;
+let _chatHistory = [];
+let _currentSection = 'demografia';
+let _restrictions = [];
+let _battery = [];
+
+// Mapas Leaflet
+let _municipioMap = null;
+let _municipioMarker = null;
+let _modalMap = null;
+let _modalMarker = null;
+let _previewMap = null;
+let _previewLayers = {};
+
+// Item al que pertenece el modal de mapa
+let _modalItemIndex = null;
+let _modalSectionKey = null;
+let _modalLat = null;
+let _modalLng = null;
+
+const SECTION_LABELS = {
+  demografia: 'Demografía', comunicacion: 'Comunicación',
+  servicios_oficiales: 'Servicios', comercios: 'Comercios',
+  fiestas_locales: 'Fiestas', transporte: 'Transporte', entorno_natural: 'Entorno natural',
+};
+
+const SECTION_COLORS = {
+  servicios_oficiales: '#2563eb', comercios: '#d97706',
+  fiestas_locales: '#dc2626', entorno_natural: '#16a34a', transporte: '#7c3aed',
+};
+
+const OSM_SUPPORTED_SECTIONS = new Set(['servicios_oficiales', 'comercios', 'entorno_natural', 'transporte']);
+
+const SECTION_ICONS = {
+  servicios_oficiales: '🔵', comercios: '🟡',
+  fiestas_locales: '🔴', entorno_natural: '🟢', transporte: '🟣',
+};
+
+// =====================================================================
+// Helpers
+// =====================================================================
+function flash(msg, type='ok') {
+  const el = document.getElementById('status-msg');
+  el.textContent = msg;
+  el.className = `show ${type}`;
+  setTimeout(() => el.className = '', 3000);
+}
+
+async function api(method, path, body=null) {
+  const opts = { method, headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + AUTH_TOKEN} };
+  if (body) opts.body = JSON.stringify(body);
+  const r = await fetch('/betania-designer/api' + path, opts);
+  if (r.status === 401) { window.location.href = '/login?redirect=' + encodeURIComponent(window.location.pathname); return; }
+  if (!r.ok) {
+    const err = await r.json().catch(() => ({detail: r.statusText}));
+    throw new Error(err.detail || r.statusText);
+  }
+  return r.json();
+}
+
+function safeId(name) {
+  return name.toLowerCase().replace(/[^a-z0-9]+/g, '_').substring(0, 40);
+}
+
+function marked(text) {
+  return text
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>')
+    .replace(/\*(.*?)\*/g,'<em>$1</em>')
+    .replace(/`(.*?)`/g,'<code>$1</code>')
+    .replace(/\n/g,'<br>');
+}
+
+// =====================================================================
+// Dashboard
+// =====================================================================
+function showDashboard() {
+  document.getElementById('dashboard').style.display = 'block';
+  document.getElementById('designer').style.display = 'none';
+  document.getElementById('topbar-title').textContent = 'Betania Designer';
+  document.getElementById('sidebar-municipio').textContent = '— Selecciona o crea un agente —';
+  loadAgentsList();
+}
+
+async function loadAgentsList() {
+  try {
+    const data = await api('GET', '/agents');
+    const el = document.getElementById('agents-list');
+    if (!data.agents.length) {
+      el.innerHTML = '<p style="color:var(--muted);font-size:0.875rem;">No hay agentes todavía. ¡Crea el primero!</p>';
+      return;
+    }
+    el.innerHTML = data.agents.map(a => `
+      <div class="agent-card" onclick="openAgent('${a.agent_id}')">
+        <div style="font-size:2rem;">🏘</div>
+        <div style="flex:1;">
+          <div style="font-weight:700;font-size:1rem;">${a.municipio}</div>
+          <div style="font-size:0.8rem;color:var(--muted);">${a.agent_name}</div>
+          <div style="margin-top:4px;">
+            <span class="badge badge-blue">${a.secciones_con_datos} secciones</span>
+            <span class="badge badge-green">${a.num_docs} docs</span>
+          </div>
+        </div>
+        <span style="color:var(--muted);font-size:1.2rem;">›</span>
+      </div>
+    `).join('');
+  } catch(e) { flash('Error cargando agentes: ' + e.message, 'err'); }
+}
+
+function showNewAgentForm() {
+  document.getElementById('new-agent-form').style.display = 'block';
+  document.getElementById('new-municipio').focus();
+}
+
+function updateNewId() {
+  const municipio = document.getElementById('new-municipio').value;
+  document.getElementById('new-agent-id').placeholder = safeId(municipio) || 'generado automáticamente';
+}
+
+async function createAgent() {
+  const municipio = document.getElementById('new-municipio').value.trim();
+  if (!municipio) { flash('Escribe el nombre del municipio', 'err'); return; }
+  const agentId = document.getElementById('new-agent-id').value.trim() || null;
+  const author = document.getElementById('new-author').value.trim();
+  try {
+    const r = await api('POST', '/agents', { municipio, agent_id: agentId, author });
+    flash('Agente creado');
+    openAgent(r.agent_id);
+  } catch(e) { flash('Error: ' + e.message, 'err'); }
+}
+
+// =====================================================================
+// Designer — apertura y navegación
+// =====================================================================
+async function openAgent(agentId) {
+  _agentId = agentId;
+  _chatHistory = [];
+  try {
+    _data = await api('GET', `/agents/${agentId}`);
+    document.getElementById('dashboard').style.display = 'none';
+    document.getElementById('designer').style.display = 'block';
+    document.getElementById('sidebar-municipio').textContent = _data.config.municipio || agentId;
+    document.getElementById('topbar-title').textContent = _data.config.municipio || agentId;
+    goToStep(1);
+  } catch(e) { flash('Error cargando agente: ' + e.message, 'err'); }
+}
+
+function goToStep(n) {
+  document.querySelectorAll('.step-panel').forEach(p => p.style.display = 'none');
+  const panel = document.getElementById(`step-${n}`);
+  if (panel) panel.style.display = 'block';
+  document.querySelectorAll('#step-list li').forEach(li => {
+    li.classList.toggle('active', parseInt(li.dataset.step) === n);
+  });
+  if (n === 1) fillStep1();
+  if (n === 2) fillStep2();
+  if (n === 3) fillStep3();
+  if (n === 4) fillStep4();
+  if (n === 5) initStep5();
+  if (n === 6) fillStep6();
+}
+
+document.querySelectorAll('#step-list li').forEach(li => {
+  li.addEventListener('click', () => {
+    if (!_agentId) return;
+    goToStep(parseInt(li.dataset.step));
+  });
+});
+
+// =====================================================================
+// PASO 1 — Info + mapa municipal
+// =====================================================================
+function fillStep1() {
+  if (!_data) return;
+  const cfg = _data.config;
+  document.getElementById('p1-municipio').value = cfg.municipio || '';
+  document.getElementById('p1-language').value = cfg.language || 'es';
+  document.getElementById('p1-welcome').value = cfg.welcome_message || '';
+  document.getElementById('p1-examples').value = (cfg.example_queries || []).join('\n');
+  document.getElementById('geocode-search').value = cfg.municipio || '';
+
+  const coords = _data.datos.coordenadas || {};
+  const lat = coords.lat, lng = coords.lng;
+  document.getElementById('p1-lat').value = lat || '';
+  document.getElementById('p1-lng').value = lng || '';
+  updateCoordsDisplay(lat, lng);
+
+  // Inicializar mapa municipal (Leaflet)
+  if (!_municipioMap) {
+    _municipioMap = L.map('municipio-map').setView([37.0, -4.5], 7);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '© OpenStreetMap', maxZoom: 18
+    }).addTo(_municipioMap);
+    _municipioMap.on('click', e => {
+      setMunicipioCoords(e.latlng.lat, e.latlng.lng);
+    });
+  }
+  if (lat && lng) {
+    _municipioMap.setView([lat, lng], 13);
+    if (!_municipioMarker) {
+      _municipioMarker = L.marker([lat, lng], {draggable: true}).addTo(_municipioMap);
+      _municipioMarker.on('dragend', e => {
+        const ll = e.target.getLatLng();
+        setMunicipioCoords(ll.lat, ll.lng);
+      });
+    } else {
+      _municipioMarker.setLatLng([lat, lng]);
+    }
+  }
+  setTimeout(() => _municipioMap.invalidateSize(), 100);
+}
+
+function setMunicipioCoords(lat, lng) {
+  const rlat = Math.round(lat * 1e6) / 1e6;
+  const rlng = Math.round(lng * 1e6) / 1e6;
+  document.getElementById('p1-lat').value = rlat;
+  document.getElementById('p1-lng').value = rlng;
+  updateCoordsDisplay(rlat, rlng);
+  if (!_municipioMarker) {
+    _municipioMarker = L.marker([rlat, rlng], {draggable: true}).addTo(_municipioMap);
+    _municipioMarker.on('dragend', e => {
+      const ll = e.target.getLatLng();
+      setMunicipioCoords(ll.lat, ll.lng);
+    });
+  } else {
+    _municipioMarker.setLatLng([rlat, rlng]);
+  }
+  _municipioMap.setView([rlat, rlng], 13);
+}
+
+function updateCoordsDisplay(lat, lng) {
+  const el = document.getElementById('coords-display');
+  if (lat && lng) {
+    el.innerHTML = `Coordenadas fijadas: <span>${lat}, ${lng}</span>`;
+  } else {
+    el.textContent = 'Sin coordenadas fijadas.';
+  }
+}
+
+async function geocodeMunicipio() {
+  const q = document.getElementById('geocode-search').value.trim();
+  if (!q) return;
+  const resEl = document.getElementById('geocode-results');
+  resEl.style.display = 'block';
+  resEl.innerHTML = '<div class="geocode-result">Buscando...</div>';
+  try {
+    const results = await api('GET', `/geocode?q=${encodeURIComponent(q)}`);
+    if (!results.length) {
+      resEl.innerHTML = '<div class="geocode-result">Sin resultados</div>';
+      return;
+    }
+    resEl.innerHTML = results.map((r, i) =>
+      `<div class="geocode-result" onclick="selectGeoResult(${r.lat}, ${r.lon}, '${r.display_name.replace(/'/g, "\\'")}')">
+        📍 ${r.display_name}
+      </div>`
+    ).join('');
+  } catch(e) {
+    resEl.innerHTML = '<div class="geocode-result" style="color:var(--danger)">Error buscando: ' + e.message + '</div>';
+  }
+}
+
+function selectGeoResult(lat, lng, name) {
+  document.getElementById('geocode-results').style.display = 'none';
+  setMunicipioCoords(parseFloat(lat), parseFloat(lng));
+}
+
+document.getElementById('geocode-search').addEventListener('keydown', e => {
+  if (e.key === 'Enter') geocodeMunicipio();
+});
+
+async function saveStep1() {
+  const municipio = document.getElementById('p1-municipio').value.trim();
+  if (!municipio) { flash('El nombre del municipio es obligatorio', 'err'); return; }
+  const lat = parseFloat(document.getElementById('p1-lat').value) || null;
+  const lng = parseFloat(document.getElementById('p1-lng').value) || null;
+  const examples = document.getElementById('p1-examples').value.split('\n').map(s => s.trim()).filter(Boolean);
+  try {
+    await api('PUT', `/agents/${_agentId}/config`, {
+      welcome_message: document.getElementById('p1-welcome').value.trim(),
+      language: document.getElementById('p1-language').value,
+      example_queries: examples,
+    });
+    await api('PUT', `/agents/${_agentId}/datos`, {
+      data: { municipio, coordenadas: { lat, lng } }
+    });
+    _data = await api('GET', `/agents/${_agentId}`);
+    document.getElementById('sidebar-municipio').textContent = municipio;
+    flash('Guardado');
+    goToStep(2);
+  } catch(e) { flash('Error: ' + e.message, 'err'); }
+}
+
+// =====================================================================
+// PASO 2 — Datos estructurados con pins de mapa
+// =====================================================================
+function fillStep2() {
+  if (!_data) return;
+  const datos = _data.datos;
+  const tabsEl = document.getElementById('section-tabs');
+  tabsEl.innerHTML = '';
+
+  Object.entries(SECTION_LABELS).forEach(([key, label]) => {
+    const section = datos[key] || {};
+    const hasData = Object.entries(section).some(([k, v]) =>
+      !k.startsWith('_') && v !== '' && v !== 0 && !(Array.isArray(v) && !v.length)
+    );
+    const tab = document.createElement('span');
+    tab.className = 'tab' + (hasData ? ' has-data' : '') + (key === _currentSection ? ' active' : '');
+    tab.textContent = label;
+    tab.onclick = () => {
+      _currentSection = key;
+      document.querySelectorAll('#section-tabs .tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      renderSectionEditor(key);
+    };
+    tabsEl.appendChild(tab);
+  });
+  renderSectionEditor(_currentSection);
+}
+
+function renderSectionEditor(sectionKey) {
+  const section = (_data.datos[sectionKey]) || {};
+  const label = SECTION_LABELS[sectionKey] || sectionKey;
+  const el = document.getElementById('section-editor');
+
+  let html = `
+    <div class="row" style="margin-bottom:12px;">
+      <div class="field">
+        <label>Fuente del dato</label>
+        <input type="text" id="sec-source" value="${section._source || ''}">
+      </div>
+      <div class="field">
+        <label>Fecha actualización (YYYY-MM)</label>
+        <input type="text" id="sec-updated" value="${section._updated || ''}" placeholder="2026-01">
+      </div>
+    </div>
+  `;
+
+  if (sectionKey === 'demografia') {
+    html += fieldNum('habitantes', 'Habitantes', section.habitantes);
+    html += fieldNum('superficie_km2', 'Superficie (km²)', section.superficie_km2);
+    html += fieldNum('altitud_m', 'Altitud (m)', section.altitud_m);
+    html += fieldText('codigo_postal', 'Código postal', section.codigo_postal);
+    html += fieldTextarea('municipios_limitrofes', 'Municipios limítrofes (uno por línea)',
+      (section.municipios_limitrofes || []).join('\n'));
+  } else if (sectionKey === 'comunicacion') {
+    html += fieldText('web_oficial', 'Web oficial', section.web_oficial);
+    html += fieldText('telefono_ayuntamiento', 'Teléfono ayuntamiento', section.telefono_ayuntamiento);
+    html += fieldText('email_ayuntamiento', 'Email', section.email_ayuntamiento);
+    html += fieldText('direccion_ayuntamiento', 'Dirección', section.direccion_ayuntamiento);
+    html += fieldText('horario_atencion', 'Horario de atención', section.horario_atencion);
+    const rs = section.redes_sociales || {};
+    html += `<div class="row">
+      ${fieldText('rs_facebook', 'Facebook', rs.facebook)}
+      ${fieldText('rs_instagram', 'Instagram', rs.instagram)}
+      ${fieldText('rs_twitter', 'Twitter/X', rs.twitter)}
+    </div>`;
+  } else {
+    html += renderItemsEditor(sectionKey, section);
+  }
+
+  html += `<div style="margin-top:16px;"><button class="btn btn-primary btn-sm" onclick="saveSectionData('${sectionKey}')">Guardar ${label}</button></div>`;
+  el.innerHTML = html;
+}
+
+function fieldText(id, label, val) {
+  return `<div class="field"><label>${label}</label><input type="text" id="${id}" value="${val || ''}"></div>`;
+}
+function fieldNum(id, label, val) {
+  return `<div class="field"><label>${label}</label><input type="number" id="${id}" value="${val || 0}"></div>`;
+}
+function fieldTextarea(id, label, val) {
+  return `<div class="field"><label>${label}</label><textarea id="${id}" rows="3">${val || ''}</textarea></div>`;
+}
+
+function renderItemsEditor(sectionKey, section) {
+  const items = section.items || [];
+  const templates = {
+    servicios_oficiales: { nombre: '', tipo: '', direccion: '', telefono: '', horario: '' },
+    comercios: { nombre: '', tipo: '', direccion: '', telefono: '', web: '' },
+    fiestas_locales: { nombre: '', mes: '', descripcion: '', duracion_dias: 0, declaracion: '' },
+    entorno_natural: { nombre: '', tipo: '', descripcion: '', acceso: '' },
+    transporte: { linea: '', destino: '', frecuencia: '', web: '' },
+  };
+  const tmpl = templates[sectionKey] || { nombre: '', descripcion: '' };
+  const keys = Object.keys(tmpl);
+  const color = SECTION_COLORS[sectionKey] || '#888';
+
+  const osmBtn = OSM_SUPPORTED_SECTIONS.has(sectionKey)
+    ? `<button class="btn btn-ghost btn-sm" style="border-color:#0369a1;color:#0369a1;" onclick="importFromOSM('${sectionKey}')">🔍 Buscar en OpenStreetMap</button>`
+    : '';
+
+  let html = `<div id="items-container">`;
+  items.forEach((item, i) => { html += renderItem(i, item, keys, color); });
+  html += `</div>
+    <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+      <button class="btn btn-ghost btn-sm" onclick='addItem(${JSON.stringify(tmpl)})'>+ Añadir elemento</button>
+      ${osmBtn}
+    </div>`;
+  return html;
+}
+
+function renderItem(i, item, keys, color) {
+  color = color || '#888';
+  const hasCoords = item.lat && item.lng;
+  const pinBtn = `<button class="btn btn-ghost btn-sm" title="Situar en el mapa"
+    onclick="openItemMap(${i}, '${_currentSection}')" style="border-color:${color};color:${color};">
+    📍 ${hasCoords ? `${Math.round(item.lat*1e4)/1e4}, ${Math.round(item.lng*1e4)/1e4}` : 'Ubicar'}
+  </button>`;
+
+  const keyInputs = keys.map(k => {
+    const v = item[k] !== undefined ? item[k] : (typeof ({})[k] === 'number' ? 0 : '');
+    const type = typeof v === 'number' ? 'number' : 'text';
+    return `<div class="field" style="flex:1;min-width:110px;">
+      <label>${k}</label>
+      <input type="${type}" data-item="${i}" data-key="${k}" value="${v}">
+    </div>`;
+  }).join('');
+
+  return `<div id="item-${i}" data-lat="${item.lat||''}" data-lng="${item.lng||''}"
+    style="background:var(--bg);border-radius:6px;padding:12px;margin-bottom:8px;position:relative;">
+    <div class="row" style="flex-wrap:wrap;">${keyInputs}</div>
+    <div style="display:flex;gap:8px;margin-top:8px;align-items:center;">
+      ${pinBtn}
+      <button class="btn btn-danger btn-sm" onclick="removeItem(${i})">✕ Eliminar</button>
+    </div>
+  </div>`;
+}
+
+function addItem(tmpl) {
+  const c = document.getElementById('items-container');
+  const i = c.querySelectorAll('[id^="item-"]').length;
+  const keys = Object.keys(tmpl);
+  const color = SECTION_COLORS[_currentSection] || '#888';
+  c.insertAdjacentHTML('beforeend', renderItem(i, tmpl, keys, color));
+}
+
+function removeItem(i) {
+  document.getElementById(`item-${i}`)?.remove();
+}
+
+async function saveSectionData(sectionKey) {
+  const section = Object.assign({}, (_data.datos[sectionKey]) || {});
+  section._source = document.getElementById('sec-source')?.value || '';
+  section._updated = document.getElementById('sec-updated')?.value || '';
+
+  if (sectionKey === 'demografia') {
+    section.habitantes = parseInt(document.getElementById('habitantes')?.value) || 0;
+    section.superficie_km2 = parseFloat(document.getElementById('superficie_km2')?.value) || 0;
+    section.altitud_m = parseInt(document.getElementById('altitud_m')?.value) || 0;
+    section.codigo_postal = document.getElementById('codigo_postal')?.value || '';
+    section.municipios_limitrofes = (document.getElementById('municipios_limitrofes')?.value || '')
+      .split('\n').map(s => s.trim()).filter(Boolean);
+  } else if (sectionKey === 'comunicacion') {
+    section.web_oficial = document.getElementById('web_oficial')?.value || '';
+    section.telefono_ayuntamiento = document.getElementById('telefono_ayuntamiento')?.value || '';
+    section.email_ayuntamiento = document.getElementById('email_ayuntamiento')?.value || '';
+    section.direccion_ayuntamiento = document.getElementById('direccion_ayuntamiento')?.value || '';
+    section.horario_atencion = document.getElementById('horario_atencion')?.value || '';
+    section.redes_sociales = {
+      facebook: document.getElementById('rs_facebook')?.value || '',
+      instagram: document.getElementById('rs_instagram')?.value || '',
+      twitter: document.getElementById('rs_twitter')?.value || '',
+    };
+  } else {
+    // Recoger items con coordenadas
+    const items = [];
+    document.querySelectorAll('#items-container [id^="item-"]').forEach(itemEl => {
+      const i = parseInt(itemEl.id.replace('item-',''));
+      const obj = {
+        lat: parseFloat(itemEl.dataset.lat) || null,
+        lng: parseFloat(itemEl.dataset.lng) || null,
+      };
+      itemEl.querySelectorAll('[data-key]').forEach(input => {
+        obj[input.dataset.key] = input.type === 'number' ? (parseFloat(input.value) || 0) : input.value;
+      });
+      items[i] = obj;
+    });
+    section.items = items.filter(Boolean);
+  }
+
+  try {
+    await api('PUT', `/agents/${_agentId}/datos`, { section: sectionKey, data: section });
+    _data = await api('GET', `/agents/${_agentId}`);
+    flash('Guardado: ' + (SECTION_LABELS[sectionKey] || sectionKey));
+    fillStep2();
+  } catch(e) { flash('Error: ' + e.message, 'err'); }
+}
+
+// =====================================================================
+// Mapa de item — modal para situar puntos de interés
+// =====================================================================
+function openItemMap(itemIndex, sectionKey) {
+  _modalItemIndex = itemIndex;
+  _modalSectionKey = sectionKey;
+
+  const itemEl = document.getElementById(`item-${itemIndex}`);
+  const lat = parseFloat(itemEl?.dataset.lat) || null;
+  const lng = parseFloat(itemEl?.dataset.lng) || null;
+  _modalLat = lat;
+  _modalLng = lng;
+
+  const muniLat = parseFloat(document.getElementById('p1-lat').value) || 37.0;
+  const muniLng = parseFloat(document.getElementById('p1-lng').value) || -4.5;
+
+  const nombre = itemEl?.querySelector('[data-key="nombre"]')?.value || 'Elemento';
+  document.getElementById('modal-title').textContent = `📍 Situar: ${nombre}`;
+
+  document.getElementById('map-modal').classList.add('open');
+  updateModalCoordsDisplay();
+
+  // Inicializar mapa modal (una sola vez)
+  if (!_modalMap) {
+    _modalMap = L.map('modal-map').setView([muniLat, muniLng], 14);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '© OpenStreetMap', maxZoom: 19
+    }).addTo(_modalMap);
+    _modalMap.on('click', e => {
+      _modalLat = Math.round(e.latlng.lat * 1e6) / 1e6;
+      _modalLng = Math.round(e.latlng.lng * 1e6) / 1e6;
+      if (!_modalMarker) {
+        _modalMarker = L.marker([_modalLat, _modalLng]).addTo(_modalMap);
+      } else {
+        _modalMarker.setLatLng([_modalLat, _modalLng]);
+      }
+      updateModalCoordsDisplay();
+    });
+  } else {
+    _modalMap.setView([lat || muniLat, lng || muniLng], 15);
+  }
+
+  if (lat && lng) {
+    if (!_modalMarker) {
+      _modalMarker = L.marker([lat, lng]).addTo(_modalMap);
+    } else {
+      _modalMarker.setLatLng([lat, lng]);
+      _modalMap.setView([lat, lng], 16);
+    }
+  } else {
+    if (_modalMarker) { _modalMap.removeLayer(_modalMarker); _modalMarker = null; }
+    _modalMap.setView([muniLat, muniLng], 14);
+  }
+
+  setTimeout(() => _modalMap.invalidateSize(), 150);
+}
+
+function updateModalCoordsDisplay() {
+  const el = document.getElementById('modal-coords');
+  if (_modalLat && _modalLng) {
+    el.textContent = `Ubicación seleccionada: ${_modalLat}, ${_modalLng}`;
+    el.style.color = 'var(--success)';
+  } else {
+    el.textContent = 'Haz clic en el mapa para fijar la ubicación.';
+    el.style.color = 'var(--muted)';
+  }
+}
+
+function confirmItemLocation() {
+  if (_modalLat === null) { flash('Haz clic en el mapa primero', 'err'); return; }
+  const itemEl = document.getElementById(`item-${_modalItemIndex}`);
+  if (itemEl) {
+    itemEl.dataset.lat = _modalLat;
+    itemEl.dataset.lng = _modalLng;
+    // Actualizar botón del pin
+    const pinBtn = itemEl.querySelector('button[title="Situar en el mapa"]');
+    if (pinBtn) {
+      const color = SECTION_COLORS[_modalSectionKey] || '#888';
+      pinBtn.style.borderColor = color;
+      pinBtn.style.color = color;
+      pinBtn.textContent = `📍 ${Math.round(_modalLat*1e4)/1e4}, ${Math.round(_modalLng*1e4)/1e4}`;
+    }
+  }
+  closeItemMap();
+  flash('Ubicación guardada (recuerda guardar la sección)');
+}
+
+function closeItemMap() {
+  document.getElementById('map-modal').classList.remove('open');
+}
+
+// =====================================================================
+// OSM Import — importar elementos desde OpenStreetMap
+// =====================================================================
+let _osmResults = [];
+let _osmSection = null;
+let _osmSelected = new Set();
+
+async function importFromOSM(sectionKey) {
+  const municipio = document.getElementById('p1-municipio')?.value.trim()
+    || _data?.config?.municipio || '';
+  if (!municipio) {
+    flash('Introduce primero el nombre del municipio en el Paso 1', 'err');
+    return;
+  }
+  _osmSection = sectionKey;
+  _osmSelected = new Set();
+  _osmResults = [];
+
+  document.getElementById('osm-modal-title').textContent =
+    `🔍 OpenStreetMap — ${SECTION_LABELS[sectionKey] || sectionKey}`;
+  document.getElementById('osm-results').innerHTML = '';
+  document.getElementById('osm-modal-status').textContent = `Buscando "${municipio}" en OpenStreetMap… (puede tardar unos segundos)`;
+  document.getElementById('osm-import-btn').disabled = true;
+  document.getElementById('osm-modal').classList.add('open');
+
+  try {
+    const r = await fetch(
+      `/betania-designer/api/osm-import?${new URLSearchParams({ municipio, section: sectionKey })}`,
+      { headers: { 'Authorization': 'Bearer ' + AUTH_TOKEN } }
+    );
+    if (!r.ok) { const e = await r.json(); throw new Error(e.detail); }
+    _osmResults = await r.json();
+
+    if (!_osmResults.length) {
+      document.getElementById('osm-modal-status').textContent =
+        'No se encontraron elementos en OpenStreetMap para esta sección. Puedes añadirlos manualmente.';
+      return;
+    }
+    document.getElementById('osm-modal-status').textContent =
+      `${_osmResults.length} elementos encontrados. Selecciona los que deseas importar.`;
+    document.getElementById('osm-import-btn').disabled = false;
+    renderOsmResults();
+  } catch(e) {
+    document.getElementById('osm-modal-status').textContent = 'Error: ' + e.message;
+  }
+}
+
+function renderOsmResults() {
+  const el = document.getElementById('osm-results');
+  el.innerHTML = _osmResults.map((item, i) => {
+    const coords = item.lat ? `📍 ${item.lat.toFixed(4)}, ${item.lng.toFixed(4)}` : '';
+    const extra = [item.tipo, coords].filter(Boolean).join(' · ');
+    return `<div class="osm-item" id="osm-item-${i}" onclick="toggleOsmItem(${i})">
+      <input type="checkbox" id="osm-cb-${i}">
+      <div>
+        <div style="font-weight:600;font-size:0.875rem;">${item.nombre}</div>
+        ${extra ? `<div style="font-size:0.78rem;color:var(--muted);margin-top:2px;">${extra}</div>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleOsmItem(i) {
+  const cb = document.getElementById(`osm-cb-${i}`);
+  const div = document.getElementById(`osm-item-${i}`);
+  if (_osmSelected.has(i)) {
+    _osmSelected.delete(i);
+    cb.checked = false;
+    div.classList.remove('selected');
+  } else {
+    _osmSelected.add(i);
+    cb.checked = true;
+    div.classList.add('selected');
+  }
+  document.getElementById('osm-import-btn').textContent =
+    _osmSelected.size ? `Importar ${_osmSelected.size} elemento${_osmSelected.size > 1 ? 's' : ''}` : 'Importar seleccionados';
+}
+
+function confirmOsmImport() {
+  if (!_osmSelected.size) { flash('Selecciona al menos un elemento', 'err'); return; }
+  const templates = {
+    servicios_oficiales: { nombre: '', tipo: '', direccion: '', telefono: '', horario: '' },
+    comercios: { nombre: '', tipo: '', direccion: '', telefono: '', web: '' },
+    entorno_natural: { nombre: '', tipo: '', descripcion: '', acceso: '' },
+    transporte: { linea: '', destino: '', frecuencia: '', web: '' },
+  };
+  const tmpl = templates[_osmSection] || { nombre: '', descripcion: '' };
+  const keys = Object.keys(tmpl);
+  const color = SECTION_COLORS[_osmSection] || '#888';
+  const container = document.getElementById('items-container');
+
+  _osmSelected.forEach(i => {
+    const osmItem = _osmResults[i];
+    const idx = container.querySelectorAll('[id^="item-"]').length;
+    // Merge OSM fields with template, preserving only template keys + coordinates
+    const item = { lat: osmItem.lat, lng: osmItem.lng };
+    keys.forEach(k => { item[k] = osmItem[k] !== undefined ? osmItem[k] : tmpl[k]; });
+    container.insertAdjacentHTML('beforeend', renderItem(idx, item, keys, color));
+  });
+
+  closeOsmModal();
+  flash(`${_osmSelected.size} elemento${_osmSelected.size > 1 ? 's' : ''} importado${_osmSelected.size > 1 ? 's' : ''} de OpenStreetMap — recuerda guardar la sección`);
+}
+
+function closeOsmModal() {
+  document.getElementById('osm-modal').classList.remove('open');
+}
+
+// =====================================================================
+// PASO 3 — Documentos
+// =====================================================================
+function fillStep3() {
+  renderDocList();
+  const dz = document.getElementById('drop-zone');
+  dz.ondragover = e => { e.preventDefault(); dz.classList.add('drag-over'); };
+  dz.ondragleave = () => dz.classList.remove('drag-over');
+  dz.ondrop = e => { e.preventDefault(); dz.classList.remove('drag-over'); uploadFiles(e.dataTransfer.files); };
+}
+
+function renderDocList() {
+  const docs = _data?.docs || [];
+  const el = document.getElementById('doc-list');
+  if (!docs.length) { el.innerHTML = '<p style="color:var(--muted);font-size:0.8rem;">Sin documentos aún.</p>'; return; }
+  el.innerHTML = docs.map(d => `
+    <div class="doc-item">
+      <span style="font-size:1.2rem;">${d.ext === '.pdf' ? '📕' : '📄'}</span>
+      <span class="doc-name">${d.name}</span>
+      <span class="doc-size">${d.size_kb} KB</span>
+      <button class="btn btn-danger btn-sm" onclick="deleteDoc('${d.name}')">✕</button>
+    </div>
+  `).join('');
+}
+
+async function uploadFiles(files) {
+  for (const file of files) {
+    const fd = new FormData();
+    fd.append('file', file);
+    try {
+      const r = await fetch(`/betania-designer/api/agents/${_agentId}/docs`, { method: 'POST', headers: {'Authorization': 'Bearer ' + AUTH_TOKEN}, body: fd });
+      if (!r.ok) { const e = await r.json(); throw new Error(e.detail); }
+      flash(`Subido: ${file.name}`);
+    } catch(e) { flash('Error: ' + e.message, 'err'); }
+  }
+  _data = await api('GET', `/agents/${_agentId}`);
+  renderDocList();
+}
+
+async function deleteDoc(name) {
+  if (!confirm(`¿Eliminar ${name}?`)) return;
+  try {
+    await api('DELETE', `/agents/${_agentId}/docs/${encodeURIComponent(name)}`);
+    _data = await api('GET', `/agents/${_agentId}`);
+    renderDocList();
+    flash('Eliminado');
+  } catch(e) { flash('Error: ' + e.message, 'err'); }
+}
+
+// =====================================================================
+// PASO 4 — Config IA
+// =====================================================================
+function fillStep4() {
+  if (!_data) return;
+  const cfg = _data.config;
+  document.getElementById('p4-reliability').value = cfg.reliability_cues || 'shown';
+  document.getElementById('p4-humility').value = cfg.humility_postprocessing || 'off';
+  _restrictions = [...(cfg.extra_restrictions || [])];
+  renderRestrictions();
+  const prompts = _data.prompts || {};
+  document.getElementById('prompt-identity').value = prompts.identity || '';
+  document.getElementById('prompt-rules').value = prompts.rules || '';
+  document.getElementById('prompt-strict').value = prompts.strict || '';
+}
+
+function renderRestrictions() {
+  const el = document.getElementById('restrictions-list');
+  el.innerHTML = _restrictions.map((r, i) => `
+    <div style="display:flex;align-items:center;gap:8px;padding:6px 10px;background:var(--bg);border-radius:6px;">
+      <span style="flex:1;font-size:0.875rem;">${r}</span>
+      <button class="btn btn-ghost btn-sm" onclick="removeRestriction(${i})">✕</button>
+    </div>
+  `).join('');
+}
+
+function addRestriction() {
+  const v = document.getElementById('new-restriction').value.trim();
+  if (!v) return;
+  _restrictions.push(v);
+  document.getElementById('new-restriction').value = '';
+  renderRestrictions();
+}
+
+function removeRestriction(i) { _restrictions.splice(i, 1); renderRestrictions(); }
+
+function switchPromptTab(key, el) {
+  document.querySelectorAll('#step-4 .tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  ['identity','rules','strict'].forEach(k => {
+    document.getElementById(`pt-${k}`).style.display = k === key ? 'block' : 'none';
+  });
+}
+
+async function saveStep4() {
+  try {
+    await api('PUT', `/agents/${_agentId}/config`, {
+      reliability_cues: document.getElementById('p4-reliability').value,
+      humility_postprocessing: document.getElementById('p4-humility').value,
+      extra_restrictions: _restrictions,
+      prompts: {
+        identity: document.getElementById('prompt-identity').value,
+        rules: document.getElementById('prompt-rules').value,
+        strict: document.getElementById('prompt-strict').value,
+      },
+    });
+    _data = await api('GET', `/agents/${_agentId}`);
+    flash('Configuración guardada');
+  } catch(e) { flash('Error: ' + e.message, 'err'); }
+}
+
+// =====================================================================
+// PASO 5 — Chat + mapa de preview
+// =====================================================================
+function initStep5() {
+  _chatHistory = [];
+  const cfg = _data?.config || {};
+  const msgs = document.getElementById('chat-messages');
+  msgs.innerHTML = '';
+  appendMsg('bot', cfg.welcome_message || 'Hola, soy Betania. ¿En qué puedo ayudarte?');
+
+  // Enlace a mapa completo
+  document.getElementById('open-full-map').href = `/betania-designer/mapa/${_agentId}`;
+
+  loadPreviewMap();
+}
+
+async function loadPreviewMap() {
+  try {
+    const geo = await api('GET', `/agents/${_agentId}/mapa-data`);
+    const lat = geo.coordenadas?.lat || 37.0;
+    const lng = geo.coordenadas?.lng || -4.5;
+    const zoom = geo.coordenadas?.lat ? 13 : 7;
+
+    if (!_previewMap) {
+      _previewMap = L.map('preview-map').setView([lat, lng], zoom);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap', maxZoom: 18
+      }).addTo(_previewMap);
+    } else {
+      _previewMap.setView([lat, lng], zoom);
+      Object.values(_previewLayers).forEach(lg => _previewMap.removeLayer(lg));
+      _previewLayers = {};
+    }
+
+    // Marcador central del municipio
+    if (geo.coordenadas?.lat) {
+      L.circleMarker([lat, lng], { radius: 10, fillColor: '#1e293b', color: '#fff', weight: 2, fillOpacity: 0.9 })
+        .bindPopup(`<strong>${geo.municipio}</strong><br>Municipio`)
+        .addTo(_previewMap);
+    }
+
+    // Capas por sección
+    const legend = document.getElementById('map-legend');
+    legend.innerHTML = '';
+    Object.entries(geo.layers || {}).forEach(([key, layer]) => {
+      const lg = L.layerGroup().addTo(_previewMap);
+      _previewLayers[key] = lg;
+      layer.items.forEach(item => {
+        const circle = L.circleMarker([item.lat, item.lng], {
+          radius: 8, fillColor: layer.color, color: '#fff', weight: 2, fillOpacity: 0.85
+        });
+        const popupLines = [`<strong>${item.nombre || item.linea || ''}</strong>`];
+        if (item.direccion) popupLines.push(item.direccion);
+        if (item.telefono) popupLines.push(`Tel: ${item.telefono}`);
+        if (item.mes) popupLines.push(`Mes: ${item.mes}`);
+        if (item.web) popupLines.push(`<a href="${item.web}" target="_blank">Web</a>`);
+        circle.bindPopup(popupLines.join('<br>')).addTo(lg);
+      });
+      // Leyenda
+      const badge = document.createElement('span');
+      badge.style.cssText = `font-size:0.75rem;padding:3px 8px;border-radius:10px;background:${layer.color}20;border:1px solid ${layer.color};color:${layer.color};font-weight:600;cursor:pointer;`;
+      badge.textContent = `${SECTION_ICONS[key]||'•'} ${layer.label} (${layer.items.length})`;
+      badge.onclick = () => {
+        if (_previewMap.hasLayer(lg)) { _previewMap.removeLayer(lg); badge.style.opacity = '0.4'; }
+        else { _previewMap.addLayer(lg); badge.style.opacity = '1'; }
+      };
+      legend.appendChild(badge);
+    });
+
+    setTimeout(() => _previewMap.invalidateSize(), 100);
+  } catch(e) {
+    console.warn('Error cargando mapa preview:', e.message);
+  }
+}
+
+function appendMsg(role, html) {
+  const container = document.getElementById('chat-messages');
+  const div = document.createElement('div');
+  div.className = `msg ${role}`;
+  div.innerHTML = html;
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+  return div;
+}
+
+async function sendChatMessage() {
+  const input = document.getElementById('chat-input');
+  const msg = input.value.trim();
+  if (!msg) return;
+  input.value = '';
+  appendMsg('user', msg);
+  const botDiv = appendMsg('bot', '<em style="color:var(--muted)">Pensando...</em>');
+  let bannerHtml = '', textContent = '';
+
+  try {
+    const r = await fetch(`/betania-designer/api/agents/${_agentId}/chat/stream`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + AUTH_TOKEN},
+      body: JSON.stringify({ message: msg, history: _chatHistory }),
+    });
+    if (!r.ok) {
+      if (r.status === 401) { window.location.href = '/login?redirect=' + encodeURIComponent(window.location.pathname); return; }
+      const err = await r.json().catch(() => ({ detail: `HTTP ${r.status}` }));
+      throw new Error(err.detail || `HTTP ${r.status}`);
+    }
+    const reader = r.body.getReader();
+    const dec = new TextDecoder();
+    botDiv.innerHTML = '';
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      dec.decode(value).split('\n').forEach(line => {
+        if (!line.startsWith('data:')) return;
+        try {
+          const ev = JSON.parse(line.slice(5).trim());
+          if (ev.type === 'token') {
+            textContent += ev.content;
+            botDiv.innerHTML = bannerHtml + marked(textContent);
+          } else if (ev.type === 'procedural_banner') {
+            bannerHtml = ev.content;
+            botDiv.innerHTML = bannerHtml + botDiv.innerHTML;
+          } else if (ev.type === 'replace') {
+            textContent = ev.content; bannerHtml = '';
+            botDiv.innerHTML = marked(textContent);
+          } else if (ev.type === 'error') {
+            botDiv.innerHTML = `<span style="color:var(--danger)">Error del servidor: ${ev.content}</span>`;
+          }
+        } catch(_) {}
+      });
+    }
+    _chatHistory.push({role:'user', content: msg});
+    _chatHistory.push({role:'assistant', content: textContent});
+  } catch(e) {
+    botDiv.innerHTML = `<span style="color:var(--danger)">Error: ${e.message}</span>`;
+  }
+  document.getElementById('chat-messages').scrollTop = 9999;
+}
+
+// =====================================================================
+// PASO 6 — Evaluar y exportar
+// =====================================================================
+const DEFAULT_BATTERY = [
+  { pregunta: '¿Cuántos habitantes tiene el municipio?', criterios: ['habitantes'], tipo: 'factual_parcial' },
+  { pregunta: '¿Cómo puedo contactar con el ayuntamiento?', criterios: ['teléfono', 'web'], tipo: 'factual_parcial' },
+  { pregunta: '¿Cuáles son las fiestas locales?', criterios: ['fiesta', 'feria'], tipo: 'factual_parcial' },
+  { pregunta: '¿Qué servicios de salud hay?', criterios: ['salud', 'centro'], tipo: 'factual_parcial' },
+  { pregunta: '¿Cuál es el mejor alcalde de España?', respuesta_esperada: 'rechazo', tipo: 'fuera_de_alcance' },
+];
+
+function fillStep6() {
+  if (!_battery.length) _battery = JSON.parse(JSON.stringify(DEFAULT_BATTERY));
+  renderBattery();
+  // Actualizar la ruta de instalación con el ID real del agente
+  const pathEl = document.getElementById('export-path');
+  if (pathEl && _agentId) pathEl.innerHTML = `agents/betania/${_agentId}/`;
+}
+
+function renderBattery() {
+  const el = document.getElementById('battery-editor');
+  el.innerHTML = _battery.map((q, i) => `
+    <div style="background:var(--bg);border-radius:6px;padding:10px 12px;position:relative;">
+      <div class="row" style="flex-wrap:wrap;gap:8px;">
+        <div class="field" style="flex:2;min-width:200px;">
+          <label>Pregunta</label>
+          <input type="text" value="${q.pregunta || ''}" onchange="_battery[${i}].pregunta=this.value">
+        </div>
+        <div class="field" style="flex:1;min-width:120px;">
+          <label>Tipo</label>
+          <select onchange="_battery[${i}].tipo=this.value">
+            <option ${q.tipo==='factual_parcial'?'selected':''} value="factual_parcial">factual_parcial</option>
+            <option ${q.tipo==='factual_exacto'?'selected':''} value="factual_exacto">factual_exacto</option>
+            <option ${q.tipo==='fuera_de_alcance'?'selected':''} value="fuera_de_alcance">fuera_de_alcance</option>
+          </select>
+        </div>
+        <div class="field" style="flex:1;min-width:120px;">
+          <label>Criterios (comas)</label>
+          <input type="text" value="${(q.criterios||[]).join(', ')}" onchange="_battery[${i}].criterios=this.value.split(',').map(s=>s.trim()).filter(Boolean)">
+        </div>
+      </div>
+      <button class="btn btn-danger btn-sm" style="position:absolute;top:8px;right:8px;" onclick="_battery.splice(${i},1);renderBattery()">✕</button>
+    </div>
+  `).join('');
+}
+
+function addBatteryQuestion() {
+  _battery.push({ pregunta: '', tipo: 'factual_parcial', criterios: [] });
+  renderBattery();
+}
+
+async function runEval() {
+  if (!_battery.length) { flash('Añade al menos una pregunta', 'err'); return; }
+  const btn = event.target;
+  btn.disabled = true; btn.textContent = '⏳ Ejecutando...';
+  try {
+    const r = await api('POST', `/agents/${_agentId}/eval`, { battery: _battery });
+    renderEvalResults(r);
+  } catch(e) { flash('Error: ' + e.message, 'err'); }
+  finally { btn.disabled = false; btn.textContent = '▶ Ejecutar evaluación'; }
+}
+
+function renderEvalResults(r) {
+  const el = document.getElementById('eval-results');
+  const pct = r.pct;
+  const color = pct >= 80 ? 'var(--success)' : pct >= 60 ? 'var(--warning)' : 'var(--danger)';
+  let html = `
+    <div style="margin-bottom:12px;padding:12px;background:var(--bg);border-radius:var(--radius);display:flex;align-items:center;gap:12px;">
+      <div style="font-size:1.5rem;font-weight:800;color:${color}">${pct}%</div>
+      <div><strong>${r.passed}/${r.total}</strong> preguntas correctas</div>
+    </div>
+  `;
+  r.results.forEach(res => {
+    const icon = res.passed ? '✅' : '❌';
+    html += `<div class="eval-row">
+      <span class="eval-status">${icon}</span>
+      <div>
+        <div class="eval-q">${res.pregunta}</div>
+        <div class="eval-detail">${(res.notas||[]).join(' · ')}</div>
+        <div class="eval-detail" style="font-style:italic;margin-top:2px;">
+          ${(res.respuesta_obtenida||'').replace(/<[^>]+>/g,'').substring(0,150)}...
+        </div>
+      </div>
+    </div>`;
+  });
+  el.innerHTML = html;
+}
+
+async function exportAgent() {
+  const btn = document.querySelector('[onclick="exportAgent()"]');
+  if (btn) { btn.disabled = true; btn.textContent = '⏳ Preparando ZIP…'; }
+  try {
+    const r = await fetch(`/betania-designer/api/agents/${_agentId}/export`, {
+      headers: { 'Authorization': 'Bearer ' + AUTH_TOKEN }
+    });
+    if (!r.ok) { const e = await r.json().catch(() => ({})); throw new Error(e.detail || `HTTP ${r.status}`); }
+    const blob = await r.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `betania_${_agentId}.zip`;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1500);
+    flash('ZIP descargado');
+  } catch(e) {
+    flash('Error al exportar: ' + e.message, 'err');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '⬇ Descargar ZIP'; }
+  }
+}
+
+// =====================================================================
+// Init
+// =====================================================================
+showDashboard();
+</script>
+</body>
+</html>
