@@ -818,7 +818,7 @@ function filteredEvents() {
     else if (activeCatFilter === 'all_external') catOk = evCats.some(c => EXTERNAL_CATS.includes(c));
     else catOk = evCats.includes(activeCatFilter);
 
-    let evUnis = e.universities || (e.university ? [e.university] : []);
+    let evUnis = eventUnis(e);
     let uniOk = activeUniFilter === 'all' || evUnis.includes(activeUniFilter);
 
     if (!showPast && e.end_date) {
@@ -1135,7 +1135,7 @@ function timedBlockHTML(item) {
   const cls = CAT_CSS_CLASS(ev.category);
   const isCat = ev.source === 'catalogue';
   const displayName = isCat ? catalogueLabel(ev) : ev.name;
-  const uniList = ev.universities || (ev.university ? [ev.university] : []);
+  const uniList = eventUnis(ev);
   const uni = uniList.length ? ' (' + uniList.join(', ') + ')' : '';
   const widthPct = 100 / totalLanes;
   const leftPct = widthPct * lane;
@@ -1155,7 +1155,7 @@ function chipHTML(ev, date) {
   const t = date ? sliceTimeLabel(daySlice(ev, seg, date))
                  : (ev.start_date && !ev.all_day && !ev.date_tbc ? fmtTime(ev.start_date, evTZ(ev)) : '');
   const timeLabel = t ? t + ' ' : '';
-  const uniList = ev.universities || (ev.university ? [ev.university] : []);
+  const uniList = eventUnis(ev);
   const uni = uniList.length ? ' (' + uniList.join(', ') + ')' : '';
   const displayName = isCat ? catalogueLabel(ev) : ev.name;
   const shortName = displayName.length > 22 ? displayName.slice(0, 20) + '...' : displayName;
@@ -1358,7 +1358,7 @@ function renderList() {
     html += `<td style="white-space:nowrap;">${ev.date_tbc && !ev.end_date ? '&mdash;' : fmtShort(ev.end_date, ev.all_day, tz)}</td>`;
     html += `<td>${ev.date_tbc ? '<span class="tbc-badge">TBC</span> ' : ''}${isCat ? 'Synchronised ' : ''}<strong>${esc(ev.name)}</strong></td>`;
     html += `<td>${(ev.categories && ev.categories.length ? ev.categories : (ev.category ? [ev.category] : [])).map(c => `<span class="cat-badge ${CAT_CSS_CLASS(c)}">${esc(c)}</span>`).join(' ')}</td>`;
-    html += `<td>${esc((ev.universities || (ev.university ? [ev.university] : [])).join(', '))}</td>`;
+    html += `<td>${esc(eventUnis(ev).join(', '))}</td>`;
     html += `<td><span class="type-badge${eType==='Virtual'?' virtual':''}">${esc(eType)}</span></td>`;
     html += `<td style="font-size:0.8rem;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${isCat ? '<span class="catalogue-badge">Agora</span>' : esc(locDisplay)}</td>`;
     html += '</tr>';
@@ -1444,7 +1444,7 @@ function showDetail(id) {
     <div class="detail-field"><div class="dl">Category/ies</div><div class="dv">${(ev.categories && ev.categories.length ? ev.categories : (ev.category ? [ev.category] : [])).map(c => `<span class="event-chip ${CAT_CSS_CLASS(c)}" style="display:inline-block;cursor:default;margin:0 4px 4px 0;">${esc(c)}</span>`).join('')}</div></div>
     ${ev.source === 'catalogue' ? '<div class="detail-field"><div class="dl">Source</div><div class="dv"><span class="catalogue-badge">Synchronised from Agora Event Catalogue</span></div></div>' : ''}
     ${ev.uninovis_group ? '<div class="detail-field"><div class="dl">UNINOVIS Group</div><div class="dv">' + esc(ev.uninovis_group) + '</div></div>' : ''}
-    <div class="detail-field"><div class="dl">Organizing University/ies</div><div class="dv">${(ev.universities || (ev.university ? [ev.university] : [])).join(', ') ? esc((ev.universities || (ev.university ? [ev.university] : [])).join(', ')) : '<em>Not specified</em>'}</div></div>
+    <div class="detail-field"><div class="dl">Organizing University/ies</div><div class="dv">${eventUnis(ev).join(', ') ? esc(eventUnis(ev).join(', ')) : '<em>Not specified</em>'}</div></div>
     <div class="detail-field"><div class="dl">Type</div><div class="dv">${typeIcon}</div></div>
   `;
   if (ev.component_type) {
@@ -1587,17 +1587,54 @@ function toggleAllDay() {
   const allDay = document.getElementById('editAllDay').checked;
   const startEl = document.getElementById('editStart');
   const endEl = document.getElementById('editEnd');
+  // Read the values before changing the input type: the browser clears a value
+  // that doesn't fit the new type (e.g. "2026-10-01" in a datetime-local field),
+  // which is what reset existing dates to dd/mm/aaaa when editing.
+  const startVal = startEl.value;
+  const endVal = endEl.value;
   if (allDay) {
-    if (startEl.value) startEl.value = startEl.value.slice(0, 10);
-    if (endEl.value) endEl.value = endEl.value.slice(0, 10);
     startEl.type = 'date';
     endEl.type = 'date';
+    startEl.value = startVal ? startVal.slice(0, 10) : '';
+    endEl.value = endVal ? endVal.slice(0, 10) : '';
   } else {
     startEl.type = 'datetime-local';
     endEl.type = 'datetime-local';
-    if (startEl.value && startEl.value.length === 10) startEl.value += 'T00:00';
-    if (endEl.value && endEl.value.length === 10) endEl.value += 'T23:59';
+    startEl.value = !startVal ? '' : (startVal.length === 10 ? startVal + 'T00:00' : startVal.slice(0, 16));
+    endEl.value = !endVal ? '' : (endVal.length === 10 ? endVal + 'T23:59' : endVal.slice(0, 16));
   }
+}
+
+// Set the Start/End inputs from a stored event, keeping its date whatever the
+// all-day setting: the type is set first so the value is never sanitised away.
+function setEditDates(ev) {
+  const allDay = !!ev.all_day;
+  const startEl = document.getElementById('editStart');
+  const endEl = document.getElementById('editEnd');
+  startEl.type = endEl.type = allDay ? 'date' : 'datetime-local';
+  const len = allDay ? 10 : 16;
+  const fmt = (v) => {
+    if (!v) return '';
+    if (!allDay && v.length === 10) return v + 'T00:00';
+    return v.slice(0, len);
+  };
+  startEl.value = fmt(ev.start_date);
+  endEl.value = fmt(ev.end_date);
+  document.getElementById('editAllDay').checked = allDay;
+}
+
+// Organizing universities of an event; older events only have `university`.
+function eventUnis(ev) {
+  return (ev.universities && ev.universities.length) ? ev.universities : (ev.university ? [ev.university] : []);
+}
+
+function renderUniversityCheckboxes(selected) {
+  const uniContainer = document.getElementById('editUniversities');
+  uniContainer.innerHTML = universities.map(u =>
+    `<label style="display:flex;align-items:center;gap:4px;font-size:0.82rem;font-weight:400;margin:0;cursor:pointer;"><input type="checkbox" class="uni-cb" value="${esc(u)}" onchange="suggestTimezoneFromUniversity()"> ${esc(u)}</label>`
+  ).join('');
+  uniContainer.querySelectorAll('.uni-cb').forEach(cb => { cb.checked = selected.includes(cb.value); });
+  return uniContainer;
 }
 
 function showParticipantsSection(show) { document.getElementById('participantsSection').style.display = show ? '' : 'none'; }
@@ -1681,10 +1718,7 @@ function openEdit(id) {
   ).join('');
   const grpSel = document.getElementById('editUninovisGroup');
   grpSel.innerHTML = '<option value="">— None —</option>' + dirGroups.map(g => `<option value="${esc(g.name)}">${esc(g.name)}</option>`).join('');
-  const uniContainer = document.getElementById('editUniversities');
-  uniContainer.innerHTML = universities.map(u =>
-    `<label style="display:flex;align-items:center;gap:4px;font-size:0.82rem;font-weight:400;margin:0;cursor:pointer;"><input type="checkbox" class="uni-cb" value="${esc(u)}" onchange="suggestTimezoneFromUniversity()"> ${esc(u)}</label>`
-  ).join('');
+  const uniContainer = renderUniversityCheckboxes([]);
   populateGroupSelect();
 
   if (id) {
@@ -1696,23 +1730,18 @@ function openEdit(id) {
     const evCats = ev.categories || (ev.category ? [ev.category] : []);
     catContainer.querySelectorAll('.cat-cb').forEach(cb => { cb.checked = evCats.includes(cb.value); });
     grpSel.value = ev.uninovis_group || '';
-    const evUnis = ev.universities || (ev.university ? [ev.university] : []);
+    const evUnis = eventUnis(ev);
     uniContainer.querySelectorAll('.uni-cb').forEach(cb => { cb.checked = evUnis.includes(cb.value); });
     document.getElementById('editType').value = ev.event_type || 'Physical';
     document.getElementById('editTimezone').value = normalizeTimezoneForSelect(ev.timezone);
     tzManuallySet = true;
     document.getElementById('editPlace').value = ev.place || '';
     document.getElementById('editMeetingUrl').value = ev.meeting_url || '';
-    document.getElementById('editStart').type = 'datetime-local';
-    document.getElementById('editEnd').type = 'datetime-local';
-    document.getElementById('editStart').value = ev.start_date ? ev.start_date.slice(0, 16) : '';
-    document.getElementById('editEnd').value = ev.end_date ? ev.end_date.slice(0, 16) : '';
+    setEditDates(ev);
     document.getElementById('editLink').value = ev.registration_link || '';
     document.getElementById('editDateTbc').checked = !!ev.date_tbc;
     document.getElementById('editDateTbcLabel').value = ev.date_tbc_label || '';
     toggleDateTbc();
-    document.getElementById('editAllDay').checked = !!ev.all_day;
-    toggleAllDay();
     editParticipants = [...(ev.participants || [])];
     editPartGroups = [...(ev.participant_groups || [])];
     document.getElementById('recurrenceSection').style.display = 'none';
@@ -1795,6 +1824,7 @@ async function saveEvent() {
     virtual_post_url: document.getElementById('editVirtualPostUrl').value.trim(),
   };
   if (!body.name) { alert('Name is required.'); return; }
+  if (!body.universities.length) { alert('Please select at least one organizing university.'); return; }
   try {
     if (id && id.startsWith('series:')) {
       const result = await api('PUT', '/api/events/series/' + id.slice(7), body);
@@ -1852,21 +1882,17 @@ function editSeries(seriesId, evId) {
   document.getElementById('editDesc').value = ev.description || '';
   const evCats = ev.categories || (ev.category ? [ev.category] : []);
   catContainer.querySelectorAll('.cat-cb').forEach(cb => { cb.checked = evCats.includes(cb.value); });
+  renderUniversityCheckboxes(eventUnis(ev));
   document.getElementById('editType').value = ev.event_type || 'Physical';
   document.getElementById('editTimezone').value = normalizeTimezoneForSelect(ev.timezone);
   tzManuallySet = true;
   document.getElementById('editPlace').value = ev.place || '';
   document.getElementById('editMeetingUrl').value = ev.meeting_url || '';
-  document.getElementById('editStart').type = 'datetime-local';
-  document.getElementById('editEnd').type = 'datetime-local';
-  document.getElementById('editStart').value = ev.start_date ? ev.start_date.slice(0, 16) : '';
-  document.getElementById('editEnd').value = ev.end_date ? ev.end_date.slice(0, 16) : '';
+  setEditDates(ev);
   document.getElementById('editLink').value = ev.registration_link || '';
   document.getElementById('editDateTbc').checked = !!ev.date_tbc;
   document.getElementById('editDateTbcLabel').value = ev.date_tbc_label || '';
   toggleDateTbc();
-  document.getElementById('editAllDay').checked = !!ev.all_day;
-  toggleAllDay();
   editParticipants = [...(ev.participants || [])]; editPartGroups = [...(ev.participant_groups || [])];
   document.getElementById('recurrenceSection').style.display = 'none';
   toggleTypeFields();

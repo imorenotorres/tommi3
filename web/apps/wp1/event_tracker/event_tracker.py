@@ -121,9 +121,13 @@ DEFAULT_DATA = {
     "catalogue_events": [],
     "catalogue_last_sync": None,
     "categories": [
+        # Internal categories — keep in sync with INTERNAL_CATS in static/index.html.
         "WP1", "WP2", "WP3", "WP4", "WP5", "BoP", "ExecCouncil",
+        "TB", "Management Committee", "Coordinators' Meeting",
+        "Kick off meeting", "General Assembly", "Holidays",
+        # Catalogue (Agora) categories — keep in sync with EXTERNAL_CATEGORIES.
         "BIP", "Hackathon", "Conference", "Staff Week", "Summer School",
-        "Workshop", "Other public events",
+        "Workshop", "Other public events", "Innovation Camp", "International Week",
     ],
     "universities": ["KK", "UMA", "USPN", "TAMK", "THUAS", "UDCLV", "UT", "THWS"],
 }
@@ -167,7 +171,14 @@ def load_data():
         return DEFAULT_DATA.copy()
     with open(DATA_PATH, "r", encoding="utf-8") as f:
         data = json.load(f)
-    if _normalize_timezones(data):
+    changed = _normalize_timezones(data)
+    # Categories added to the app after a data file was created would otherwise
+    # be offered in the form but refused on save/import as "unknown category".
+    missing = [c for c in DEFAULT_DATA["categories"] if c not in data.setdefault("categories", [])]
+    if missing:
+        data["categories"].extend(missing)
+        changed = True
+    if changed:
         save_data(data)
     return data
 
@@ -750,6 +761,13 @@ def _validate_event(body: EventBody, data: dict):
             raise HTTPException(400, f"Unknown category: {c}")
         if c in EXTERNAL_CATEGORIES:
             raise HTTPException(400, f"'{c}' is reserved for catalogue-synced events and cannot be used for manually created events")
+    unis = body.universities if body.universities else ([body.university] if body.university else [])
+    unis = [u for u in unis if u and u.strip()]
+    if not unis:
+        raise HTTPException(400, "At least one organizing university is required")
+    for u in unis:
+        if u not in data["universities"]:
+            raise HTTPException(400, f"Unknown university: {u}")
     if body.event_type not in ("Virtual", "Physical"):
         raise HTTPException(400, "event_type must be 'Virtual' or 'Physical'")
     if not body.date_tbc and (not body.start_date or not body.end_date):
@@ -1141,6 +1159,35 @@ class ImportResult(BaseModel):
     errors: list[str] = []
 
 
+def _import_unis(item: dict) -> Optional[list[str]]:
+    """Organizing universities from an import row, or None if the row has neither field.
+
+    Accepts `universities` (list, or comma-separated string in TSV) and the
+    legacy single `university` column.
+    """
+    if "universities" not in item and "university" not in item:
+        return None
+    raw = item.get("universities")
+    if isinstance(raw, str):
+        raw = raw.split(",")
+    unis = [str(u).strip() for u in (raw or []) if str(u).strip()]
+    if not unis and str(item.get("university") or "").strip():
+        unis = [str(item["university"]).strip()]
+    return unis
+
+
+def _check_import_unis(unis: Optional[list[str]], data: dict, required: bool) -> str:
+    """Return an error message, or "" if the universities are acceptable."""
+    if unis is None:
+        return "missing organizing university" if required else ""
+    if not unis:
+        return "missing organizing university"
+    unknown = [u for u in unis if u not in data["universities"]]
+    if unknown:
+        return f"unknown university '{unknown[0]}'"
+    return ""
+
+
 @router.post("/api/import/json")
 async def import_json(file: UploadFile = File(...), session: dict = Depends(_require_editor)):
     content = await file.read()
@@ -1176,10 +1223,19 @@ async def import_json(file: UploadFile = File(...), session: dict = Depends(_req
         if eid and eid in catalogue_ids:
             result.errors.append(f"Row {i}: id '{eid}' belongs to a catalogue-synced event and cannot be imported")
             continue
-        if eid and eid in existing_ids:
+        is_update = bool(eid and eid in existing_ids)
+        unis = _import_unis(item)
+        uni_err = _check_import_unis(unis, data, required=not is_update)
+        if uni_err:
+            result.errors.append(f"Row {i}: {uni_err}")
+            continue
+        if is_update:
             for ev in data["events"]:
                 if ev["id"] == eid:
-                    for k in ["name", "description", "category", "university",
+                    if unis is not None:
+                        ev["university"] = unis[0]
+                        ev["universities"] = unis
+                    for k in ["name", "description", "category",
                               "event_type", "timezone", "place", "meeting_url",
                               "start_date", "end_date", "registration_link",
                               "date_tbc", "date_tbc_label", "all_day", "series_id"]:
@@ -1196,7 +1252,8 @@ async def import_json(file: UploadFile = File(...), session: dict = Depends(_req
                 "name": name,
                 "description": item.get("description", ""),
                 "category": cat,
-                "university": item.get("university", ""),
+                "university": unis[0],
+                "universities": unis,
                 "event_type": item.get("event_type", "Physical"),
                 "timezone": item.get("timezone", ""),
                 "place": item.get("place", ""),
@@ -1251,11 +1308,24 @@ async def import_tsv(file: UploadFile = File(...), session: dict = Depends(_requ
         if eid and eid in catalogue_ids:
             result.errors.append(f"Row {i + 2}: id '{eid}' belongs to a catalogue-synced event and cannot be imported")
             continue
-        if eid and eid in existing_ids:
+        is_update = bool(eid and eid in existing_ids)
+        # TSV updates skip blank cells, so a blank university column means "keep".
+        uni_row = {k: row[k] for k in ("universities", "university") if (row.get(k) or "").strip()}
+        unis = _import_unis(uni_row)
+        uni_err = _check_import_unis(unis, data, required=not is_update)
+        if uni_err:
+            result.errors.append(f"Row {i + 2}: {uni_err}")
+            continue
+        if is_update:
             for ev in data["events"]:
                 if ev["id"] == eid:
+                    if unis is not None:
+                        ev["university"] = unis[0]
+                        ev["universities"] = unis
                     for k in TSV_FIELDS:
-                        if k in row and k != "id" and row[k]:
+                        if k in ("id", "university", "universities"):
+                            continue
+                        if k in row and row[k]:
                             v = row[k]
                             if k in ("meeting_url", "registration_link"):
                                 v = _valid_url_or_blank(v)
@@ -1270,7 +1340,8 @@ async def import_tsv(file: UploadFile = File(...), session: dict = Depends(_requ
                 "name": name,
                 "description": row.get("description", ""),
                 "category": cat,
-                "university": row.get("university", ""),
+                "university": unis[0],
+                "universities": unis,
                 "event_type": row.get("event_type", "Physical"),
                 "timezone": row.get("timezone", ""),
                 "place": row.get("place", ""),
