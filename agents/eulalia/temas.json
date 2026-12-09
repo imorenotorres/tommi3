@@ -1144,90 +1144,67 @@
     },
     {
       "id": 5,
-      "titulo": "Trabajo en grupo",
+      "tipo": "proyecto",
+      "titulo": "Proyecto de investigación",
       "color": "#0d9488",
       "doc": "Tema5_Trabajo_Grupo.md",
-      "resumen": "En este tema recibiréis indicaciones precisas para realizar una pequeña práctica en grupos de 3 estudiantes. El objetivo de la práctica es analizar una muestra de habla y ver el tipo de errores que contiene. La muestra puede ser de cualquier hablante que cometa errores en cantidad y tipo suficientemente variado. Entre otros:\n- un niño típico de 2-3 años\n- un niño con desarrollo atípico\n- un extranjero que no habla bien español\n- un paciente con cualquier patología del habla)\n\n Una novedad importante de esta práctica es que se espera que uséis una IA para poder completar el trabajo. \n\nSon dos los objetivos fundamentales de la práctica: \n- Aprender a usar una IA de forma responsable, y \n - Aplicar los conceptos estudiados en los temas anteriores.\n\nLa evaluación de esta parte de la asignatura (un 30% del total) se basará en: \n- la capacidad de razonamiento crítico empleado en al hacer el trabajo, \n- en el manejo correcto de los conceptos básicos, y \n- en la presentación oral que deberéis hacer.",
+      "resumen": "Trabajo en grupos de 3 sobre disfunción velofaríngea (DVF): análisis de nasalancia con nasómetro y Praat, siguiendo el formato de artículo científico (IMRDyC) y presentación oral.",
       "contenidos": [
         {
-          "bloque": "5.1. Introducción",
-          "seccion_doc": "5.1. Introducción",
+          "bloque": "5.1. Presentación del proyecto",
+          "seccion_doc": "5.1. Presentación del proyecto",
           "subbloques": [
             {
-              "nombre": "5.1.1. Objetivos del trabajo",
-              "seccion_doc": "5.1.1. Objetivos del trabajo"
-            },
-            {
-              "nombre": "5.1.2. Escribir un texto breve con IA",
-              "seccion_doc": "5.1.2. Escribir un texto breve con IA"
-            },
-            {
-              "nombre": "5.1.3. Escribir un texto extenso con IA",
-              "seccion_doc": "5.1.3. Escribir un texto extenso con IA"
-            },
-            {
-              "nombre": "5.1.4. Buenas prácticas",
-              "seccion_doc": "5.1.4. Buenas prácticas"
-            },
-            {
-              "nombre": "5.1.5. Documentación del proceso",
-              "seccion_doc": "5.1.5. Documentación del proceso"
-            },
-            {
-              "nombre": "5.1.6. Criterios de evaluación",
-              "seccion_doc": "5.1.6. Criterios de evaluación del trabajo"
-            },
-            {
-              "nombre": "5.1.7. ¿Debo usar Eulalia?",
-              "seccion_doc": "5.1.7. ¿Debo usar Eulalia?; ¿no puedo usar otra IA?"
+              "nombre": "¿Qué vais a hacer?",
+              "seccion_doc": "5.1.1. ¿Qué vais a hacer?"
             }
           ]
         },
         {
-          "bloque": "5.2. Vuestro trabajo paso a paso",
-          "seccion_doc": "5.2. Vuestro trabajo paso a paso",
+          "bloque": "5.2. Instrumentos y conceptos clave",
+          "seccion_doc": "5.2. Instrumentos y conceptos clave",
           "subbloques": [
             {
-              "nombre": "Configurar Eulalia",
-              "seccion_doc": "Antes de empezar: Configurar Eulalia"
+              "nombre": "El nasómetro",
+              "seccion_doc": "5.2.1. El nasómetro"
             },
             {
-              "nombre": "Eligiendo el tema",
-              "seccion_doc": "Antes de empezar: Eligiendo el tema"
+              "nombre": "La nasalancia",
+              "seccion_doc": "5.2.2. La nasalancia"
+            },
+            {
+              "nombre": "Cálculo de la nasalancia con Praat",
+              "seccion_doc": "5.2.3. Cálculo de la nasalancia con Praat"
+            }
+          ]
+        },
+        {
+          "bloque": "5.3. Vuestro trabajo paso a paso",
+          "seccion_doc": "5.3. Vuestro trabajo paso a paso",
+          "subbloques": [
+            {
+              "nombre": "Estructura IMRDyC",
+              "seccion_doc": "Visión general: estructura IMRDyC"
             },
             {
               "nombre": "Paso 1: La introducción",
               "seccion_doc": "Paso 1: La introducción"
             },
             {
-              "nombre": "Paso 2: La metodología",
-              "seccion_doc": "Paso 2: La metodología"
+              "nombre": "Paso 2: El método",
+              "seccion_doc": "Paso 2: El método"
             },
             {
               "nombre": "Paso 3: Los resultados",
               "seccion_doc": "Paso 3: Los resultados"
             },
             {
-              "nombre": "Paso 4: Discusión y conclusiones",
-              "seccion_doc": "Paso 4: Discusión y conclusiones"
-            }
-          ]
-        },
-        {
-          "bloque": "5.3. Uso de Eulalia en el proyecto",
-          "seccion_doc": "5.3. Uso de Eulalia en el proyecto",
-          "subbloques": [
-            {
-              "nombre": "Lo que Eulalia puede hacer",
-              "seccion_doc": "Lo que Eulalia puede hacer (con limitaciones)"
+              "nombre": "Paso 4: La discusión",
+              "seccion_doc": "Paso 4: La discusión"
             },
             {
-              "nombre": "Lo que Eulalia NO puede hacer",
-              "seccion_doc": "Lo que Eulalia NO puede hacer"
-            },
-            {
-              "nombre": "Registro de tus intervenciones",
-              "seccion_doc": "Registro de tus intervenciones"
+              "nombre": "Paso 5: La conclusión",
+              "seccion_doc": "Paso 5: La conclusión"
             }
           ]
         },
@@ -1242,27 +1219,27 @@
       ],
       "ejercicios": [],
       "autoevaluacion": [
-        "¿He elegido un tema y tengo claro qué patología voy a analizar?",
-        "¿He formulado una hipótesis sobre los errores que espero encontrar?",
-        "¿He diseñado una prueba válida para mi paciente?",
-        "¿He transcrito fonológicamente las producciones del paciente?",
-        "¿He clasificado los errores según la tipología del Tema 2?",
-        "¿He calculado medidas cuantitativas (PCC, porcentaje de errores)?",
-        "¿He comparado mis resultados con mi hipótesis inicial?",
-        "¿He guardado los prompts que he usado con Eulalia?"
+        "¿Sé qué es la disfunción velofaríngea y cuáles son sus causas?",
+        "¿Entiendo qué mide la nasalancia y cómo se calcula?",
+        "¿Sé usar Praat para calcular la nasalancia a partir del archivo del nasómetro?",
+        "¿Conozco los valores de referencia de nasalancia para el castellano?",
+        "¿Sé distinguir entre errores de modo de articulación y errores de nasalización?",
+        "¿Sé describir un error articulatorio en términos articulatorios Y acústicos?",
+        "¿Sé interpretar las señales oral y nasal en Praat?",
+        "¿Entiendo qué va en cada sección del trabajo (Intro, Método, Resultados, Discusión)?"
       ],
       "mas_alla": [
         {
-          "texto": "Tema 1: la doble ruta léxica explica por qué los errores en palabras y pseudopalabras pueden diferir.",
-          "tema_destino": 1
-        },
-        {
-          "texto": "Tema 2: la tipología de errores fonológicos es la herramienta principal para clasificar los errores del paciente.",
+          "texto": "Tema 2: los macro-patrones fonológicos (lenición, articulaciones compensatorias) enmarcan los errores de la DVF.",
           "tema_destino": 2
         },
         {
-          "texto": "Tema 3: la transcripción fonética permite un análisis más fino de las producciones del paciente.",
+          "texto": "Tema 3: la fonética articulatoria explica los modos de articulación y por qué cambian en la DVF.",
           "tema_destino": 3
+        },
+        {
+          "texto": "Tema 4: la fonética acústica permite interpretar las señales de Praat (oscilogramas oral y nasal).",
+          "tema_destino": 4
         }
       ]
     }

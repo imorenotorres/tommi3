@@ -72,6 +72,7 @@ code { background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 4px; paddi
 .box-amber { background: #fffbeb; border-left: 4px solid #f59e0b; }
 .box-green { background: #f0fdf4; border-left: 4px solid #16a34a; }
 .box-slate { background: #f8fafc; border: 1px solid #e2e8f0; border-left: 4px solid #64748b; }
+.box-yellow { background: #fefce8; border-left: 4px solid #ca8a04; }
 .box p, .box li { font-size: 0.9rem; margin-bottom: 6px; }
 .box p:last-child { margin-bottom: 0; }
 .box strong { font-family: system-ui, sans-serif; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; }
@@ -145,6 +146,7 @@ tr:last-child td { border-bottom: none; }
   <!-- Sidebar -->
   <nav class="sidebar" id="sidebar">
     <div class="nav-title">Presentación</div>
+    <a href="#motivacion">Motivación</a>
     <a href="#introduccion">Introducción</a>
     <a href="#objetivos">Objetivos del TFG</a>
 
@@ -171,6 +173,10 @@ tr:last-child td { border-bottom: none; }
     <a href="#calendario">Calendario orientativo</a>
     <a href="#criterios">Criterios de evaluación</a>
     <a href="#bibliografia">Bibliografía básica</a>
+    <a href="#discusion">Discusión crítica</a>
+    <a href="#discusion-utilidad" class="sub">¿Es útil?</a>
+    <a href="#discusion-desinformacion" class="sub">¿Introduce desinformación?</a>
+    <a href="#discusion-sostenibilidad" class="sub">¿Es sostenible?</a>
     <a href="#bib-fundamentos" class="sub">Fundamentos</a>
     <a href="#bib-rag" class="sub">RAG y recuperación</a>
     <a href="#bib-turismo" class="sub">IA y turismo</a>
@@ -179,6 +185,23 @@ tr:last-child td { border-bottom: none; }
 
   <!-- Contenido -->
   <main class="content">
+
+    <!-- MOTIVACIÓN -->
+    <h2 id="motivacion">Motivación</h2>
+    <p>La forma en que los turistas acceden a información sobre destinos ha cambiado radicalmente en las últimas dos décadas. Durante mucho tiempo, la información turística fue gestionada principalmente por fuentes oficiales: páginas web de ayuntamientos y diputaciones, oficinas de turismo, guías editadas por organismos públicos. Se trataba de un modelo <strong>top-down</strong> en el que instituciones y expertos ejercían un control editorial explícito sobre los contenidos, con sus ventajas (fiabilidad, coherencia) pero también con sus limitaciones (sesgos institucionales, lentitud de actualización, intereses políticos o económicos locales).</p>
+
+    <p>Este modelo ha sido desplazado en gran medida por grandes plataformas privadas —Google Maps, TripAdvisor, Booking.com, Airbnb— que agregan información de forma <strong>bottom-up</strong>: millones de usuarios generan reseñas, valoraciones y recomendaciones sin ningún filtro editorial previo. En teoría, este enfoque democratiza la información: elimina intermediarios institucionales, amplifica voces diversas y, en principio, reduce la posibilidad de manipulación centralizada. Para muchos viajeros, una reseña de otro turista real resulta más creíble que el folleto de la oficina de turismo local.</p>
+
+    <p>Sin embargo, la experiencia acumulada de estos años muestra que el modelo bottom-up genera sus propios problemas. Las plataformas son vulnerables a reseñas falsas, compradas o coordinadas; los algoritmos de visibilidad favorecen a los establecimientos con mayor presupuesto publicitario; los contenidos en lenguas minoritarias o sobre destinos pequeños son escasos y de baja calidad; y la información puede estar desactualizada sin que el usuario lo sepa. En definitiva, la <strong>desinformación turística</strong> —inexacta, incompleta o deliberadamente sesgada— es hoy un fenómeno documentado y con consecuencias reales tanto para los visitantes como para los destinos.</p>
+
+    <p>Paralelamente, las fuentes oficiales no han conseguido adaptarse al ritmo de las plataformas privadas. Las páginas web de ayuntamientos y organismos turísticos suelen estar desactualizadas, presentan formatos poco accesibles para el usuario moderno y, en general, no ofrecen la inmediatez y la interactividad que los viajeros esperan hoy. El resultado es un vacío: ni las plataformas privadas ofrecen información fiable y curada, ni las fuentes públicas ofrecen información ágil y usable.</p>
+
+    <div class="box box-blue">
+      <strong>El reto que motiva este TFG</strong>
+      <p>¿Es posible construir una fuente de información turística que combine la <em>fiabilidad</em> de las fuentes oficiales con la <em>accesibilidad e inmediatez</em> de las plataformas digitales modernas? Los avances recientes en inteligencia artificial —y en particular los sistemas de chatbot basados en grandes modelos de lenguaje (LLMs)— abren una vía prometedora: agentes conversacionales que responden en lenguaje natural, que pueden ser entrenados sobre información curada y verificada, y que están disponibles en cualquier momento y en cualquier idioma. Este TFG explora precisamente esa posibilidad, construyendo y evaluando un prototipo de chatbot de información turística para un municipio concreto.</p>
+    </div>
+
+    <p>La relevancia de esta exploración va más allá del caso concreto: si se demuestra que un chatbot de este tipo puede ofrecer información útil, actualizable y fiable, podría convertirse en un modelo replicable para cualquier municipio o destino que quiera recuperar el control de su narrativa turística sin depender de las grandes plataformas comerciales.</p>
 
     <!-- INTRODUCCIÓN -->
     <h2 id="introduccion">Introducción</h2>
@@ -729,6 +752,48 @@ tr:last-child td { border-bottom: none; }
         <li>Notas de prensa y memorias de actividad de oficinas de turismo que hayan implementado sistemas de atención automática.</li>
         <li>Pruebas directas de los chatbots existentes, documentadas con capturas de pantalla y análisis de las respuestas.</li>
       </ul>
+    </div>
+
+    <!-- DISCUSIÓN CRÍTICA -->
+    <h2 id="discusion">Discusión crítica: valoración del chatbot creado</h2>
+    <p>Una vez construido y evaluado el prototipo, el TFG debe ir más allá de la descripción técnica para reflexionar críticamente sobre el valor real de la herramienta. Esta sección plantea tres preguntas fundamentales que el/la estudiante debe responder a partir de los resultados obtenidos.</p>
+
+    <h3 id="discusion-utilidad">¿Puede ofrecer información realmente útil de forma eficaz?</h3>
+    <p>La utilidad de un chatbot turístico no se mide solo por su tasa de respuesta correcta, sino por su capacidad de cubrir las necesidades reales de los visitantes. Para responder a esta pregunta, conviene distinguir entre tipos de consulta:</p>
+    <ul>
+      <li><strong>Consultas factuales simples</strong> (horario de un monumento, precio de entrada, cómo llegar): son el punto fuerte de un sistema RAG bien entrenado, siempre que la información esté en el corpus. La eficacia depende directamente de la calidad y exhaustividad de los documentos incorporados.</li>
+      <li><strong>Consultas de recomendación o planificación</strong> (¿qué puedo hacer en un día?, ¿qué restaurante me recomiendas?): el chatbot puede ser útil, pero su respuesta es menos predecible y más difícil de verificar; requiere una evaluación cualitativa cuidadosa.</li>
+      <li><strong>Consultas situacionales o urgentes</strong> (hay una incidencia, necesito ayuda): el chatbot no es apropiado y debe redirigir explícitamente al usuario a recursos humanos.</li>
+    </ul>
+    <p>El análisis de los resultados de la batería de evaluación (Fase 3) debería permitir cuantificar en qué porcentaje de casos el chatbot resultó genuinamente útil, en qué casos fue parcialmente útil y en cuáles falló. Esta distribución es la evidencia principal para responder a esta pregunta.</p>
+
+    <h3 id="discusion-desinformacion">¿Introduce desinformación?</h3>
+    <p>Esta es quizás la pregunta más delicada, y la que más directamente enlaza con la motivación del TFG. Los chatbots basados en LLMs son propensos a un fenómeno conocido como <strong>alucinación</strong>: generar respuestas plausibles pero incorrectas, presentadas con la misma confianza que las respuestas verdaderas. En un contexto turístico, esto puede tener consecuencias prácticas inmediatas: un turista que llega a un lugar cerrado, que paga una tarifa incorrecta o que sigue unas indicaciones erróneas.</p>
+    <p>El enfoque RAG reduce significativamente este riesgo al anclar las respuestas del modelo a documentos concretos del corpus, pero no lo elimina por completo. Las fuentes de desinformación que el/la estudiante debe analizar incluyen:</p>
+    <ul>
+      <li><strong>Alucinaciones residuales del LLM</strong>: respuestas que el modelo genera "de memoria" cuando el corpus no contiene la información solicitada, en lugar de reconocer que no sabe.</li>
+      <li><strong>Información desactualizada en el corpus</strong>: si los documentos fuente no se actualizan, el chatbot reproducirá datos obsoletos con total convicción.</li>
+      <li><strong>Ambigüedad o imprecisión en los documentos fuente</strong>: si el corpus contiene contradicciones o textos mal redactados, el chatbot puede generar respuestas confusas o incorrectas.</li>
+      <li><strong>Generalización excesiva</strong>: el modelo puede combinar información de distintos fragmentos del corpus y producir afirmaciones que ningún documento fuente sostiene en realidad.</li>
+    </ul>
+    <div class="box box-yellow" style="margin-top:16px;">
+      <strong>Criterio para la evaluación</strong>
+      <p>Se recomienda clasificar los errores detectados en la batería de evaluación según su origen (alucinación, desactualización, imprecisión del corpus) y su impacto potencial (error menor, error que podría causar molestias, error que podría causar perjuicio real). Esta clasificación aporta mucho más valor analítico que un simple porcentaje de respuestas incorrectas.</p>
+    </div>
+
+    <h3 id="discusion-sostenibilidad">¿Es sostenible? ¿O acabará desfasado?</h3>
+    <p>Un chatbot turístico no es un producto que se construye una vez y se olvida. Su sostenibilidad depende de la capacidad de mantener el corpus actualizado, corregir los errores detectados y adaptar el sistema a nuevas necesidades. Para valorar este aspecto, el/la estudiante debe reflexionar sobre:</p>
+    <ul>
+      <li><strong>Coste de mantenimiento</strong>: ¿con qué frecuencia habría que actualizar el corpus? ¿Quién lo haría? ¿Requiere conocimientos técnicos o puede hacerlo el personal municipal sin formación especializada?</li>
+      <li><strong>Dependencia tecnológica</strong>: el chatbot se apoya en modelos de lenguaje y plataformas externas que evolucionan rápidamente. ¿Qué ocurre si la plataforma cambia, sube de precio o deja de existir?</li>
+      <li><strong>Escalabilidad</strong>: el prototipo cubre un municipio concreto con un corpus limitado. ¿Podría escalarse a un destino más grande o a múltiples municipios? ¿Qué cambiaría en el diseño?</li>
+      <li><strong>Obsolescencia del corpus</strong>: la información turística cambia con frecuencia (horarios, precios, eventos, nuevos establecimientos). Sin un proceso de actualización sistemático, el chatbot se vuelve progresivamente menos fiable.</li>
+    </ul>
+    <p>La respuesta a si el sistema es sostenible no es binaria: depende del contexto de implantación. Un ayuntamiento con recursos técnicos y voluntad política puede mantenerlo; uno sin esos recursos, probablemente no. El TFG debe ser honesto sobre estas condiciones y no presentar el chatbot como una solución universal.</p>
+
+    <div class="box box-slate" style="margin-top:20px;">
+      <strong>Síntesis: ¿qué aporta realmente este TFG?</strong>
+      <p>La discusión crítica no debe verse como una sección de limitaciones que el/la estudiante incluye a regañadientes. Es la parte del trabajo donde se demuestra madurez intelectual: capacidad de evaluar una herramienta con honestidad, de situar los resultados en un contexto más amplio y de extraer conclusiones útiles para quienes vengan después. Un chatbot que funciona bien en casos simples, falla de forma predecible en casos complejos y es mantenible con el esfuerzo adecuado ya es un resultado valioso —siempre que se documente con rigor.</p>
     </div>
 
   </main>

@@ -651,12 +651,6 @@ details[open] > summary .sub-arrow { transform: rotate(90deg); }
                 En esta sección puedes preguntar cualquier concepto o duda sobre la asignatura. Las respuestas se obtienen con la ayuda de una LLM que tiene acceso a todos los documentos del curso. Ten en cuenta que al hacerse uso de una LLM es posible que haya errores y/o alucinaciones. Por ello debes comprobar que las respuestas son fiables consultando las fuentes originales. Si observas algún error o tienes alguna duda puedes informar al profesorado.
             </div>
         </div>
-        <div id="chat-proyecto-warning" style="display:none;max-width:700px;margin:8px auto 0;padding:0 20px;">
-            <div style="background:#fef2f2;border:2px solid #fecaca;border-radius:10px;padding:12px 16px;font-size:13px;color:#991b1b;line-height:1.6;">
-                <strong>📝 ¿Estás trabajando en el proyecto del Tema 5?</strong><br>
-                Las consultas hechas aquí <strong>NO quedan registradas</strong> en tu proyecto y <strong>no se evaluarán</strong>. Para que tus interacciones con la IA cuenten en la evaluación, usa el chat del <a href="javascript:void(0)" onclick="openWidget('proyecto_investigacion')" style="color:#991b1b;font-weight:700;">Proyecto de investigación →</a>
-            </div>
-        </div>
         <div class="chat-messages" id="chat-messages"></div>
 
         <div class="afi-keyboard" id="afi-keyboard">
@@ -904,8 +898,6 @@ function showView(viewId) {
     document.getElementById('chat-messages').style.display = showChat ? '' : 'none';
     var chatNotice = document.getElementById('chat-notice');
     if (chatNotice) chatNotice.style.display = showChat ? '' : 'none';
-    var proyWarning = document.getElementById('chat-proyecto-warning');
-    if (proyWarning) proyWarning.style.display = (showChat && _currentTemaId === 5) ? '' : 'none';
     var afi = document.getElementById('afi-keyboard');
     if (afi) afi.style.display = showChat ? '' : 'none';
     var inputArea = document.querySelector('.input-area');
@@ -1428,11 +1420,21 @@ function loadCourseData() {
     fetch('/api/public-agent/eulalia/temas')
     .then(function(r) { return r.json(); })
     .then(function(data) {
-        _temasData = (data.temas || []).filter(function(t) { return t.id >= 1 && t.id <= 4; });
+        _temasData = (data.temas || []).filter(function(t) { return t.id >= 1; });
         _seccionesData = data.secciones || [];
         var container = document.getElementById('temario-cards');
         container.innerHTML = '';
         _temasData.forEach(function(tema) {
+            var esProyecto = tema.tipo === 'proyecto';
+
+            // Visual separator before Proyecto in landing grid
+            if (esProyecto) {
+                var sep = document.createElement('div');
+                sep.style.cssText = 'grid-column:1/-1;border-top:1px solid #e2e8f0;padding-top:4px;font-size:11px;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:.05em;';
+                sep.textContent = 'Trabajo en grupo';
+                container.appendChild(sep);
+            }
+
             var card = document.createElement('div');
             card.className = 'tema-card';
             card.onclick = function() { showTemaDetail(tema.id); };
@@ -1448,9 +1450,15 @@ function loadCourseData() {
                 }
             }
 
-            card.innerHTML = '<div class="tema-card-num" style="background:' + tema.color + ';">' + tema.id + '</div>'
+            var cardLabel = esProyecto ? 'Proyecto' : ('Tema ' + tema.id + ' — ' + tema.titulo);
+            var cardNum = esProyecto ? '📋' : tema.id;
+            var numStyle = esProyecto
+                ? 'background:' + tema.color + ';border-radius:6px;font-size:14px;'
+                : 'background:' + tema.color + ';';
+
+            card.innerHTML = '<div class="tema-card-num" style="' + numStyle + '">' + cardNum + '</div>'
                 + '<div class="tema-card-body">'
-                + '<div class="tema-card-title">Tema ' + tema.id + ' — ' + tema.titulo + '</div>'
+                + '<div class="tema-card-title">' + cardLabel + '</div>'
                 + '<div class="tema-card-desc">' + firstLine + '</div>'
                 + imgHtml
                 + '</div>';
@@ -1477,7 +1485,8 @@ function updateSidebar() {
         // Botón volver antes del título
         titleEl.textContent = '';
         var headerHtml = '<button class="tema-link" style="color:#4250b3;font-weight:600;font-size:12px;padding:0 0 6px;" onclick="clearCurrentTema()">← Todos los temas</button>';
-        headerHtml += '<div style="font-size:13px;font-weight:700;color:#1e293b;">Tema ' + tema.id + ' — ' + tema.titulo + '</div>';
+        var temaLabel = (tema.tipo === 'proyecto') ? 'Proyecto — ' + tema.titulo : 'Tema ' + tema.id + ' — ' + tema.titulo;
+        headerHtml += '<div style="font-size:13px;font-weight:700;color:#1e293b;">' + temaLabel + '</div>';
         titleEl.innerHTML = headerHtml;
         var html = '';
 
@@ -1525,12 +1534,6 @@ function updateSidebar() {
             html += '</div>';
         }
 
-        // Proyecto (solo tema 5)
-        if (tema.id === 5) {
-            html += '<div style="padding:8px 12px;">';
-            html += '<button onclick="openWidget(\'proyecto_investigacion\')" style="width:100%;padding:10px 14px;border-radius:8px;border:2px solid ' + tema.color + '40;color:#fff;background:' + tema.color + ';cursor:pointer;font-size:13px;font-weight:700;font-family:inherit;text-align:center;">📝 Abrir mi proyecto</button>';
-            html += '</div>';
-        }
 
         html += '</div>'; // fin cuadro tema
 
@@ -1540,14 +1543,24 @@ function updateSidebar() {
         titleEl.textContent = 'Temas de la asignatura';
         var html = '';
         _temasData.forEach(function(tema) {
+            var esProyecto = tema.tipo === 'proyecto';
+            // Visual separator before Proyecto
+            if (esProyecto) {
+                html += '<div style="margin:6px 12px 2px;border-top:1px solid #e2e8f0;padding-top:6px;font-size:10px;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:.05em;">Trabajo en grupo</div>';
+            }
             var prog = _progresoData ? _progresoData.find(function(p) { return p.tema_id === tema.id; }) : null;
             var pct = prog ? prog.porcentaje : 0;
-            var icon = pct >= 100 ? '✓' : tema.id;
             var iconBg = pct >= 100 ? '#22c55e' : tema.color;
+            var icon = esProyecto ? '📋' : (pct >= 100 ? '✓' : tema.id);
+            var label = esProyecto ? 'Proyecto' : ('Tema ' + tema.id);
             html += '<div style="display:flex;align-items:center;gap:8px;padding:6px 12px;cursor:pointer;border-bottom:1px solid #f1f5f9;" onclick="selectTemaFromSidebar(' + tema.id + ')">';
-            html += '<div style="width:24px;height:24px;border-radius:50%;background:' + iconBg + ';color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;">' + icon + '</div>';
+            if (esProyecto) {
+                html += '<div style="width:24px;height:24px;border-radius:6px;background:' + tema.color + ';color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0;">' + icon + '</div>';
+            } else {
+                html += '<div style="width:24px;height:24px;border-radius:50%;background:' + iconBg + ';color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;">' + icon + '</div>';
+            }
             html += '<div style="flex:1;min-width:0;">';
-            html += '<div style="font-size:12px;font-weight:600;color:#1e293b;">Tema ' + tema.id + '</div>';
+            html += '<div style="font-size:12px;font-weight:600;color:#1e293b;">' + label + '</div>';
             html += '<div style="font-size:11px;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + tema.titulo + '</div>';
             if (pct > 0 && pct < 100) {
                 html += '<div style="background:#e2e8f0;border-radius:3px;height:4px;margin-top:2px;"><div style="background:' + tema.color + ';border-radius:3px;height:4px;width:' + pct + '%;"></div></div>';

@@ -30,16 +30,16 @@ La evaluación tiene dos componentes:
 | Componente | Peso | Descripción |
 |-----------|------|-------------|
 | **Examen** | 70% | Prueba escrita sobre los contenidos de los temas 1-4 |
-| **Trabajo en grupo** (Tema 5) | 30% | Análisis fonológico de una muestra de habla, realizado en EULALIA con ayuda de IA |
+| **Trabajo en grupo** (Tema 5) | 30% | Análisis fonológico de una muestra de habla |
 
 Ahora bien, una parte del examen final puede superarse mediante pruebas de **evaluación continua** que incluyen:
 
-- **Tema 1**: Conceptos teóricos (5%)
+- **Tema 1**: Conceptos teóricos (15%)
 - **Tema 2**: Transcripción fonológica (5%) y análisis de errores fonológicos (15%)
-- **Tema 3**: Transcripción fonética (20%)
+- **Tema 3**: Transcripción fonética y análisis acústico (35%) 
 
-**Si superas estos apartados**, no tendrás que hacerlos en el examen final (solo te evaluarías por el 25% restante, que serán preguntas de desarrollo)
-**Si no los superas**, en el examen deberás hacer tanto las preguntas de desarrollo como las pruebas de evaluación continuada que tengas suspensas. 
+**Si superas estos apartados**, no tendrás que hacerlos en el examen final 
+**Si no los superas**, en el examen deberás hacer las pruebas de evaluación continuada que tengas suspensas. 
 
 ## Consejos para preparar el examen
 
@@ -119,7 +119,7 @@ Las siguientes afirmaciones podrían aparecer en una respuesta generada por una 
 <details style="margin:8px 0;border:1px solid #e2e8f0;border-radius:8px;">
 <summary style="padding:10px 14px;cursor:pointer;font-weight:600;font-size:13px;color:#1e293b;">4. «Los padres pueden detectar fácilmente cuándo su hijo necesita logopedia»</summary>
 <div style="padding:10px 14px;font-size:13px;line-height:1.6;">
-<strong>Falso.</strong> Los retrasos del habla y del lenguaje pueden ser difíciles de detectar, especialmente si son leves. Un niño puede hablar con claridad pero tener dificultades para comprender el lenguaje o comunicarse socialmente. Por eso es importante que los padres conozcan los hitos del desarrollo y, ante cualquier duda, consulten a un logopeda.
+<strong>Falso.</strong> Los retrasos del habla y del lenguaje pueden ser difíciles de detectar, especialmente si son leves. Un niño puede articular con claridad pero tener dificultades para comprender el lenguaje o desenvolverse socialmente. Por eso es importante que los padres, ante cualquier duda, consulten a un logopeda.
 </div>
 </details>
 
