@@ -535,11 +535,20 @@ class UnitMemberAssignment(BaseModel):
 # to content_manager and superuser for any unit, and to a wp_leader for a unit
 # they lead or that sits under one of their ancestors — mirroring the scope
 # create_unit already uses for adding subunits.
+#
+# Restructuring a unit's children (attaching existing units as subunits,
+# detaching subunits to top-level, or creating new subunits inline) is
+# content_manager/superuser only. These are sent as deltas rather than a full
+# child list so that a client viewing a university-filtered (pruned) tree
+# can't silently detach children it never saw.
 class UnitEditUpdate(BaseModel):
     name: str
     parent_id: int | None = None
     leaders: list[str] = []
     members: list[UnitMemberAssignment] = []
+    add_subunit_ids: list[int] = []
+    remove_subunit_ids: list[int] = []
+    new_subunit_names: list[str] = []
 
 
 @router.put("/api/units/{unit_id}")
@@ -577,9 +586,47 @@ def update_unit(unit_id: int, body: UnitEditUpdate, session: dict = Depends(_req
         if assignment.person_id not in person_ids:
             raise HTTPException(status_code=400, detail=f"Unknown person: {assignment.person_id}")
 
+    # Subunit restructuring — validated in full before anything is mutated.
+    add_ids = list(dict.fromkeys(body.add_subunit_ids))
+    remove_ids = list(dict.fromkeys(body.remove_subunit_ids))
+    new_names = [n.strip() for n in body.new_subunit_names if n.strip()]
+    if (add_ids or remove_ids or new_names) and not is_privileged:
+        raise HTTPException(status_code=403, detail="Only content managers or superusers can add or remove subunits here")
+    if set(add_ids) & set(remove_ids):
+        raise HTTPException(status_code=400, detail="A unit cannot be both added and removed as a subunit")
+    # The unit itself plus every unit above it once its (possibly new) parent
+    # is applied — none of these may become its subunit, or the tree would loop.
+    ancestors = {unit_id} | (set(_unit_ancestor_ids(new_parent, units_by_id)) if new_parent is not None else set())
+    for cid in add_ids:
+        if cid not in units_by_id:
+            raise HTTPException(status_code=400, detail=f"Unknown unit: {cid}")
+        if cid in ancestors:
+            raise HTTPException(status_code=400, detail=f"'{units_by_id[cid].get('name', cid)}' cannot be a subunit of this unit: it is this unit or one of its parents")
+    for cid in remove_ids:
+        if cid not in units_by_id or units_by_id[cid].get("parent_id") != unit_id:
+            raise HTTPException(status_code=400, detail=f"Unit {cid} is not a subunit of this unit")
+
     unit["name"] = name
     unit["parent_id"] = new_parent
     unit["leaders"] = sorted({e.strip().lower() for e in body.leaders if e.strip()})
+
+    for cid in add_ids:
+        units_by_id[cid]["parent_id"] = unit_id
+    # Detached subunits keep their own children and members and become
+    # top-level, matching what delete_unit does to a deleted unit's children.
+    for cid in remove_ids:
+        units_by_id[cid]["parent_id"] = None
+    next_id = max([u["id"] for u in units], default=0) + 1
+    for sub_name in new_names:
+        units.append({
+            "id": next_id,
+            "name": sub_name,
+            "parent_id": unit_id,
+            "university": "",
+            "university_name": "",
+            "leaders": [],
+        })
+        next_id += 1
 
     # Replace only THIS unit's direct memberships — memberships this person
     # holds in other units are untouched.

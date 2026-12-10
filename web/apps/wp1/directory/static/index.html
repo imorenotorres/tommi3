@@ -432,6 +432,8 @@
     var editUnitId = null;
     var editUnitLeadersSelected = []; // lowercased emails, in display order
     var euMemberRowCounter = 0;
+    var editUnitParentId = null; // the unit's parent when the modal opened
+    var euSubunits = null;       // { current, removed, added, newNames } — pending subunit changes
 
     function personSelectOptions(selectedId) {
         var sorted = people.slice().sort(function(a, b) {
@@ -488,9 +490,19 @@
             ? node.members.map(function(m) { return euMemberRowHtml({ person_id: m.id, role: m.unit_role || '' }); }).join('')
             : euMemberRowHtml();
 
+        // The org chart renders a university-filtered (pruned) tree, so look
+        // the unit up in the full tree for its real subunits/descendants.
+        var fullNode = findUnitNodeById(units, unitId) || node;
+        var privileged = canManageDirectory();
+        editUnitParentId = parentId;
+        euSubunits = {
+            current: (fullNode.subunits || []).map(function(s) { return { id: s.id, name: s.name }; }),
+            removed: [], added: [], newNames: []
+        };
+
         var excluded = [];
-        collectUnitIds(node, excluded); // a unit can't become its own (in)direct parent
-        var allowedIds = canManageDirectory() ? null : computeLedScopeIds(currentUser && currentUser.led_unit_ids);
+        collectUnitIds(fullNode, excluded); // a unit can't become its own (in)direct parent
+        var allowedIds = privileged ? null : computeLedScopeIds(currentUser && currentUser.led_unit_ids);
         // Always keep the unit's actual current parent selectable, even if it
         // falls outside the wp_leader's scope — otherwise saving without
         // touching this field would silently reparent the unit to whatever
@@ -499,12 +511,22 @@
             allowedIds = allowedIds.concat([parentId]);
         }
 
-        var parentOrSubunitsField = isTopLevel
-            ? fieldRow('Subunits', (node.subunits && node.subunits.length)
-                ? '<div style="font-size:0.88em;color:#555;">' + node.subunits.map(function(s) { return esc(s.name); }).join(', ') + '</div>'
-                : '<div style="font-size:0.85em;color:#888;">None</div>')
-            : fieldRow('Parent unit *', '<select id="eu-parent" style="width:100%;padding:8px 10px;border:1px solid #ccc;border-radius:6px;">'
-                + unitSelectOptions(canManageDirectory() ? '— none (top-level unit) —' : null, parentId, allowedIds, excluded) + '</select>');
+        var parentField = '<select id="eu-parent"' + (privileged ? ' onchange="renderEditUnitSubunits()"' : '') + ' style="width:100%;padding:8px 10px;border:1px solid #ccc;border-radius:6px;">'
+            + unitSelectOptions(privileged ? '— none (top-level unit) —' : null, parentId, allowedIds, excluded) + '</select>';
+        var readOnlySubunits = (fullNode.subunits && fullNode.subunits.length)
+            ? '<div style="font-size:0.88em;color:#555;">' + fullNode.subunits.map(function(s) { return esc(s.name); }).join(', ') + '</div>'
+            : '<div style="font-size:0.85em;color:#888;">None</div>';
+
+        // content_manager/superuser: parent dropdown + editable subunits on
+        // every unit. wp_leader: unchanged — read-only subunits for a
+        // top-level unit, scoped parent dropdown for a subunit.
+        var parentOrSubunitsField = privileged
+            ? fieldRow('Parent unit', parentField)
+                + '<label style="display:block;font-weight:600;font-size:0.85em;color:#1a3a5c;margin-bottom:6px;">Subunits</label>'
+                + '<div id="edit-unit-subunits-body" style="margin-bottom:14px;"></div>'
+            : isTopLevel
+                ? fieldRow('Subunits', readOnlySubunits)
+                : fieldRow('Parent unit *', parentField);
 
         closeAddModal();
         var overlay = document.createElement('div');
@@ -530,7 +552,109 @@
             + '</div>';
         document.body.appendChild(overlay);
         renderEditUnitLeaderBody();
+        if (privileged) renderEditUnitSubunits();
         attachBackdropClose(overlay, closeEditUnitModal, function() { return editUnitLeadersSelected; });
+    }
+
+    // ── Subunit editing (content_manager / superuser) ──
+    // Changes are kept as deltas and sent with Save; nothing happens until then.
+
+    function unitNameById(id) {
+        var n = findUnitNodeById(units, id);
+        return n ? n.name : ('#' + id);
+    }
+
+    // The unit being edited plus every unit above it under the parent
+    // currently chosen in the dropdown — none of these may become a subunit.
+    function editUnitAncestorIds() {
+        var sel = document.getElementById('eu-parent');
+        var pid = sel ? (sel.value ? parseInt(sel.value, 10) : null) : editUnitParentId;
+        var out = [editUnitId];
+        var guard = 0;
+        while (pid != null && out.indexOf(pid) === -1 && guard++ < 1000) {
+            out.push(pid);
+            pid = window._unitParentId[pid];
+            if (pid === undefined) pid = null;
+        }
+        return out;
+    }
+
+    function renderEditUnitSubunits() {
+        var body = document.getElementById('edit-unit-subunits-body');
+        if (!body || !euSubunits) return;
+        var rowStyle = 'display:flex;justify-content:space-between;align-items:center;padding:6px 10px;background:#f0f2f5;border-radius:6px;margin-bottom:6px;';
+        var xBtn = function(onclick, title) {
+            return '<button type="button" onclick="' + onclick + '" style="background:none;border:none;color:#dc3545;cursor:pointer;font-size:1.1em;padding:0 4px;" title="' + title + '">&times;</button>';
+        };
+        var tag = function(text) { return ' <span style="color:#888;font-size:0.85em;">(' + esc(text) + ')</span>'; };
+
+        var rows = '';
+        euSubunits.current.forEach(function(s) {
+            if (euSubunits.removed.indexOf(s.id) !== -1) return;
+            rows += '<div style="' + rowStyle + '"><span>' + esc(s.name) + '</span>' + xBtn('euRemoveSubunit(' + s.id + ')', 'Detach (becomes a top-level unit)') + '</div>';
+        });
+        euSubunits.added.forEach(function(id) {
+            var from = window._unitParentId[id];
+            rows += '<div style="' + rowStyle + '"><span>' + esc(unitNameById(id))
+                + tag(from != null ? 'moved from ' + unitNameById(from) : 'moved from top-level') + '</span>'
+                + xBtn('euUndoAddSubunit(' + id + ')', 'Cancel') + '</div>';
+        });
+        euSubunits.newNames.forEach(function(n, i) {
+            rows += '<div style="' + rowStyle + '"><span>' + esc(n) + tag('new') + '</span>' + xBtn('euUndoNewSubunit(' + i + ')', 'Cancel') + '</div>';
+        });
+        if (!rows) rows = '<p style="font-size:0.85em;color:#888;margin-bottom:8px;">No subunits.</p>';
+
+        var removedNote = euSubunits.removed.length
+            ? '<p style="font-size:0.8em;color:#b45309;margin:0 0 8px;">Will become top-level: '
+                + euSubunits.removed.map(function(id) { return esc(unitNameById(id)); }).join(', ')
+                + ' <a href="#" onclick="euSubunits.removed=[];renderEditUnitSubunits();return false;">undo</a></p>'
+            : '';
+
+        var visibleChildIds = euSubunits.current.map(function(s) { return s.id; })
+            .filter(function(id) { return euSubunits.removed.indexOf(id) === -1; });
+        var exclude = editUnitAncestorIds().concat(visibleChildIds, euSubunits.added);
+        var attachSelect = '<select id="eu-subunit-attach" onchange="euAttachSubunit()" style="width:100%;padding:8px 10px;border:1px solid #ccc;border-radius:6px;margin-bottom:6px;">'
+            + unitSelectOptions('— Attach an existing unit as a subunit —', null, null, exclude) + '</select>';
+        var createRow = '<div style="display:flex;gap:6px;">'
+            + '<input type="text" id="eu-subunit-new" placeholder="New subunit name" onkeydown="if(event.key===\'Enter\'){event.preventDefault();euAddNewSubunit();}" style="flex:1;padding:6px 8px;border:1px solid #ccc;border-radius:6px;">'
+            + '<button type="button" class="btn-small" onclick="euAddNewSubunit()">+ Create</button></div>';
+
+        body.innerHTML = rows + removedNote + attachSelect + createRow;
+    }
+
+    function euRemoveSubunit(id) {
+        if (euSubunits.removed.indexOf(id) === -1) euSubunits.removed.push(id);
+        renderEditUnitSubunits();
+    }
+
+    function euAttachSubunit() {
+        var sel = document.getElementById('eu-subunit-attach');
+        var id = sel.value ? parseInt(sel.value, 10) : null;
+        if (id == null) return;
+        var removedIdx = euSubunits.removed.indexOf(id);
+        if (removedIdx !== -1) euSubunits.removed.splice(removedIdx, 1); // re-attaching a detached child = undo
+        else if (euSubunits.added.indexOf(id) === -1) euSubunits.added.push(id);
+        renderEditUnitSubunits();
+    }
+
+    function euUndoAddSubunit(id) {
+        euSubunits.added = euSubunits.added.filter(function(x) { return x !== id; });
+        renderEditUnitSubunits();
+    }
+
+    function euAddNewSubunit() {
+        var input = document.getElementById('eu-subunit-new');
+        var name = input.value.trim();
+        if (!name) return;
+        euSubunits.newNames.push(name);
+        renderEditUnitSubunits();
+        var again = document.getElementById('eu-subunit-new');
+        if (again) again.focus();
+    }
+
+    function euUndoNewSubunit(i) {
+        euSubunits.newNames.splice(i, 1);
+        renderEditUnitSubunits();
     }
 
     function closeEditUnitModal() {
@@ -538,6 +662,8 @@
         if (el) el.remove();
         editUnitId = null;
         editUnitLeadersSelected = [];
+        editUnitParentId = null;
+        euSubunits = null;
     }
 
     function editUnitMsg(text) {
@@ -596,10 +722,18 @@
         var name = document.getElementById('eu-name').value.trim();
         if (!name) { editUnitMsg('Unit name is required'); return; }
         var parentSel = document.getElementById('eu-parent');
-        // No #eu-parent field means this is a top-level unit being edited —
-        // this modal doesn't offer a way to change that, so it stays top-level.
-        var parentId = parentSel ? (parentSel.value ? parseInt(parentSel.value, 10) : null) : null;
+        // No #eu-parent field means a wp_leader editing a top-level unit —
+        // they can't change that, so keep the parent it already has.
+        var parentId = parentSel ? (parentSel.value ? parseInt(parentSel.value, 10) : null) : editUnitParentId;
         var body = { name: name, parent_id: parentId, leaders: editUnitLeadersSelected, members: collectMemberRows('eu-members-list') };
+        if (euSubunits && document.getElementById('edit-unit-subunits-body')) {
+            body.add_subunit_ids = euSubunits.added.slice();
+            body.remove_subunit_ids = euSubunits.removed.slice();
+            body.new_subunit_names = euSubunits.newNames.slice();
+            // A name typed but not yet "+ Create"d still counts on Save.
+            var pendingName = (document.getElementById('eu-subunit-new') || {}).value;
+            if (pendingName && pendingName.trim()) body.new_subunit_names.push(pendingName.trim());
+        }
         try {
             var resp = await authFetch(BASE + '/api/units/' + editUnitId, {
                 method: 'PUT',

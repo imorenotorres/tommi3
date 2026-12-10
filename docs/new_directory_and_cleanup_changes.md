@@ -53,6 +53,20 @@ de-duplication of shared authentication helpers across the FastAPI apps.
   `delete_unit`, `_unit_descendant_ids`, `_require_unit_edit_access`),
   `static/index.html` (`openEditUnitModal`, `unitRowButtons`,
   `confirmDeleteUnit`, member-row helpers, `toggleUnitsEditMode`).
+- **Update (2026-12-10) — parent unit and subunits from the Edit modal:**
+  for `content_manager`/`superuser`, *every* unit's Edit modal (top-level
+  included) now shows a "Parent unit" dropdown and an editable "Subunits"
+  section: attach an existing unit as a subunit (it moves with its whole
+  subtree), create a new subunit by name, or detach a subunit (it becomes
+  top-level, keeping its children and members). `wp_leader`s are
+  unchanged and get a 403 if they send subunit changes. `PUT
+  /api/units/{unit_id}` takes these as deltas (`add_subunit_ids`,
+  `remove_subunit_ids`, `new_subunit_names`) rather than a full child list,
+  because the org chart shows a university-filtered tree and a full list
+  sent from it could silently detach hidden children. Attaching the unit
+  itself or any of its ancestors (after the new parent is applied) is
+  rejected as a cycle, and everything is validated before anything is
+  saved.
 
 ### 1.3 Per-unit role shown instead of job position
 
