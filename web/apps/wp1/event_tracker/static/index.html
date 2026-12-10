@@ -156,6 +156,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
 .cat-Kick_off_meeting { background: #7cb342; }
 .cat-General_Assembly { background: #303f9f; }
 .cat-Holidays { background: #757575; }
+.cat-Other_internal_events { background: #546e7a; }
 .cat-Innovation_Camp { background: #f4511e; }
 .cat-International_Week { background: #00acc1; }
 .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 1000; justify-content: center; align-items: center; }
@@ -201,6 +202,22 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
 .btn-copy-emails:hover { background: var(--primary); color: #fff; }
 .copy-feedback { font-size: 0.75rem; color: #34a853; margin-left: 8px; }
 
+.group-checklist { max-height: 220px; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius); padding: 6px 10px; background: var(--card); }
+.ms-dropdown { position: relative; }
+.ms-toggle { width: 100%; padding: 8px 32px 8px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); font-size: 0.9rem; font-family: inherit; text-align: left; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; position: relative; color: var(--text); }
+.ms-toggle::after { content: '\25BE'; position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--text-light); }
+.ms-toggle.placeholder { color: var(--text-light); }
+.ms-panel { display: none; position: absolute; left: 0; right: 0; top: calc(100% + 2px); z-index: 20; box-shadow: 0 4px 16px rgba(0,0,0,0.15); }
+.ms-dropdown.open .ms-panel { display: block; }
+.group-checklist label { display: flex !important; align-items: center; gap: 6px; font-size: 0.82rem; font-weight: 400 !important; margin: 2px 0 !important; cursor: pointer; }
+.group-checklist label.subgroup { padding-left: 20px; }
+.group-checklist label.group { font-weight: 600 !important; }
+.expected-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px 10px; }
+.expected-grid label { font-size: 0.78rem !important; font-weight: 500; margin: 0 !important; }
+.expected-grid input { padding: 6px 8px !important; }
+.field-hint { font-size: 0.75rem; color: var(--text-light); margin-top: 2px; }
+.dv.multiline { white-space: pre-wrap; }
+
 .detail-part-list { margin-top: 4px; }
 .detail-part-item { font-size: 0.85rem; padding: 2px 0; }
 .detail-part-item .dpi-uni { font-size: 0.72rem; color: var(--text-light); }
@@ -212,6 +229,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
   .month-grid, .week-grid, .day-view { margin: 0 8px 16px; }
   .current-label { font-size: 0.95rem; min-width: auto; }
   .filters-label { min-width: auto; }
+  .expected-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 </style>
 <!-- Matomo -->
@@ -448,13 +466,19 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
       <input type="text" id="editName" required>
       <label>Category/ies *</label>
       <div id="editCategories" style="display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));align-items:start;gap:6px 12px;margin-bottom:8px;"></div>
-      <label>UNINOVIS Group</label>
-      <select id="editUninovisGroup" onchange="toggleParticipantsByGroup()">
-        <option value="">— None —</option>
-      </select>
+      <label>Main organiser of the event</label>
+      <input type="text" id="editMainOrganiser">
       <label>Organizing University/ies *</label>
       <div id="editUniversities" style="display:flex;flex-wrap:wrap;gap:6px 12px;margin-bottom:8px;"></div>
       <input type="hidden" id="editUniversity">
+      <label>Main contact person for UNINOVIS local team</label>
+      <select id="editMainContact"></select>
+      <div class="field-hint">Lists Directory members from the organizing university/ies.</div>
+      <label>UNINOVIS Group/s</label>
+      <div class="ms-dropdown" id="grpDropdown">
+        <button type="button" class="ms-toggle" id="grpToggle" onclick="toggleGroupDropdown()">— None —</button>
+        <div id="editUninovisGroups" class="group-checklist ms-panel"></div>
+      </div>
       <label>Type *</label>
       <select id="editType" onchange="toggleTypeFields()">
         <option value="Physical">Physical</option>
@@ -537,6 +561,22 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
       </div>
       <label>Registration Link</label>
       <input type="url" id="editLink" placeholder="https://...">
+      <label>Deadline for partners to confirm participation</label>
+      <input type="date" id="editPartnerDeadline">
+      <label>Expected participants from each partner</label>
+      <div id="editExpectedParticipants" class="expected-grid"></div>
+      <label>Relevant deliverable/milestone/KPI</label>
+      <input type="text" id="editDeliverable">
+      <label>Goals and outcomes</label>
+      <textarea id="editGoals"></textarea>
+      <label>Detailed event programme</label>
+      <textarea id="editProgramme"></textarea>
+      <label>Practical information</label>
+      <textarea id="editPractical"></textarea>
+      <label>Necessary forms or documents to register participants</label>
+      <textarea id="editRegDocs"></textarea>
+      <label>External participants or speakers</label>
+      <textarea id="editExternalParticipants"></textarea>
 
       <details id="virtualComponentsSection" style="display:none;margin:12px 0;border:1px solid #e2e8f0;border-radius:6px;padding:8px 12px;">
         <summary style="cursor:pointer;font-weight:600;font-size:0.85rem;color:#2D3876;">Virtual Components (pre/post event)</summary>
@@ -559,7 +599,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
         </div>
       </details>
 
-      <div id="participantsSection" class="participants-section" style="display:none;">
+      <div id="participantsSection" class="participants-section">
         <h4>Participants (from Directory)</h4>
         <div class="part-add-row">
           <select id="partGroupSelect"><option value="">-- Add group --</option></select>
@@ -602,7 +642,7 @@ let activeUniFilter = 'all';
 let editParticipants = [];
 let editPartGroups = [];
 
-const INTERNAL_CATS = ['WP1','WP2','WP3','WP4','WP5','BoP','ExecCouncil','TB','Management Committee',"Coordinators' Meeting",'Kick off meeting','General Assembly','Holidays'];
+const INTERNAL_CATS = ['WP1','WP2','WP3','WP4','WP5','BoP','ExecCouncil','TB','Management Committee',"Coordinators' Meeting",'Kick off meeting','General Assembly','Holidays','Other internal events'];
 const EXTERNAL_CATS = ['BIP','Hackathon','Conference','Staff Week','Summer School','Workshop','Other public events','Innovation Camp','International Week'];
 const CAT_CSS_CLASS = c => 'cat-' + c.replace(/[^A-Za-z0-9]+/g, '_');
 
@@ -1433,6 +1473,34 @@ function groupLabel(gid) {
 }
 
 // -- Detail modal ------------------------------------------------------------
+function detailText(label, value, multiline) {
+  if (!value) return '';
+  return `<div class="detail-field"><div class="dl">${esc(label)}</div><div class="dv${multiline ? ' multiline' : ''}">${esc(value)}</div></div>`;
+}
+
+function detailContact(personId) {
+  if (!personId) return '';
+  const u = dirUsers.find(x => x.id === personId);
+  const v = u
+    ? `${esc(u.first_name)} ${esc(u.family_name)} <span class="dpi-uni">(${esc(u.university)})</span>${u.email ? ' &mdash; <span style="font-size:0.8rem;">' + esc(u.email) + '</span>' : ''}`
+    : '<em>Person no longer in the Directory</em>';
+  return `<div class="detail-field"><div class="dl">Main contact person for UNINOVIS local team</div><div class="dv">${v}</div></div>`;
+}
+
+function detailGroups(ev) {
+  const labels = eventGroupIds(ev).map(groupLabel);
+  // A legacy group name that no longer matches a Directory unit is still shown.
+  if (!labels.length && ev.uninovis_group) labels.push(ev.uninovis_group);
+  return detailText('UNINOVIS Group/s', labels.join(', '));
+}
+
+function detailExpected(expected) {
+  const entries = Object.entries(expected || {}).filter(([, n]) => n > 0);
+  if (!entries.length) return '';
+  const total = entries.reduce((s, [, n]) => s + n, 0);
+  return `<div class="detail-field"><div class="dl">Expected participants from each partner</div><div class="dv">${entries.map(([u, n]) => esc(u) + ': ' + esc(n)).join(' &middot; ')} <span class="dpi-uni">(total ${total})</span></div></div>`;
+}
+
 function showDetail(id) {
   const ev = events.find(e => e.id === id);
   if (!ev) return;
@@ -1443,8 +1511,10 @@ function showDetail(id) {
   let html = `
     <div class="detail-field"><div class="dl">Category/ies</div><div class="dv">${(ev.categories && ev.categories.length ? ev.categories : (ev.category ? [ev.category] : [])).map(c => `<span class="event-chip ${CAT_CSS_CLASS(c)}" style="display:inline-block;cursor:default;margin:0 4px 4px 0;">${esc(c)}</span>`).join('')}</div></div>
     ${ev.source === 'catalogue' ? '<div class="detail-field"><div class="dl">Source</div><div class="dv"><span class="catalogue-badge">Synchronised from Agora Event Catalogue</span></div></div>' : ''}
-    ${ev.uninovis_group ? '<div class="detail-field"><div class="dl">UNINOVIS Group</div><div class="dv">' + esc(ev.uninovis_group) + '</div></div>' : ''}
+    ${detailText('Main organiser of the event', ev.main_organiser)}
     <div class="detail-field"><div class="dl">Organizing University/ies</div><div class="dv">${eventUnis(ev).join(', ') ? esc(eventUnis(ev).join(', ')) : '<em>Not specified</em>'}</div></div>
+    ${detailContact(ev.main_contact)}
+    ${detailGroups(ev)}
     <div class="detail-field"><div class="dl">Type</div><div class="dv">${typeIcon}</div></div>
   `;
   if (ev.component_type) {
@@ -1462,6 +1532,14 @@ function showDetail(id) {
     <div class="detail-field"><div class="dl">End</div><div class="dv">${ev.date_tbc ? (ev.end_date ? fmtDateTZ(ev.end_date, evTZ(ev), ev.all_day) + ' <span class="tbc-badge">TBC</span>' : '<span class="tbc-badge">TBC</span>') : fmtDateTZ(ev.end_date, evTZ(ev), ev.all_day)}</div></div>
   `;
   if (ev.registration_link) html += `<div class="detail-field"><div class="dl">Registration</div><div class="dv">${isHttpUrl(ev.registration_link) ? `<a href="${esc(ev.registration_link)}" target="_blank" rel="noopener">${esc(ev.registration_link)}</a>` : esc(ev.registration_link)}</div></div>`;
+  if (ev.partner_confirmation_deadline) html += `<div class="detail-field"><div class="dl">Deadline for partners to confirm participation</div><div class="dv">${fmtDateTZ(ev.partner_confirmation_deadline + 'T00:00:00', evTZ(ev), true)}</div></div>`;
+  html += detailExpected(ev.expected_participants);
+  html += detailText('Relevant deliverable/milestone/KPI', ev.relevant_deliverable);
+  html += detailText('Goals and outcomes', ev.goals_outcomes, true);
+  html += detailText('Detailed event programme', ev.detailed_programme, true);
+  html += detailText('Practical information', ev.practical_information, true);
+  html += detailText('Necessary forms or documents to register participants', ev.registration_documents, true);
+  html += detailText('External participants or speakers', ev.external_participants, true);
 
   // Agora-specific extra dates
   if (ev.source === 'catalogue') {
@@ -1470,8 +1548,7 @@ function showDetail(id) {
     if (ev.x_posterior_start) html += `<div class="detail-field"><div class="dl">Posterior component</div><div class="dv">${fmtDateTZ(ev.x_posterior_start, evTZ(ev))} &rarr; ${ev.x_posterior_end ? fmtDateTZ(ev.x_posterior_end, evTZ(ev)) : '?'}</div></div>`;
   }
 
-  const evCatsDetail = ev.categories && ev.categories.length ? ev.categories : (ev.category ? [ev.category] : []);
-  if (evCatsDetail.some(isInternal) && ev.source !== 'catalogue') {
+  if (ev.source !== 'catalogue') {
     const parts = resolveParticipants(ev);
     const gids = ev.participant_groups || [];
     html += '<div class="detail-field"><div class="dl">Participants (' + parts.length + ')</div><div class="dv">';
@@ -1631,18 +1708,134 @@ function eventUnis(ev) {
 function renderUniversityCheckboxes(selected) {
   const uniContainer = document.getElementById('editUniversities');
   uniContainer.innerHTML = universities.map(u =>
-    `<label style="display:flex;align-items:center;gap:4px;font-size:0.82rem;font-weight:400;margin:0;cursor:pointer;"><input type="checkbox" class="uni-cb" value="${esc(u)}" onchange="suggestTimezoneFromUniversity()"> ${esc(u)}</label>`
+    `<label style="display:flex;align-items:center;gap:4px;font-size:0.82rem;font-weight:400;margin:0;cursor:pointer;"><input type="checkbox" class="uni-cb" value="${esc(u)}" onchange="onUniversitiesChanged()"> ${esc(u)}</label>`
   ).join('');
   uniContainer.querySelectorAll('.uni-cb').forEach(cb => { cb.checked = selected.includes(cb.value); });
   return uniContainer;
 }
 
-function showParticipantsSection(show) { document.getElementById('participantsSection').style.display = show ? '' : 'none'; }
-function shouldShowParticipants() {
-  const selCats = [...document.querySelectorAll('#editCategories .cat-cb:checked')].map(cb => cb.value);
-  return selCats.some(isInternal) || !!document.getElementById('editUninovisGroup').value;
+// -- Planning fields (UNINOVIS groups, contact, expected participants, ...) ---
+
+// Older events store one top-level unit *name* in `uninovis_group`; newer ones
+// a list of Directory unit ids in `uninovis_groups`.
+function eventGroupIds(ev) {
+  if (ev.uninovis_groups && ev.uninovis_groups.length) return ev.uninovis_groups;
+  if (!ev.uninovis_group) return [];
+  const g = dirGroups.find(g => g.name === ev.uninovis_group);
+  return g ? [g.id] : [];
 }
-function toggleParticipantsByGroup() { showParticipantsSection(shouldShowParticipants()); }
+
+function renderGroupChecklist(selectedIds) {
+  const box = document.getElementById('editUninovisGroups');
+  const item = (id, name, cls) =>
+    `<label class="${cls}"><input type="checkbox" class="grp-cb" value="${esc(id)}"${selectedIds.includes(id) ? ' checked' : ''} onchange="updateGroupToggleLabel()"> ${esc(name)}</label>`;
+  let html = '';
+  dirGroups.forEach(g => {
+    html += item(g.id, g.name, 'group');
+    (g.subgroups || []).forEach(sg => { html += item(sg.id, sg.name, 'subgroup'); });
+  });
+  box.innerHTML = html || '<div class="field-hint">No units in the Directory yet.</div>';
+  document.getElementById('grpDropdown').classList.remove('open');
+  updateGroupToggleLabel();
+}
+
+// The closed dropdown shows the selected groups ("WP1, WP1 / T1.1"); the full
+// list is in the title tooltip when it doesn't fit.
+function updateGroupToggleLabel() {
+  const ids = [...document.querySelectorAll('#editUninovisGroups .grp-cb:checked')].map(cb => cb.value);
+  const btn = document.getElementById('grpToggle');
+  const text = ids.map(groupLabel).join(', ');
+  btn.textContent = text || '— None —';
+  btn.title = text;
+  btn.classList.toggle('placeholder', !text);
+}
+
+function toggleGroupDropdown() {
+  document.getElementById('grpDropdown').classList.toggle('open');
+}
+
+// Clicking anywhere outside the dropdown closes it.
+document.addEventListener('click', (e) => {
+  const dd = document.getElementById('grpDropdown');
+  if (dd && dd.classList.contains('open') && !dd.contains(e.target)) dd.classList.remove('open');
+});
+
+function checkedUniversities() {
+  return [...document.querySelectorAll('#editUniversities .uni-cb:checked')].map(cb => cb.value);
+}
+
+// Contact person: Directory members of the ticked organizing universities. A
+// stored contact who no longer matches (e.g. moved university in the
+// Directory) is kept and flagged, so opening and saving an event never drops it silently.
+function renderContactSelect(selectedId) {
+  const sel = document.getElementById('editMainContact');
+  const unis = checkedUniversities();
+  const people = dirUsers.filter(u => unis.includes(u.university))
+    .sort((a, b) => (a.family_name + a.first_name).localeCompare(b.family_name + b.first_name));
+  const label = u => `${u.family_name}, ${u.first_name} (${u.university})`;
+  let opts = `<option value="">${unis.length ? '— None —' : '— Tick an organizing university first —'}</option>`;
+  people.forEach(u => { opts += `<option value="${esc(u.id)}">${esc(label(u))}</option>`; });
+  if (selectedId && !people.some(u => u.id === selectedId)) {
+    const u = dirUsers.find(x => x.id === selectedId);
+    opts += `<option value="${esc(selectedId)}">${esc(u ? label(u) + ' — not from an organizing university' : 'Unknown person (removed from Directory)')}</option>`;
+  }
+  sel.innerHTML = opts;
+  sel.value = selectedId || '';
+}
+
+function onUniversitiesChanged() {
+  suggestTimezoneFromUniversity();
+  // Unticking a university drops a contact from it; that is expected here.
+  const sel = document.getElementById('editMainContact');
+  const current = sel.value;
+  const u = dirUsers.find(x => x.id === current);
+  renderContactSelect(u && checkedUniversities().includes(u.university) ? current : '');
+}
+
+function renderExpectedParticipants(values) {
+  document.getElementById('editExpectedParticipants').innerHTML = universities.map(u =>
+    `<div><label>${esc(u)}</label><input type="number" min="0" step="1" class="exp-part" data-uni="${esc(u)}" value="${values[u] ? esc(values[u]) : ''}"></div>`
+  ).join('');
+}
+
+function readExpectedParticipants() {
+  const out = {};
+  document.querySelectorAll('#editExpectedParticipants .exp-part').forEach(inp => {
+    const n = parseInt(inp.value, 10);
+    if (n > 0) out[inp.dataset.uni] = n;
+  });
+  return out;
+}
+
+const EXTRA_TEXT_INPUTS = {
+  main_organiser: 'editMainOrganiser',
+  relevant_deliverable: 'editDeliverable',
+  partner_confirmation_deadline: 'editPartnerDeadline',
+  goals_outcomes: 'editGoals',
+  detailed_programme: 'editProgramme',
+  practical_information: 'editPractical',
+  registration_documents: 'editRegDocs',
+  external_participants: 'editExternalParticipants',
+};
+
+// Fill the planning fields from an event (or blank them for a new one).
+// Call after the university checkboxes are set: the contact list depends on them.
+function fillExtraFields(ev) {
+  ev = ev || {};
+  Object.entries(EXTRA_TEXT_INPUTS).forEach(([k, id]) => { document.getElementById(id).value = ev[k] || ''; });
+  renderGroupChecklist(eventGroupIds(ev));
+  renderContactSelect(ev.main_contact || '');
+  renderExpectedParticipants(ev.expected_participants || {});
+}
+
+function readExtraFields() {
+  const out = {};
+  Object.entries(EXTRA_TEXT_INPUTS).forEach(([k, id]) => { out[k] = document.getElementById(id).value.trim(); });
+  out.uninovis_groups = [...document.querySelectorAll('#editUninovisGroups .grp-cb:checked')].map(cb => cb.value);
+  out.main_contact = document.getElementById('editMainContact').value;
+  out.expected_participants = readExpectedParticipants();
+  return out;
+}
 
 function populateGroupSelect() {
   const sel = document.getElementById('partGroupSelect');
@@ -1710,14 +1903,17 @@ function renderPartPersonList() {
 
 function filterPersonList() { renderPartPersonList(); }
 
-function openEdit(id) {
-  const modal = document.getElementById('editModal');
+function renderCategoryCheckboxes() {
   const catContainer = document.getElementById('editCategories');
   catContainer.innerHTML = INTERNAL_CATS.map(c =>
-    `<label style="display:flex;align-items:center;gap:4px;font-size:0.82rem;font-weight:400;margin:0;cursor:pointer;min-width:0;"><input type="checkbox" class="cat-cb" value="${esc(c)}" onchange="showParticipantsSection(shouldShowParticipants())"><span style="min-width:0;overflow-wrap:break-word;">${esc(c)}</span></label>`
+    `<label style="display:flex;align-items:center;gap:4px;font-size:0.82rem;font-weight:400;margin:0;cursor:pointer;min-width:0;"><input type="checkbox" class="cat-cb" value="${esc(c)}"><span style="min-width:0;overflow-wrap:break-word;">${esc(c)}</span></label>`
   ).join('');
-  const grpSel = document.getElementById('editUninovisGroup');
-  grpSel.innerHTML = '<option value="">— None —</option>' + dirGroups.map(g => `<option value="${esc(g.name)}">${esc(g.name)}</option>`).join('');
+  return catContainer;
+}
+
+function openEdit(id) {
+  const modal = document.getElementById('editModal');
+  const catContainer = renderCategoryCheckboxes();
   const uniContainer = renderUniversityCheckboxes([]);
   populateGroupSelect();
 
@@ -1729,9 +1925,9 @@ function openEdit(id) {
     document.getElementById('editDesc').value = ev.description || '';
     const evCats = ev.categories || (ev.category ? [ev.category] : []);
     catContainer.querySelectorAll('.cat-cb').forEach(cb => { cb.checked = evCats.includes(cb.value); });
-    grpSel.value = ev.uninovis_group || '';
     const evUnis = eventUnis(ev);
     uniContainer.querySelectorAll('.uni-cb').forEach(cb => { cb.checked = evUnis.includes(cb.value); });
+    fillExtraFields(ev);
     document.getElementById('editType').value = ev.event_type || 'Physical';
     document.getElementById('editTimezone').value = normalizeTimezoneForSelect(ev.timezone);
     tzManuallySet = true;
@@ -1750,7 +1946,6 @@ function openEdit(id) {
     document.getElementById('editId').value = '';
     document.getElementById('editName').value = '';
     document.getElementById('editDesc').value = '';
-    grpSel.value = '';
     document.getElementById('editType').value = 'Physical';
     document.getElementById('editTimezone').value = 'Europe/Madrid';
     tzManuallySet = false;
@@ -1768,6 +1963,7 @@ function openEdit(id) {
     toggleAllDay();
     uniContainer.querySelectorAll('.uni-cb').forEach(cb => { cb.checked = false; });
     catContainer.querySelectorAll('.cat-cb').forEach(cb => { cb.checked = false; });
+    fillExtraFields(null);
     ['editVirtualPreName','editVirtualPreStart','editVirtualPreEnd','editVirtualPreUrl',
      'editVirtualPostName','editVirtualPostStart','editVirtualPostEnd','editVirtualPostUrl'].forEach(id => {
       document.getElementById(id).value = '';
@@ -1779,7 +1975,6 @@ function openEdit(id) {
     toggleRecurrenceFields();
   }
   toggleTypeFields();
-  showParticipantsSection(shouldShowParticipants());
   renderPartGroupTags(); renderPartPersonList();
   updateTimezoneOffsetNote();
   modal.classList.add('open');
@@ -1811,9 +2006,9 @@ async function saveEvent() {
     date_tbc: document.getElementById('editDateTbc').checked,
     date_tbc_label: document.getElementById('editDateTbcLabel').value.trim(),
     all_day: allDay,
-    uninovis_group: document.getElementById('editUninovisGroup').value,
-    participants: shouldShowParticipants() ? editParticipants : [],
-    participant_groups: shouldShowParticipants() ? editPartGroups : [],
+    ...readExtraFields(),
+    participants: editParticipants,
+    participant_groups: editPartGroups,
     virtual_pre_name: document.getElementById('editVirtualPreName').value.trim(),
     virtual_pre_start: document.getElementById('editVirtualPreStart').value ? document.getElementById('editVirtualPreStart').value + ':00' : '',
     virtual_pre_end: document.getElementById('editVirtualPreEnd').value ? document.getElementById('editVirtualPreEnd').value + ':00' : '',
@@ -1871,10 +2066,7 @@ async function deleteSeries(seriesId) {
 function editSeries(seriesId, evId) {
   closeDetail();
   const ev = events.find(e => e.id === evId); if (!ev) return;
-  const catContainer = document.getElementById('editCategories');
-  catContainer.innerHTML = INTERNAL_CATS.map(c =>
-    `<label style="display:flex;align-items:center;gap:4px;font-size:0.82rem;font-weight:400;margin:0;cursor:pointer;min-width:0;"><input type="checkbox" class="cat-cb" value="${esc(c)}" onchange="showParticipantsSection(shouldShowParticipants())"><span style="min-width:0;overflow-wrap:break-word;">${esc(c)}</span></label>`
-  ).join('');
+  const catContainer = renderCategoryCheckboxes();
   populateGroupSelect();
   document.getElementById('editModalTitle').textContent = 'Edit Series (' + events.filter(e => e.series_id === seriesId).length + ' events)';
   document.getElementById('editId').value = 'series:' + seriesId;
@@ -1883,6 +2075,7 @@ function editSeries(seriesId, evId) {
   const evCats = ev.categories || (ev.category ? [ev.category] : []);
   catContainer.querySelectorAll('.cat-cb').forEach(cb => { cb.checked = evCats.includes(cb.value); });
   renderUniversityCheckboxes(eventUnis(ev));
+  fillExtraFields(ev);
   document.getElementById('editType').value = ev.event_type || 'Physical';
   document.getElementById('editTimezone').value = normalizeTimezoneForSelect(ev.timezone);
   tzManuallySet = true;
@@ -1896,7 +2089,6 @@ function editSeries(seriesId, evId) {
   editParticipants = [...(ev.participants || [])]; editPartGroups = [...(ev.participant_groups || [])];
   document.getElementById('recurrenceSection').style.display = 'none';
   toggleTypeFields();
-  showParticipantsSection(shouldShowParticipants());
   renderPartGroupTags(); renderPartPersonList();
   updateTimezoneOffsetNote();
   document.getElementById('editModal').classList.add('open');

@@ -124,7 +124,7 @@ DEFAULT_DATA = {
         # Internal categories — keep in sync with INTERNAL_CATS in static/index.html.
         "WP1", "WP2", "WP3", "WP4", "WP5", "BoP", "ExecCouncil",
         "TB", "Management Committee", "Coordinators' Meeting",
-        "Kick off meeting", "General Assembly", "Holidays",
+        "Kick off meeting", "General Assembly", "Holidays", "Other internal events",
         # Catalogue (Agora) categories — keep in sync with EXTERNAL_CATEGORIES.
         "BIP", "Hackathon", "Conference", "Staff Week", "Summer School",
         "Workshop", "Other public events", "Innovation Camp", "International Week",
@@ -461,7 +461,7 @@ def _agora_item_to_event(item: dict) -> dict:
         "categories": [category] if category else [],
         "university": unis[0] if unis else "",
         "universities": unis,
-        "uninovis_group": "",
+        "uninovis_groups": [],
         "event_type": event_type,
         "place": place,
         "meeting_url": meeting_url,
@@ -621,7 +621,19 @@ class EventBody(BaseModel):
     categories: list[str] = []
     university: str = ""
     universities: list[str] = []
-    uninovis_group: str = ""
+    # Directory unit ids (top-level units and subunits). Older events carry a
+    # single unit name in `uninovis_group` instead; it is dropped on the next save.
+    uninovis_groups: list[str] = []
+    main_organiser: str = ""
+    main_contact: str = ""  # Directory person id
+    relevant_deliverable: str = ""
+    partner_confirmation_deadline: str = ""  # YYYY-MM-DD
+    expected_participants: dict[str, int] = {}  # university code -> expected count
+    goals_outcomes: str = ""
+    detailed_programme: str = ""
+    practical_information: str = ""
+    registration_documents: str = ""
+    external_participants: str = ""
     event_type: str = "Physical"
     place: str = ""
     meeting_url: str = ""
@@ -654,6 +666,28 @@ class EventBody(BaseModel):
         return v
 
 
+# Free-text event details shared by the form, the API and JSON/TSV import.
+EXTRA_TEXT_FIELDS = (
+    "main_organiser", "relevant_deliverable", "partner_confirmation_deadline",
+    "goals_outcomes", "detailed_programme", "practical_information",
+    "registration_documents", "external_participants",
+)
+
+
+def _extra_fields(body: EventBody) -> dict:
+    """The planning fields every manual event carries, as stored on the event."""
+    out = {k: getattr(body, k).strip() for k in EXTRA_TEXT_FIELDS}
+    out["uninovis_groups"] = [g for g in body.uninovis_groups if g]
+    out["main_contact"] = body.main_contact
+    out["expected_participants"] = {u: n for u, n in body.expected_participants.items() if n}
+    return out
+
+
+def _apply_extra_fields(ev: dict, body: EventBody):
+    ev.update(_extra_fields(body))
+    ev.pop("uninovis_group", None)  # superseded by uninovis_groups
+
+
 def _build_event(body: EventBody, start_date: str, end_date: str, series_id: str, username: str) -> dict:
     unis = body.universities if body.universities else ([body.university] if body.university else [])
     cats = body.categories if body.categories else ([body.category] if body.category else [])
@@ -665,7 +699,7 @@ def _build_event(body: EventBody, start_date: str, end_date: str, series_id: str
         "categories": cats,
         "university": unis[0] if unis else "",
         "universities": unis,
-        "uninovis_group": body.uninovis_group,
+        **_extra_fields(body),
         "event_type": body.event_type,
         "place": body.place,
         "meeting_url": body.meeting_url,
@@ -772,6 +806,16 @@ def _validate_event(body: EventBody, data: dict):
         raise HTTPException(400, "event_type must be 'Virtual' or 'Physical'")
     if not body.date_tbc and (not body.start_date or not body.end_date):
         raise HTTPException(400, "Start and end dates are required unless date_tbc is true")
+    if body.partner_confirmation_deadline:
+        try:
+            datetime.strptime(body.partner_confirmation_deadline, "%Y-%m-%d")
+        except ValueError:
+            raise HTTPException(400, "Deadline for partners to confirm participation must be a date (YYYY-MM-DD)")
+    for u, n in body.expected_participants.items():
+        if u not in data["universities"]:
+            raise HTTPException(400, f"Expected participants: unknown university {u}")
+        if n < 0:
+            raise HTTPException(400, f"Expected participants for {u} cannot be negative")
 
 
 def _store_event(ev: dict, username: str):
@@ -831,7 +875,7 @@ def _update_ev_fields(ev: dict, body: EventBody):
     unis = body.universities if body.universities else ([body.university] if body.university else [])
     ev["university"] = unis[0] if unis else ""
     ev["universities"] = unis
-    ev["uninovis_group"] = body.uninovis_group
+    _apply_extra_fields(ev, body)
     ev["event_type"] = body.event_type
     ev["place"] = body.place
     ev["meeting_url"] = body.meeting_url
@@ -884,6 +928,7 @@ def update_series(series_id: str, body: EventBody, session: dict = Depends(_requ
             ev["categories"] = cats
             ev["university"] = unis[0] if unis else ""
             ev["universities"] = unis
+            _apply_extra_fields(ev, body)
             ev["event_type"] = body.event_type
             ev["place"] = body.place
             ev["meeting_url"] = body.meeting_url
@@ -938,8 +983,24 @@ TSV_FIELDS = [
     "id", "name", "description", "category", "university", "event_type",
     "timezone", "place", "meeting_url", "start_date", "end_date",
     "registration_link", "date_tbc", "date_tbc_label", "all_day", "series_id", "created_by",
+    *EXTRA_TEXT_FIELDS,
 ]
 TSV_BOOL_FIELDS = {"date_tbc", "all_day"}
+
+
+def _import_extra(item: dict, universities: list) -> dict:
+    """The planning fields present in an import row, with wrong types dropped."""
+    out = {k: str(item[k]).strip() for k in EXTRA_TEXT_FIELDS if item.get(k) is not None}
+    if isinstance(item.get("main_contact"), (str, int)):
+        out["main_contact"] = str(item["main_contact"])
+    if isinstance(item.get("uninovis_groups"), list):
+        out["uninovis_groups"] = [str(g) for g in item["uninovis_groups"] if isinstance(g, (str, int)) and str(g)]
+    if isinstance(item.get("expected_participants"), dict):
+        out["expected_participants"] = {
+            u: n for u, n in item["expected_participants"].items()
+            if u in universities and isinstance(n, int) and not isinstance(n, bool) and n > 0
+        }
+    return out
 
 
 def _tsv_bool(v) -> bool:
@@ -1244,6 +1305,7 @@ async def import_json(file: UploadFile = File(...), session: dict = Depends(_req
                             if k in ("meeting_url", "registration_link"):
                                 v = _valid_url_or_blank(v)
                             ev[k] = v
+                    ev.update(_import_extra(item, data["universities"]))
                     break
             result.updated += 1
         else:
@@ -1254,6 +1316,7 @@ async def import_json(file: UploadFile = File(...), session: dict = Depends(_req
                 "category": cat,
                 "university": unis[0],
                 "universities": unis,
+                **_import_extra(item, data["universities"]),
                 "event_type": item.get("event_type", "Physical"),
                 "timezone": item.get("timezone", ""),
                 "place": item.get("place", ""),
@@ -1342,6 +1405,7 @@ async def import_tsv(file: UploadFile = File(...), session: dict = Depends(_requ
                 "category": cat,
                 "university": unis[0],
                 "universities": unis,
+                **_import_extra(row, data["universities"]),
                 "event_type": row.get("event_type", "Physical"),
                 "timezone": row.get("timezone", ""),
                 "place": row.get("place", ""),

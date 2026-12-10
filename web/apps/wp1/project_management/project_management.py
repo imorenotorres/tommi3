@@ -359,9 +359,27 @@ def missing_event_fields(ev: dict) -> list[str]:
     return missing
 
 
+def _uninovis_group_names(ev: dict) -> list[str]:
+    """Names of the event's UNINOVIS groups and of every unit above them, so a
+    subunit (e.g. "T1.1" under "WP1") still maps to its work package. Older
+    events store one unit name in `uninovis_group`; newer ones a list of
+    Directory unit ids in `uninovis_groups`."""
+    names = [ev.get("uninovis_group", "")]
+    ids = ev.get("uninovis_groups") or []
+    if ids:
+        by_id = {str(u["id"]): u for u in _load_directory().get("units", [])}
+        for gid in ids:
+            u, seen = by_id.get(str(gid)), set()
+            while u and str(u["id"]) not in seen:
+                seen.add(str(u["id"]))
+                names.append(u.get("name", ""))
+                u = by_id.get(str(u.get("parent_id")))
+    return names
+
+
 def event_wps(ev: dict) -> list[str]:
-    """Work packages an event relates to: WPn categories and a WPn UNINOVIS group."""
-    wps = [_wp_code(c) for c in _event_categories(ev)] + [_wp_code(ev.get("uninovis_group", ""))]
+    """Work packages an event relates to: WPn categories and WPn UNINOVIS groups."""
+    wps = [_wp_code(c) for c in _event_categories(ev)] + [_wp_code(n) for n in _uninovis_group_names(ev)]
     return sorted({w for w in wps if w}, key=lambda w: int(w[2:]))
 
 
