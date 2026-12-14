@@ -63,6 +63,7 @@ _DEFAULT_TOOL_ACCESS = {
     "directory":          ["admin_staff", "uninovis_staff", "teaching_staff", "wp_leader", "tester", "content_manager", "superuser"],
     "event_tracker":      ["admin_staff", "uninovis_staff", "teaching_staff", "tester", "content_manager", "superuser"],
     "dp_status":          ["admin_staff", "uninovis_staff", "teaching_staff", "tester", "content_manager", "superuser"],
+    "dp_overview":        ["wp_leader", "uninovis_staff", "superuser"],
     "holiday_tracker":    ["uninovis_staff", "content_manager", "superuser"],
     # BIP Tools — the Averroes tile; also governs use of the online designer API
     "averroes_designer":  ["superuser"],

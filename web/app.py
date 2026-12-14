@@ -504,6 +504,10 @@ from apps.wp5.matomo_analytics.matomo_analytics import router as matomo_analytic
 app.include_router(matomo_analytics_router)
 app.mount("/site-analytics/static", StaticFiles(directory=SCRIPT_DIR / "apps" / "wp5" / "matomo_analytics" / "static"), name="matomo_analytics_static")
 
+# Mount Overview of the DP app (tree of all Digital Platform services)
+from apps.wp4.dp_overview.dp_overview import router as dp_overview_router
+app.include_router(dp_overview_router)
+
 # Mount UNINOVIS-UMA Dashboard app
 from apps.uma_tools.uninovis_uma_dashboard.uninovis_uma_dashboard import router as uninovis_uma_dashboard_router
 app.include_router(uninovis_uma_dashboard_router)

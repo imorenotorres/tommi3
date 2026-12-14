@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UNINOVIS Overview of the DP</title>
+<link rel="stylesheet" href="/static/nav.css">
+<style>
+:root {
+  --primary: #2D3876;
+  --primary-light: #4a5299;
+  --bg: #f5f6fa;
+  --card: #fff;
+  --text: #333;
+  --text-light: #666;
+  --border: #e0e0e0;
+  --line: #b8bdd6;
+  --radius: 8px;
+  --shadow: 0 2px 8px rgba(0,0,0,0.08);
+  --agora: #0284c7;
+  --gloria: #7c3aed;
+  --cdp: #059669;
+  --web: #d97706;
+  --ok: #15803d;
+  --ok-bg: #e8f5e9;
+  --off: #9ca3af;
+  --off-bg: #f1f2f4;
+  --hl: #fde68a;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--bg); color: var(--text); }
+
+.intro { padding: 16px 24px 0; font-size: 0.9rem; color: var(--text-light); max-width: 1100px; }
+.layout { display: flex; gap: 20px; padding: 16px 24px 32px; align-items: flex-start; }
+.tree-wrap { flex: 1; min-width: 0; overflow-x: auto; background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 24px 12px 28px; }
+
+/* ── Org-chart connectors (levels 0–2) ───────────────────────── */
+.tree { display: flex; justify-content: center; min-width: max-content; }
+.tree ul { display: flex; justify-content: center; position: relative; padding-top: 22px; }
+.tree ul::before { /* stem down from the parent node */
+  content: ''; position: absolute; top: 0; left: 50%; height: 22px; border-left: 2px solid var(--line);
+}
+.tree li { list-style: none; position: relative; padding: 22px 10px 0; display: flex; flex-direction: column; align-items: center; }
+.tree li::before, .tree li::after { /* horizontal bar + drop to this child */
+  content: ''; position: absolute; top: 0; width: 50%; height: 22px; border-top: 2px solid var(--line);
+}
+.tree li::before { right: 50%; }
+.tree li::after { left: 50%; border-left: 2px solid var(--line); }
+.tree li:first-child::before, .tree li:last-child::after { border-top: none; }
+.tree li:only-child::before { display: none; }
+.tree li:only-child { padding-top: 0; }
+.tree li:only-child::after { border-top: none; }
+.tree li:first-child::after { border-radius: 6px 0 0 0; }
+.tree li:last-child::before { border-right: 2px solid var(--line); border-radius: 0 6px 0 0; }
+.tree li:last-child::after { border-left: none; }
+
+.node { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 22px; font-weight: 600; font-size: 0.92rem; background: var(--card); border: 2px solid var(--primary); color: var(--primary); white-space: nowrap; text-decoration: none; }
+.node.root { background: var(--primary); color: #fff; font-size: 1.05rem; padding: 11px 24px; }
+.node.cdp { border-color: var(--cdp); color: var(--cdp); }
+.node.agora { border-color: var(--agora); color: var(--agora); }
+.node.gloria { border-color: var(--gloria); color: var(--gloria); }
+.node.web { border-color: var(--web); color: var(--web); }
+a.node.web:hover { background: #fff7ed; }
+a.node .ext { font-size: 0.8em; opacity: 0.8; }
+
+/* ── Leaf cards (below CDP, Agora, Gloria) ───────────────────── */
+.stem { width: 2px; height: 18px; background: var(--line); }
+.leaves { width: 300px; background: #fafbfd; border: 1px solid var(--border); border-radius: var(--radius); padding: 6px; display: flex; flex-direction: column; gap: 4px; }
+.leaves.cdp-list { width: 270px; }
+.leaves.agora { border-top: 3px solid var(--agora); }
+.leaves.gloria { border-top: 3px solid var(--gloria); }
+.leaves.cdp-list { border-top: 3px solid var(--cdp); }
+
+.svc { display: grid; grid-template-columns: 26px 1fr; gap: 2px 6px; align-items: center; padding: 6px 8px; border-radius: 6px; background: var(--card); border: 1px solid #edf0f5; transition: background 0.15s, box-shadow 0.15s; }
+.svc .ico { grid-row: span 2; font-size: 1.15rem; text-align: center; }
+.svc .top { display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: 0.86rem; }
+.svc .bottom { display: flex; align-items: center; gap: 6px; font-size: 0.75rem; color: var(--text-light); flex-wrap: wrap; }
+.wp { font-size: 0.68rem; font-weight: 700; padding: 1px 7px; border-radius: 9px; background: #eef0f8; color: var(--primary); }
+.who { display: inline-flex; gap: 3px; font-size: 0.95rem; }
+.who .mode { font-size: 0.74rem; color: var(--text-light); font-style: italic; }
+.marks { display: inline-flex; gap: 3px; margin-left: auto; }
+.mark { font-weight: 700; font-size: 0.95rem; line-height: 1; cursor: default; }
+.node .marks { margin-left: 2px; }
+
+.uni { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 6px; text-decoration: none; font-size: 0.82rem; border: 1px solid transparent; }
+.uni .code { font-weight: 700; min-width: 50px; }
+.uni .uname { flex: 1; line-height: 1.25; }
+.uni.on { background: var(--ok-bg); color: var(--ok); border-color: #b7dfbe; }
+.uni.on:hover { background: #d3edd7; }
+.uni.off { background: var(--off-bg); color: var(--off); cursor: not-allowed; }
+
+/* Highlight connected partners on hover/focus */
+.svc.hl, .node.hl { background: var(--hl) !important; box-shadow: 0 0 0 2px #f59e0b; }
+.svc:focus-visible, .node:focus-visible, .legend-conn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+/* ── Legend ──────────────────────────────────────────────────── */
+.legend { width: 300px; flex-shrink: 0; background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; font-size: 0.82rem; position: sticky; top: 12px; }
+.legend h3 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--primary); margin: 14px 0 8px; }
+.legend h3:first-child { margin-top: 0; }
+.legend .row { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 7px; }
+.legend .sym { width: 22px; flex-shrink: 0; text-align: center; font-size: 1rem; line-height: 1.2; }
+.legend .txt small { display: block; color: var(--text-light); font-size: 0.74rem; margin-top: 1px; }
+.legend-conn { border-radius: 6px; padding: 3px 4px; margin: 0 -4px 4px; cursor: default; }
+.legend-conn:hover, .legend-conn.hl { background: #fff7d6; }
+.swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; }
+
+.error-banner { margin: 16px 24px; padding: 12px 16px; background: #fde8e8; color: #b91c1c; border-radius: var(--radius); display: none; }
+.loading { padding: 40px; text-align: center; color: var(--text-light); }
+
+@media (max-width: 1100px) {
+  .layout { flex-direction: column; }
+  .legend { width: 100%; position: static; }
+  .tree-wrap { width: 100%; }
+}
+</style>
+<!-- Matomo -->
+<script>
+  var _paq = window._paq = window._paq || [];
+  /* tracker methods like "setCustomDimension" should be called before "trackPageView" */
+  _paq.push(['trackPageView']);
+  _paq.push(['enableLinkTracking']);
+  (function() {
+    var u="https://uninovis.matomo.cloud/";
+    _paq.push(['setTrackerUrl', u+'matomo.php']);
+    _paq.push(['setSiteId', '3']);
+    var d=document, g=d.createElement('script'), s=d.getElementsByTagName('script')[0];
+    g.async=true; g.src='https://cdn.matomo.cloud/uninovis.matomo.cloud/matomo.js'; s.parentNode.insertBefore(g,s);
+  })();
+</script>
+<!-- End Matomo Code -->
+</head>
+<body>
+
+<script src="/static/nav.js?v=14"></script>
+<script>uninovisNav({ crumbs: [{label:'WP4: Digital Platform & Sustainability', href:'/#platform'}], current: 'Overview of the DP' });</script>
+
+<p class="intro">How the services of the UNINOVIS Digital Platform fit together. Hover over a service with a mark to see what it is connected to.</p>
+<div class="error-banner" id="error"></div>
+
+<div class="layout" id="layout">
+  <div class="tree-wrap"><div class="loading" id="tree">Loading…</div></div>
+  <aside class="legend" id="legend" aria-label="Legend"></aside>
+</div>
+
+<script>
+let TOKEN = '';
+let DATA = null;
+
+// HTML-escape for both text content and quoted attribute values.
+function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+
+async function api(path) {
+  const res = await fetch('/dp-overview' + path, { headers: { 'Authorization': 'Bearer ' + TOKEN } });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw Object.assign(new Error(err.detail || res.statusText), { status: res.status });
+  }
+  return res.json();
+}
+
+function showError(msg) {
+  const el = document.getElementById('error');
+  el.textContent = msg;
+  el.style.display = 'block';
+  document.getElementById('layout').style.display = 'none';
+}
+
+// ── Rendering ────────────────────────────────────────────────────
+const MODE_INFO = {
+  auto:    { sym: '⚙️', label: 'Collected automatically', hint: 'The data is gathered by the platform; nobody enters it by hand.' },
+  consult: { sym: '🔍', label: 'Consultation only', hint: 'A search tool: users look information up but do not enter any.' },
+  soon:    { sym: '🚧', label: 'Coming soon', hint: 'The service is not available yet.' },
+  none:    { sym: '🔒', label: 'No role can enter information yet', hint: 'No role can both open this app and edit it in the current Tool Visibility settings.' },
+};
+const SELF_SERVICE = { sym: '🙋', label: 'Own entry only', hint: 'Every logged-in user can update their own entry.' };
+
+function roleInfo(id) { return DATA.roles.find(r => r.id === id); }
+
+function marksHtml(ids) {
+  if (!ids.length) return '';
+  return '<span class="marks">' + ids.map(i => {
+    const c = DATA.connections[i];
+    return `<span class="mark" style="color:${esc(c.color)}" title="${esc(c.a_name + ' ↔ ' + c.b_name)}">${esc(c.mark)}</span>`;
+  }).join('') + '</span>';
+}
+
+function whoHtml(input) {
+  let parts = input.roles.map(id => {
+    const r = roleInfo(id);
+    return `<span title="${esc(r.label + ' can enter information')}" aria-label="${esc(r.label)}">${r.emoji}</span>`;
+  });
+  if (input.self_service) parts.push(`<span title="${esc(SELF_SERVICE.hint)}" aria-label="${esc(SELF_SERVICE.label)}">${SELF_SERVICE.sym}</span>`);
+  if (input.coming_soon && input.mode !== 'soon') parts.push(`<span title="${esc(MODE_INFO.soon.hint)}" aria-label="${esc(MODE_INFO.soon.label)}">${MODE_INFO.soon.sym}</span>`);
+  if (input.mode !== 'roles') {
+    const m = MODE_INFO[input.mode];
+    if (m) parts.push(`<span title="${esc(m.hint)}">${m.sym}</span><span class="mode">${esc(m.label)}</span>`);
+  }
+  return '<span class="who">' + parts.join('') + '</span>';
+}
+
+function svcHtml(s) {
+  const conn = s.connections.join(' ');
+  const focus = s.connections.length ? ' tabindex="0"' : '';
+  return `<div class="svc" data-id="${esc(s.id)}" data-conns="${esc(conn)}"${focus}>
+    <span class="ico">${esc(s.icon)}</span>
+    <span class="top">${esc(s.name)}${marksHtml(s.connections)}</span>
+    <span class="bottom"><span class="wp">${esc(s.wp)}</span>${whoHtml(s.input)}</span>
+  </div>`;
+}
+
+function uniHtml(u) {
+  const label = `<span class="code">${esc(u.code)}</span><span class="uname">${esc(u.name)}</span>`;
+  if (u.url) {
+    return `<a class="uni on" href="${esc(u.url)}" target="_blank" rel="noopener" title="Open ${esc(u.code)}'s UNINOVIS courses">${label}<span aria-hidden="true">↗</span></a>`;
+  }
+  return `<span class="uni off" title="Not available yet" aria-disabled="true">${label}</span>`;
+}
+
+function renderTree() {
+  const d = DATA;
+  const cdpConns = d.cdp.connections.join(' ');
+  document.getElementById('tree').outerHTML = `
+  <div class="tree" id="tree">
+    <div style="display:flex;flex-direction:column;align-items:center">
+      <span class="node root">Digital Platform</span>
+      <ul>
+        <li>
+          <span class="node cdp" data-id="cdp" data-conns="${esc(cdpConns)}"${cdpConns ? ' tabindex="0"' : ''}>🔗 Common Distributed Platform${marksHtml(d.cdp.connections)}</span>
+          <div class="stem"></div>
+          <div class="leaves cdp-list">${d.cdp.universities.map(uniHtml).join('')}</div>
+        </li>
+        <li>
+          <span class="node">🧩 Digital Platform Services</span>
+          <ul>
+            <li>
+              <span class="node agora">🎓 Agora</span>
+              <div class="stem"></div>
+              <div class="leaves agora">${d.agora.map(svcHtml).join('')}</div>
+            </li>
+            <li>
+              <span class="node gloria">🏛️ Gloria</span>
+              <div class="stem"></div>
+              <div class="leaves gloria">${d.gloria.map(svcHtml).join('')}</div>
+            </li>
+          </ul>
+        </li>
+        <li>
+          <a class="node web" href="${esc(d.website_url)}" target="_blank" rel="noopener" title="Open uninovis.eu">🌐 Website <span class="ext" aria-hidden="true">↗</span></a>
+        </li>
+      </ul>
+    </div>
+  </div>`;
+}
+
+function renderLegend() {
+  const d = DATA;
+  // Only the input marks that actually appear in the tree.
+  const all = d.agora.concat(d.gloria);
+  const usedRoles = new Set(all.flatMap(s => s.input.roles));
+  const usedModes = new Set(all.map(s => s.input.mode).filter(m => m !== 'roles'));
+  if (all.some(s => s.input.coming_soon)) usedModes.add('soon');
+  const anySelf = all.some(s => s.input.self_service);
+
+  let html = '<h3>Connected services</h3>';
+  html += d.connections.map(c => `
+    <div class="row legend-conn" data-conn="${c.id}" tabindex="0">
+      <span class="sym" style="color:${esc(c.color)};font-weight:700">${esc(c.mark)}</span>
+      <span class="txt"><strong>${esc(c.a_name)}</strong> ↔ <strong>${esc(c.b_name)}</strong><small>${esc(c.note)}</small></span>
+    </div>`).join('');
+
+  html += '<h3>Who can enter information</h3>';
+  html += d.roles.filter(r => usedRoles.has(r.id)).map(r =>
+    `<div class="row"><span class="sym">${r.emoji}</span><span class="txt">${esc(r.label)}</span></div>`).join('');
+  if (anySelf) html += `<div class="row"><span class="sym">${SELF_SERVICE.sym}</span><span class="txt">Any user<small>${esc(SELF_SERVICE.hint)}</small></span></div>`;
+  Object.keys(MODE_INFO).filter(m => usedModes.has(m)).forEach(m => {
+    const i = MODE_INFO[m];
+    html += `<div class="row"><span class="sym">${i.sym}</span><span class="txt">${esc(i.label)}<small>${esc(i.hint)}</small></span></div>`;
+  });
+  html += '<div class="row"><span class="sym"></span><span class="txt"><small>Information in Agora is always entered by content managers.</small></span></div>';
+
+  html += '<h3>Common Distributed Platform</h3>';
+  html += `<div class="row"><span class="sym"><span class="swatch" style="background:var(--ok-bg);border:1px solid #b7dfbe"></span></span><span class="txt">Available: click to open the university's courses</span></div>`;
+  html += `<div class="row"><span class="sym"><span class="swatch" style="background:var(--off-bg);border:1px solid #d6d8dc"></span></span><span class="txt">Not available yet</span></div>`;
+
+  html += '<h3>Platforms</h3>';
+  html += `<div class="row"><span class="sym"><span class="swatch" style="background:var(--agora)"></span></span><span class="txt">Agora<small>Hosted on uninovis.widening.eu</small></span></div>`;
+  html += `<div class="row"><span class="sym"><span class="swatch" style="background:var(--gloria)"></span></span><span class="txt">Gloria<small>Hosted on the UMA server (this intranet)</small></span></div>`;
+
+  document.getElementById('legend').innerHTML = html;
+}
+
+// ── Highlighting connected partners ─────────────────────────────
+function highlight(connIds, on) {
+  const wanted = new Set(connIds.map(String));
+  document.querySelectorAll('[data-conns]').forEach(el => {
+    const mine = (el.dataset.conns || '').split(' ').filter(Boolean);
+    if (mine.some(c => wanted.has(c))) el.classList.toggle('hl', on);
+  });
+  document.querySelectorAll('.legend-conn').forEach(el => {
+    if (wanted.has(el.dataset.conn)) el.classList.toggle('hl', on);
+  });
+}
+function bindHighlights() {
+  const bind = (el, ids) => {
+    if (!ids.length) return;
+    const on = () => highlight(ids, true), off = () => highlight(ids, false);
+    el.addEventListener('mouseenter', on); el.addEventListener('mouseleave', off);
+    el.addEventListener('focus', on); el.addEventListener('blur', off);
+  };
+  document.querySelectorAll('[data-conns]').forEach(el => bind(el, (el.dataset.conns || '').split(' ').filter(Boolean)));
+  document.querySelectorAll('.legend-conn').forEach(el => bind(el, [el.dataset.conn]));
+}
+
+// ── Init ────────────────────────────────────────────────────────
+(async function init() {
+  TOKEN = localStorage.getItem('tommi_token') || new URLSearchParams(location.search).get('token') || '';
+  if (!TOKEN) { window.location.href = '/login?redirect=' + encodeURIComponent(location.pathname + location.search); return; }
+  try { await api('/api/auth-check'); }
+  catch (e) {
+    // Logged in but not granted this tool in Tool Visibility: say so rather
+    // than bouncing to a login page they've already passed.
+    if (e.status === 403) { showError('You do not have access to the Overview of the DP. Ask a superuser to enable it for your role in Tool Visibility.'); return; }
+    window.location.href = '/login?redirect=' + encodeURIComponent(location.pathname + location.search); return;
+  }
+  try {
+    DATA = await api('/api/tree');
+    renderTree();
+    renderLegend();
+    bindHighlights();
+  } catch (e) {
+    showError('Could not load the overview: ' + e.message);
+  }
+})();
+</script>
+</body>
+</html>

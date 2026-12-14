@@ -466,14 +466,14 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
       <input type="text" id="editName" required>
       <label>Category/ies *</label>
       <div id="editCategories" style="display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));align-items:start;gap:6px 12px;margin-bottom:8px;"></div>
-      <label>Main organiser of the event</label>
-      <input type="text" id="editMainOrganiser">
       <label>Organizing University/ies *</label>
       <div id="editUniversities" style="display:flex;flex-wrap:wrap;gap:6px 12px;margin-bottom:8px;"></div>
       <input type="hidden" id="editUniversity">
       <label>Main contact person for UNINOVIS local team</label>
       <select id="editMainContact"></select>
       <div class="field-hint">Lists Directory members from the organizing university/ies.</div>
+      <label>Main organiser of the event (name and email)</label>
+      <input type="text" id="editMainOrganiser">
       <label>UNINOVIS Group/s</label>
       <div class="ms-dropdown" id="grpDropdown">
         <button type="button" class="ms-toggle" id="grpToggle" onclick="toggleGroupDropdown()">— None —</button>
@@ -1511,9 +1511,9 @@ function showDetail(id) {
   let html = `
     <div class="detail-field"><div class="dl">Category/ies</div><div class="dv">${(ev.categories && ev.categories.length ? ev.categories : (ev.category ? [ev.category] : [])).map(c => `<span class="event-chip ${CAT_CSS_CLASS(c)}" style="display:inline-block;cursor:default;margin:0 4px 4px 0;">${esc(c)}</span>`).join('')}</div></div>
     ${ev.source === 'catalogue' ? '<div class="detail-field"><div class="dl">Source</div><div class="dv"><span class="catalogue-badge">Synchronised from Agora Event Catalogue</span></div></div>' : ''}
-    ${detailText('Main organiser of the event', ev.main_organiser)}
     <div class="detail-field"><div class="dl">Organizing University/ies</div><div class="dv">${eventUnis(ev).join(', ') ? esc(eventUnis(ev).join(', ')) : '<em>Not specified</em>'}</div></div>
     ${detailContact(ev.main_contact)}
+    ${detailText('Main organiser of the event (name and email)', ev.main_organiser)}
     ${detailGroups(ev)}
     <div class="detail-field"><div class="dl">Type</div><div class="dv">${typeIcon}</div></div>
   `;
