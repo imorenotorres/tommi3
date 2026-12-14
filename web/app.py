@@ -5420,7 +5420,7 @@ async def public_agent_chat_stream(
                 response=full_response,
                 session_id=new_session_id or session_id or "",
                 transparency_level=None,
-                username=None,
+                username=req_username,
                 extra=response_metadata if response_metadata else None,
             )
             yield "event: done\ndata: complete\n\n"

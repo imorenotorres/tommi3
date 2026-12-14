@@ -1782,8 +1782,9 @@ async function sendMessage(message) {
             }
             eventSource.close();
             state.isLoading = false;
-            elements.sendButton.disabled = false;
             renderInlineMapPlaceholders(responseDiv);
+            // Debounce: short cooldown before re-enabling to prevent rapid retries on server errors
+            setTimeout(() => { elements.sendButton.disabled = false; }, 2000);
         });
 
         eventSource.onerror = () => {
@@ -1792,8 +1793,9 @@ async function sendMessage(message) {
             const existing = bannerHtml + badgeHtml + (processed ? marked.parse(processed) : '');
             responseDiv.innerHTML = existing + (existing.trim() ? '' : '<span class="error">Connection error</span>');
             state.isLoading = false;
-            elements.sendButton.disabled = false;
             renderInlineMapPlaceholders(responseDiv);
+            // Debounce: short cooldown before re-enabling to prevent rapid retries on server errors
+            setTimeout(() => { elements.sendButton.disabled = false; }, 2000);
         };
 
     } catch (error) {
