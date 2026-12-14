@@ -646,6 +646,50 @@ def update_unit(unit_id: int, body: UnitEditUpdate, session: dict = Depends(_req
     return {"ok": True, "id": unit_id}
 
 
+# Display order of units is their order in data["units"]: _build_unit_tree
+# keeps list order for both top-level units and each unit's subunits. Moving
+# a unit therefore swaps it with its neighbouring sibling in that list, so no
+# separate "order" field is needed and the JSON import (which updates units in
+# place and appends new ones) keeps the chosen order. Superuser only.
+class UnitMove(BaseModel):
+    direction: str  # "up" or "down"
+
+
+@router.post("/api/units/{unit_id}/move")
+def move_unit(unit_id: int, body: UnitMove, session: dict = Depends(_require_superuser)):
+    if body.direction not in ("up", "down"):
+        raise HTTPException(status_code=400, detail="direction must be 'up' or 'down'")
+    data = load_data()
+    units = data.get("units", [])
+    unit_ids = {u["id"] for u in units}
+
+    # Siblings share a parent; top-level units (no parent, or a parent that no
+    # longer exists — the tree builder treats those as roots too) are siblings
+    # when they share a university, matching the per-university grouping of
+    # the Units view.
+    def sibling_group(u):
+        pid = u.get("parent_id")
+        if pid and pid in unit_ids:
+            return ("parent", pid)
+        return ("root", u.get("university") or "")
+
+    idx = next((i for i, u in enumerate(units) if u["id"] == unit_id), None)
+    if idx is None:
+        raise HTTPException(status_code=404, detail="Unit not found")
+
+    group = sibling_group(units[idx])
+    positions = [i for i, u in enumerate(units) if sibling_group(u) == group]
+    k = positions.index(idx)
+    target = k - 1 if body.direction == "up" else k + 1
+    if target < 0 or target >= len(positions):
+        return {"ok": True, "id": unit_id, "moved": False}
+
+    j = positions[target]
+    units[idx], units[j] = units[j], units[idx]
+    save_data(data)
+    return {"ok": True, "id": unit_id, "moved": True}
+
+
 @router.delete("/api/units/{unit_id}")
 def delete_unit(unit_id: int, session: dict = Depends(_require_auth)):
     data = load_data()

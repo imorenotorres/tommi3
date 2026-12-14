@@ -71,6 +71,7 @@
         .org-node-unit { background: #d1ecf1; color: #0c5460; border: 1px solid #b8daff; }
         .org-node-member { background: #fff; color: #333; border: 1px solid #ddd; font-weight: 400; font-size: 0.85em; }
         .org-role-tag { font-size: 0.75em; color: #888; font-weight: 400; margin-left: 6px; }
+        .org-leader-tag { font-size: 0.8em; font-weight: 400; margin-left: 8px; opacity: 0.85; }
 
         .empty-note { color: #888; text-align: center; padding: 20px; }
     </style>
@@ -375,6 +376,34 @@
         if (!unitsEditMode || !canEditUnit(node)) return '';
         return '<button class="btn-small" onclick="event.stopPropagation();confirmDeleteUnit(' + node.id + ')" style="color:#dc3545;border-color:#dc3545;font-size:0.75em;padding:1px 6px;margin-right:4px;" title="Delete">&times;</button>'
             + '<button class="btn-small" onclick="event.stopPropagation();openEditUnitModal(' + node.id + ')" style="font-size:0.75em;padding:1px 6px;margin-right:6px;" title="Edit">Edit</button>';
+    }
+
+    // Move up / move down arrows — superuser only, edit mode only. `move` is
+    // { first, last } for the unit's position among its visible siblings, or
+    // null where reordering isn't offered (e.g. the Org Chart, whose tree is
+    // filtered by university and may hide siblings).
+    function unitMoveButtons(node, move) {
+        if (!unitsEditMode || !move || !isSuperuser()) return '';
+        var style = 'font-size:0.75em;padding:1px 6px;margin-right:2px;';
+        var up = move.first
+            ? '<button class="btn-small" disabled style="' + style + 'opacity:0.35;cursor:default;" title="Already first">&#9650;</button>'
+            : '<button class="btn-small" onclick="event.stopPropagation();moveUnit(' + node.id + ',\'up\')" style="' + style + '" title="Move up">&#9650;</button>';
+        var down = move.last
+            ? '<button class="btn-small" disabled style="' + style + 'margin-right:6px;opacity:0.35;cursor:default;" title="Already last">&#9660;</button>'
+            : '<button class="btn-small" onclick="event.stopPropagation();moveUnit(' + node.id + ',\'down\')" style="' + style + 'margin-right:6px;" title="Move down">&#9660;</button>';
+        return up + down;
+    }
+
+    async function moveUnit(unitId, direction) {
+        try {
+            var resp = await authFetch(BASE + '/api/units/' + unitId + '/move', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ direction: direction })
+            });
+            if (!resp.ok) { var err = await resp.json().catch(function() { return {}; }); alert(err.detail || 'Error moving unit'); return; }
+            await loadAll();
+        } catch (e) { alert('Connection error'); }
     }
 
     function confirmDeleteUnit(unitId) {
@@ -749,9 +778,24 @@
         } catch (e) { editUnitMsg('Connection error'); }
     }
 
-    function renderUnitNode(node, isRoot) {
+    // Leaders are stored as emails; show the person's name when they are in
+    // the directory, falling back to the email otherwise.
+    function unitLeadersLabel(node) {
+        var leaders = node.leaders || [];
+        if (!leaders.length) return '';
+        var names = leaders.map(function(email) {
+            var e = (email || '').toLowerCase();
+            var p = people.find(function(x) { return (x.email || '').toLowerCase() === e; });
+            return p ? (p.first_name + ' ' + p.family_name) : email;
+        });
+        return '<span class="org-leader-tag">' + (names.length > 1 ? 'Leaders: ' : 'Leader: ') + esc(names.join(', ')) + '</span>';
+    }
+
+    // `move` ({ first, last } or null) enables the superuser reorder arrows;
+    // it is passed down to subunits only when set for this node.
+    function renderUnitNode(node, isRoot, move) {
         indexUnitNodes(node);
-        var html = '<li>' + unitRowButtons(node) + '<span class="org-node ' + (isRoot ? 'org-node-root' : 'org-node-unit') + '">' + esc(node.name) + '</span>';
+        var html = '<li>' + unitMoveButtons(node, move) + unitRowButtons(node) + '<span class="org-node ' + (isRoot ? 'org-node-root' : 'org-node-unit') + '">' + esc(node.name) + unitLeadersLabel(node) + '</span>';
         html += copyAllEmailsBtn(node, node.name);
         html += '<ul>';
         node.members.forEach(function(m) {
@@ -762,8 +806,8 @@
                 + (roleLabel ? '<span class="org-role-tag">' + esc(roleLabel) + '</span>' : '')
                 + emailBtn(m.email) + '</span></li>';
         });
-        node.subunits.forEach(function(sub) {
-            html += renderUnitNode(sub, false);
+        node.subunits.forEach(function(sub, i) {
+            html += renderUnitNode(sub, false, move ? { first: i === 0, last: i === node.subunits.length - 1 } : null);
         });
         html += '</ul></li>';
         return html;
@@ -782,7 +826,9 @@
                 var uniInfo = universities.find(function(u) { return u.code === node.university; });
                 var uniLabel = node.university ? (node.university + (uniInfo ? ' — ' + uniInfo.name : '')) : 'Cross-institutional';
                 html += '<h3 style="color:#1a3a5c;font-size:1em;margin:16px 0 8px;">' + esc(uniLabel) + '</h3>';
-                html += '<div class="org-tree"><ul>' + renderUnitNode(node, false) + '</ul></div>';
+                // The isolated unit's own siblings aren't shown, so it gets
+                // no arrows itself (both disabled); its subunits do.
+                html += '<div class="org-tree"><ul>' + renderUnitNode(node, false, { first: true, last: true }) + '</ul></div>';
             }
             if (!html) html = '<p class="empty-note">Unit not found.</p>';
             document.getElementById('unitsArea').innerHTML = html;
@@ -802,7 +848,9 @@
             var uniLabel = uniInfo ? (uni + ' — ' + uniInfo.name) : uni;
             html += '<h3 style="color:#1a3a5c;font-size:1em;margin:16px 0 8px;">' + esc(uniLabel) + '</h3>';
             html += '<div class="org-tree"><ul>';
-            byUni[uni].forEach(function(root) { html += renderUnitNode(root, false); });
+            byUni[uni].forEach(function(root, i) {
+                html += renderUnitNode(root, false, { first: i === 0, last: i === byUni[uni].length - 1 });
+            });
             html += '</ul></div>';
         });
 
