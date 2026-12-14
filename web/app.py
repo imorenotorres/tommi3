@@ -162,6 +162,13 @@ def _log_eulalia_event(event_type: str, data: dict):
         pass
 
 
+# ── Eulalia: in-memory heartbeat registry ─────────────────────────────
+import time as _hb_time
+_eulalia_active_sessions: dict = {}   # {tab_id: last_seen_monotonic}
+_EULALIA_SESSION_TIMEOUT = 120        # seconds without heartbeat → inactive
+_EULALIA_SAMPLE_INTERVAL = 300        # seconds between history snapshots (5 min)
+
+
 # Configuración
 SCRIPT_DIR = Path(__file__).parent
 AGENTS_PATH = SCRIPT_DIR.parent / "agents"  # tommi/agents/
@@ -180,6 +187,29 @@ app = FastAPI(
 _su = ensure_superuser()
 logger = logging.getLogger("tommi")
 logger.info(f"Superuser ready: {_su}")
+
+
+@app.on_event("startup")
+async def _start_eulalia_session_sampler():
+    """Background task: snapshot active Eulalia sessions every 5 minutes to disk."""
+    import asyncio as _asyncio
+
+    async def _sampler():
+        hist_path = LOGS_DIR / "eulalia_sessions_history.jsonl"
+        while True:
+            await _asyncio.sleep(_EULALIA_SAMPLE_INTERVAL)
+            now = _hb_time.monotonic()
+            stale = [tid for tid, t in list(_eulalia_active_sessions.items()) if now - t > _EULALIA_SESSION_TIMEOUT]
+            for tid in stale:
+                _eulalia_active_sessions.pop(tid, None)
+            entry = {"timestamp": datetime.now().isoformat(), "active_sessions": len(_eulalia_active_sessions)}
+            try:
+                with open(hist_path, "a", encoding="utf-8") as f:
+                    f.write(json.dumps(entry) + "\n")
+            except Exception:
+                pass
+
+    _asyncio.create_task(_sampler())
 
 # Auth middleware — protects /api/* routes (except /api/auth/login)
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -3445,6 +3475,67 @@ async def lali_get_contenido_seccion(
 # ── LALI tutor: transcription config API ──────────────────────────────
 
 _LALI_CONFIG_PATH = _LALI_DIR / "transcripcion_config.json"
+
+
+@app.post("/api/public-agent/eulalia/heartbeat")
+async def eulalia_heartbeat(request: Request):
+    """Record that a browser tab is still open. Called every 30 s from the frontend."""
+    body = await request.json()
+    tab_id = body.get("tab_id", "")
+    if tab_id:
+        _eulalia_active_sessions[tab_id] = _hb_time.monotonic()
+    return {"ok": True}
+
+
+@app.get("/api/public-agent/eulalia/active-sessions")
+async def eulalia_active_sessions_count(request: Request):
+    """Return the number of active Eulalia browser tabs (docente only)."""
+    _tutores_token = _get_tutores_token(request)
+    _session = tutores_get_session(_tutores_token) if _tutores_token else None
+    if not tutores_is_docente(_session):
+        raise HTTPException(status_code=403, detail="Solo docentes")
+    now = _hb_time.monotonic()
+    stale = [tid for tid, t in list(_eulalia_active_sessions.items()) if now - t > _EULALIA_SESSION_TIMEOUT]
+    for tid in stale:
+        _eulalia_active_sessions.pop(tid, None)
+    return {"active_sessions": len(_eulalia_active_sessions)}
+
+
+@app.get("/api/public-agent/eulalia/sessions-history")
+async def eulalia_sessions_history(request: Request, desde: str = None, hasta: str = None):
+    """Return the historical active-session snapshots (docente only).
+
+    Optional query params:
+      desde=2026-12-14         — include entries on or after this date (ISO date or datetime prefix)
+      hasta=2026-12-14         — include entries on or before this date
+    """
+    _tutores_token = _get_tutores_token(request)
+    _session = tutores_get_session(_tutores_token) if _tutores_token else None
+    if not tutores_is_docente(_session):
+        raise HTTPException(status_code=403, detail="Solo docentes")
+
+    hist_path = LOGS_DIR / "eulalia_sessions_history.jsonl"
+    if not hist_path.exists():
+        return {"entries": [], "sample_interval_minutes": _EULALIA_SAMPLE_INTERVAL // 60}
+
+    entries = []
+    with open(hist_path, encoding="utf-8") as f:
+        for line in f:
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                e = json.loads(line)
+                ts = e.get("timestamp", "")
+                if desde and ts < desde:
+                    continue
+                if hasta and ts > hasta + "z":   # 'z' sorts after any time suffix
+                    continue
+                entries.append(e)
+            except Exception:
+                pass
+
+    return {"entries": entries, "sample_interval_minutes": _EULALIA_SAMPLE_INTERVAL // 60}
 
 
 @app.post("/api/public-agent/eulalia/evaluar-definicion")

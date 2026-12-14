@@ -409,6 +409,14 @@ details[open] > summary .sub-arrow { transform: rotate(90deg); }
                             <button onclick="exportValoracionDocente()" style="padding:6px 10px;background:#fff;color:#7c3aed;border:1px solid #7c3aed;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer;font-family:inherit;">📥 Exportar</button>
                         </div>
 
+                        <!-- Sesiones activas (docente) -->
+                        <details style="margin-bottom:8px;" id="sessions-panel">
+                            <summary style="font-size:12px;font-weight:600;color:#92400e;cursor:pointer;padding:6px 0;">📊 Sesiones activas</summary>
+                            <div style="padding:6px 0;" id="sessions-panel-content">
+                                <div style="color:#94a3b8;font-size:12px;font-style:italic;">Expandir para cargar datos.</div>
+                            </div>
+                        </details>
+
                         <!-- Generador de informes de errores -->
                         <details style="margin-bottom:8px;">
                             <summary style="font-size:12px;font-weight:600;color:#92400e;cursor:pointer;padding:6px 0;">🔍 Generar informes de errores</summary>
@@ -2377,6 +2385,63 @@ function requestExercise() {
 sendBtn.addEventListener('click', function() { sendMessage(messageInput.value); });
 messageInput.addEventListener('keydown', function(e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(messageInput.value); } });
 messageInput.addEventListener('input', function() { messageInput.style.height = 'auto'; messageInput.style.height = Math.min(messageInput.scrollHeight, 120) + 'px'; });
+
+// ── Panel de sesiones activas (docente) ──
+function loadSessionsData() {
+    var el = document.getElementById('sessions-panel-content');
+    if (!el) return;
+    el.innerHTML = '<div style="color:#94a3b8;font-size:12px;">Cargando...</div>';
+    var desde = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
+    Promise.all([
+        fetch(authUrl('/api/public-agent/' + AGENT_ID + '/active-sessions')).then(function(r) { return r.json(); }),
+        fetch(authUrl('/api/public-agent/' + AGENT_ID + '/sessions-history?desde=' + desde)).then(function(r) { return r.json(); })
+    ]).then(function(results) {
+        var live = results[0];
+        var hist = results[1];
+        var html = '<div style="font-size:28px;font-weight:700;color:#4250b3;text-align:center;padding:6px 0;">' + (live.active_sessions || 0) + '</div>';
+        html += '<div style="font-size:11px;color:#64748b;text-align:center;margin-bottom:10px;">estudiantes con Eulalia abierta ahora</div>';
+        var entries = (hist.entries || []).slice(-48).reverse();
+        if (entries.length > 0) {
+            var interval = hist.sample_interval_minutes || 5;
+            html += '<div style="font-size:11px;color:#64748b;margin-bottom:4px;">Últimas muestras (cada ' + interval + ' min — últimos 7 días):</div>';
+            html += '<div style="max-height:180px;overflow-y:auto;"><table style="width:100%;font-size:11px;border-collapse:collapse;">';
+            html += '<tr style="color:#94a3b8;"><th style="text-align:left;padding:2px 4px;font-weight:600;">Fecha/hora</th><th style="text-align:right;padding:2px 4px;font-weight:600;">Sesiones</th></tr>';
+            entries.forEach(function(e) {
+                var ts = (e.timestamp || '').replace('T', ' ').slice(0, 16);
+                var n = e.active_sessions || 0;
+                var bar = '<span style="display:inline-block;width:' + Math.min(n * 5, 50) + 'px;height:7px;background:#4250b3;border-radius:2px;vertical-align:middle;margin-right:4px;opacity:0.7;"></span>';
+                html += '<tr style="border-top:1px solid #f1f5f9;"><td style="padding:3px 4px;color:#475569;">' + ts + '</td><td style="padding:3px 4px;text-align:right;">' + bar + n + '</td></tr>';
+            });
+            html += '</table></div>';
+        } else {
+            html += '<div style="font-size:11px;color:#94a3b8;font-style:italic;margin-top:4px;">Sin datos históricos aún (el servidor guarda muestras cada ' + (hist.sample_interval_minutes || 5) + ' min).</div>';
+        }
+        html += '<button onclick="loadSessionsData()" style="margin-top:8px;padding:4px 10px;font-size:11px;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:4px;cursor:pointer;font-family:inherit;">↻ Actualizar</button>';
+        el.innerHTML = html;
+    }).catch(function() {
+        el.innerHTML = '<div style="color:#dc2626;font-size:12px;">Error al cargar los datos.</div>';
+    });
+}
+(function() {
+    var panel = document.getElementById('sessions-panel');
+    if (panel) panel.addEventListener('toggle', function() { if (this.open) loadSessionsData(); });
+})();
+
+// ── Heartbeat: notifica al servidor que esta pestaña sigue abierta ──
+(function() {
+    var _hbTabId = (sessionId || '') || Math.random().toString(36).slice(2) + Date.now().toString(36);
+    function _sendHeartbeat() {
+        var id = sessionId || _hbTabId;
+        fetch(authUrl('/api/public-agent/' + AGENT_ID + '/heartbeat'), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ tab_id: id }),
+            keepalive: true
+        }).catch(function() {});
+    }
+    _sendHeartbeat();
+    setInterval(_sendHeartbeat, 30000);
+})();
 
 // Iconos de información
 function loadIcons() {
