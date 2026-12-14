@@ -197,11 +197,11 @@ var SECTIONS = [
         id: 'learning',
         title: 'WP2: Learning & Mobility',
         tools: [
-            { id: 'course_catalogue', name: 'Course Catalogue', icon: '\uD83D\uDCDA', desc: 'Courses offered across UNINOVIS partner universities.', url: 'https://uninovis.widening.eu/student-courses', status: 'construction', external: true },
+            { id: 'course_catalogue', name: 'Course Catalogue', icon: '\uD83D\uDCDA', desc: 'Courses offered across UNINOVIS partner universities.', url: 'https://uninovis.widening.eu/student-courses', status: 'soon', clickable: true, external: true },
             { id: 'module_overview', name: 'Module Overview', icon: '\uD83D\uDCD6', desc: 'Educational modules available for mobility and recognition.', url: 'https://uninovis.widening.eu', status: 'soon', external: true },
             { id: 'module_recognition', name: 'Module Recognition', icon: '\uD83D\uDD04', desc: 'Recognise and convert academic modules across partner universities.', url: '#', status: 'soon' },
-            { id: 'micro_credentials', name: 'Micro Credentials', icon: '\uD83C\uDFC5', desc: 'Management and issuance of micro credentials across the alliance.', url: 'https://uninovis.widening.eu/microcredentials', status: 'construction', external: true },
-            { id: 'learning_support', name: 'Learning Support', icon: '\uD83C\uDFEB', desc: 'Resources and tools to support student learning.', url: 'https://uninovis.widening.eu/learningsupportcatalogue', status: 'construction', external: true },
+            { id: 'micro_credentials', name: 'Micro Credentials', icon: '\uD83C\uDFC5', desc: 'Management and issuance of micro credentials across the alliance.', url: 'https://uninovis.widening.eu/microcredentials', status: 'active', external: true },
+            { id: 'learning_support', name: 'Learning Support', icon: '\uD83C\uDFEB', desc: 'Resources and tools to support student learning.', url: 'https://uninovis.widening.eu/learningsupportcatalogue', status: 'active', external: true },
             { id: 'unigracon', name: 'UNIGRACON', icon: '\uD83C\uDF93', desc: 'Grade converter between partner universities.', url: '/unigracon/', status: 'data-update' },
         ]
     },
@@ -230,7 +230,7 @@ var SECTIONS = [
         id: 'admin',
         title: 'WP1: Administration',
         tools: [
-            { id: 'directory', name: 'Directory', icon: '\uD83D\uDCD2', desc: 'People, units, universities, and org charts from the UNINOVIS staff directory.', url: '/directory/', status: 'data-update' },
+            { id: 'directory', name: 'Directory', icon: '\uD83D\uDCD2', desc: 'People, units, universities, and org charts from the UNINOVIS staff directory.', url: '/directory/', status: 'active' },
             { id: 'event_tracker', name: 'Event Tracker', icon: '\uD83D\uDCC5', desc: 'Unified calendar with UNINOVIS events and Agora catalogue integration.', url: '/event-tracker/', status: 'active' },
             { id: 'project_management', name: 'Project Management', icon: '✅', desc: 'Tasks for the UNINOVIS team, created automatically from new Event Tracker events.', url: '/project-management/', status: 'prototype' },
             { id: 'log_analytics', name: 'Agents Analytics', icon: '\uD83D\uDCCA', desc: 'View request summaries, visitor stats, and manage agent log files.', url: '#', status: 'prototype', action: 'openLogAnalytics' },
@@ -591,9 +591,11 @@ function doLogout() {
 function renderToolCard(tool) {
     var tagClass = tool.status === 'active' ? 'tag-active' : tool.status === 'pilot' ? 'tag-pilot' : tool.status === 'data-update' ? 'tag-data-update' : tool.status === 'construction' ? 'tag-construction' : tool.status === 'prototype' ? 'tag-prototype' : 'tag-soon';
     var tagText = tool.status === 'active' ? 'Active' : tool.status === 'pilot' ? 'Pilot' : tool.status === 'data-update' ? 'Data update required' : tool.status === 'construction' ? 'In construction' : tool.status === 'prototype' ? 'Untested Prototype' : 'Pending';
-    var href = (tool.status === 'active' || tool.status === 'pilot' || tool.status === 'data-update' || tool.status === 'construction' || tool.status === 'prototype') ? tool.url : '#';
+    // A 'soon' (Pending) tile is greyed out and not clickable, unless the tool
+    // sets clickable: true (e.g. a pending service whose page is already up).
+    var href = (tool.status === 'active' || tool.status === 'pilot' || tool.status === 'data-update' || tool.status === 'construction' || tool.status === 'prototype' || tool.clickable) ? tool.url : '#';
     var clickAttr = '';
-    if (tool.status === 'soon') {
+    if (tool.status === 'soon' && !tool.clickable) {
         clickAttr = ' onclick="event.preventDefault();" style="opacity:0.6;cursor:default;"';
     } else if (tool.action) {
         clickAttr = ' onclick="event.preventDefault();' + tool.action + '()"';
