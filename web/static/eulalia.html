@@ -1529,7 +1529,7 @@ function updateSidebar() {
             html += '<div style="padding:4px 12px;"><div class="tema-label">Espectrogramas de ejemplo</div>';
             ['vocales','oclusivas_sordas','oclusivas_sonoras','fricativas','africada','nasales','lateral_vibrante'].forEach(function(g) {
                 var names = {vocales:'Vocales',oclusivas_sordas:'Oclusivas sordas',oclusivas_sonoras:'Oclusivas sonoras',fricativas:'Fricativas',africada:'Africada',nasales:'Nasales',lateral_vibrante:'Lateral y vibrante'};
-                html += '<button class="tema-link" style="font-weight:600;" onclick="showChatAndSend(\'espectrogramas\');mostrarEspectrogramas(\'' + g + '\')">' + names[g] + '</button>';
+                html += '<button class="tema-link" style="font-weight:600;" onclick="mostrarEspectrogramas(\'' + g + '\')">' + names[g] + '</button>';
             });
             html += '</div>';
         }

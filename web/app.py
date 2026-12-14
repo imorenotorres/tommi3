@@ -3528,6 +3528,8 @@ INSTRUCCIONES:
         result = json.loads(llm_text)
 
         # Log the interaction (anonymous)
+        aprobados = sum(1 for c in result.get("criterios", []) if c.get("cumplido"))
+        total_criterios = len(result.get("criterios", []))
         try:
             log_path = _LALI_DIR / "data" / "redaccion_log.json"
             log_entry = {
@@ -3536,8 +3538,8 @@ INSTRUCCIONES:
                 "definicion": definicion_alumno,
                 "criterios": result.get("criterios", []),
                 "comentario_general": result.get("comentario_general", ""),
-                "aprobados": sum(1 for c in result.get("criterios", []) if c.get("cumplido")),
-                "total_criterios": len(result.get("criterios", [])),
+                "aprobados": aprobados,
+                "total_criterios": total_criterios,
             }
             logs = []
             if log_path.exists():
@@ -3546,6 +3548,25 @@ INSTRUCCIONES:
             log_path.write_text(json.dumps(logs, indent=2, ensure_ascii=False), encoding="utf-8")
         except Exception:
             pass  # Don't fail the response if logging fails
+
+        # Also log to eulalia_conversations.log so exercise usage is visible alongside chat activity
+        try:
+            _tutores_token = _get_tutores_token(request)
+            _session = tutores_get_session(_tutores_token) if _tutores_token else None
+            _req_username = _session.get("username") if _session else None
+            _client_ip = request.headers.get("x-forwarded-for", request.client.host if request.client else "proxy")
+            log_conversation(
+                client_ip=_client_ip,
+                agent_id="eulalia",
+                agent_name="Eulalia",
+                question=f"[ejercicio_redaccion] {concepto}",
+                response=f"{aprobados}/{total_criterios} criterios cumplidos",
+                username=_req_username,
+                extra={"category": "ejercicio_redaccion", "concepto": concepto,
+                       "aprobados": aprobados, "total_criterios": total_criterios},
+            )
+        except Exception:
+            pass
 
         return result
     except json.JSONDecodeError:
