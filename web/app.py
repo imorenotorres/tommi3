@@ -3502,12 +3502,13 @@ async def eulalia_active_sessions_count(request: Request):
 
 
 @app.get("/api/public-agent/eulalia/sessions-history")
-async def eulalia_sessions_history(request: Request, desde: str = None, hasta: str = None):
+async def eulalia_sessions_history(request: Request, desde: str = None, hasta: str = None, max_points: int = None):
     """Return the historical active-session snapshots (docente only).
 
     Optional query params:
-      desde=2026-12-14         — include entries on or after this date (ISO date or datetime prefix)
-      hasta=2026-12-14         — include entries on or before this date
+      desde=2026-12-14T10:00   — include entries on or after this ISO datetime prefix
+      hasta=2026-12-14T18:00   — include entries on or before this ISO datetime prefix
+      max_points=200            — downsample response to at most N evenly-spaced entries
     """
     _tutores_token = _get_tutores_token(request)
     _session = tutores_get_session(_tutores_token) if _tutores_token else None
@@ -3529,11 +3530,16 @@ async def eulalia_sessions_history(request: Request, desde: str = None, hasta: s
                 ts = e.get("timestamp", "")
                 if desde and ts < desde:
                     continue
-                if hasta and ts > hasta + "z":   # 'z' sorts after any time suffix
+                if hasta and ts > hasta + "z":
                     continue
                 entries.append(e)
             except Exception:
                 pass
+
+    # Uniform downsampling so large ranges don't send thousands of points to the browser
+    if max_points and max_points > 0 and len(entries) > max_points:
+        step = len(entries) / max_points
+        entries = [entries[int(i * step)] for i in range(max_points)]
 
     return {"entries": entries, "sample_interval_minutes": _EULALIA_SAMPLE_INTERVAL // 60}
 
