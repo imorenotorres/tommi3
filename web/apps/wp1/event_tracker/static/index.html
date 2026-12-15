@@ -218,6 +218,16 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
 .field-hint { font-size: 0.75rem; color: var(--text-light); margin-top: 2px; }
 .dv.multiline { white-space: pre-wrap; }
 
+/* The three Agora stages, shared by the form and the event view. */
+.modal.modal-wide { max-width: 720px; }
+.stage { border: 1px solid var(--border); border-radius: var(--radius); margin: 12px 0; }
+.stage > summary { cursor: pointer; padding: 10px 14px; font-weight: 600; font-size: 0.9rem; color: var(--primary); background: #f5f6fa; border-radius: var(--radius); }
+.stage[open] > summary { border-bottom: 1px solid var(--border); border-radius: var(--radius) var(--radius) 0 0; }
+.stage-body { padding: 12px 14px; }
+.dv-empty { color: #aaa; font-style: italic; font-size: 0.85rem; }
+.bip-block { border-left: 3px solid var(--primary-light); padding-left: 12px; margin-top: 12px; }
+.bip-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+
 .detail-part-list { margin-top: 4px; }
 .detail-part-item { font-size: 0.85rem; padding: 2px 0; }
 .detail-part-item .dpi-uni { font-size: 0.72rem; color: var(--text-light); }
@@ -230,6 +240,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
   .current-label { font-size: 0.95rem; min-width: auto; }
   .filters-label { min-width: auto; }
   .expected-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bip-dates { grid-template-columns: 1fr; }
 }
 </style>
 <!-- Matomo -->
@@ -381,7 +392,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
       <select id="kpiRowDim" onchange="updateKpiPreview()">
         <option value="category">Activity type</option>
         <option value="university">Partner university</option>
-        <option value="event_type">Format (Physical / Virtual)</option>
+        <option value="event_type">Format (Physical / Virtual / Blended)</option>
         <option value="status">Status (Past / Upcoming / TBC)</option>
         <option value="month">Month</option>
       </select>
@@ -444,7 +455,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
 
 <!-- Detail modal -->
 <div class="modal-overlay" id="detailModal">
-  <div class="modal">
+  <div class="modal modal-wide">
     <div class="modal-header">
       <h2 id="detailTitle"></h2>
       <button class="modal-close" onclick="closeDetail()">&times;</button>
@@ -455,165 +466,226 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
 
 <!-- Edit modal -->
 <div class="modal-overlay" id="editModal">
-  <div class="modal">
+  <div class="modal modal-wide">
     <div class="modal-header">
       <h2 id="editModalTitle">New Event</h2>
       <button class="modal-close" onclick="closeEdit()">&times;</button>
     </div>
     <div class="modal-body">
       <input type="hidden" id="editId">
-      <label>Name *</label>
-      <input type="text" id="editName" required>
-      <label>Category/ies *</label>
-      <div id="editCategories" style="display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));align-items:start;gap:6px 12px;margin-bottom:8px;"></div>
-      <label>Organizing University/ies *</label>
-      <div id="editUniversities" style="display:flex;flex-wrap:wrap;gap:6px 12px;margin-bottom:8px;"></div>
       <input type="hidden" id="editUniversity">
-      <label>Main contact person for UNINOVIS local team</label>
-      <select id="editMainContact"></select>
-      <div class="field-hint">Lists Directory members from the organizing university/ies.</div>
-      <label>Main organiser of the event (name and email)</label>
-      <input type="text" id="editMainOrganiser">
-      <label>UNINOVIS Group/s</label>
-      <div class="ms-dropdown" id="grpDropdown">
-        <button type="button" class="ms-toggle" id="grpToggle" onclick="toggleGroupDropdown()">— None —</button>
-        <div id="editUninovisGroups" class="group-checklist ms-panel"></div>
-      </div>
-      <label>Type *</label>
-      <select id="editType" onchange="toggleTypeFields()">
-        <option value="Physical">Physical</option>
-        <option value="Virtual">Virtual</option>
-      </select>
-      <div id="placeGroup">
-        <label>Place</label>
-        <input type="text" id="editPlace" placeholder="Venue, City, Country">
-      </div>
-      <div id="meetingUrlGroup" style="display:none;">
-        <label>Meeting URL</label>
-        <input type="url" id="editMeetingUrl" placeholder="https://meet.uninovis.eu/...">
-      </div>
-      <label>Description</label>
-      <textarea id="editDesc"></textarea>
-      <label>Timezone</label>
-      <select id="editTimezone" onchange="tzManuallySet = true; updateTimezoneOffsetNote()">
-        <option value="Europe/Madrid" selected>Spain — Madrid (Europe/Madrid)</option>
-        <option value="Europe/Paris">France — Paris (Europe/Paris)</option>
-        <option value="Europe/Rome">Italy — Rome (Europe/Rome)</option>
-        <option value="Europe/Amsterdam">Netherlands — Amsterdam (Europe/Amsterdam)</option>
-        <option value="Europe/Helsinki">Finland — Helsinki (Europe/Helsinki)</option>
-        <option value="Europe/Tirane">Albania — Tirana (Europe/Tirane)</option>
-        <option value="Europe/Vilnius">Lithuania — Vilnius (Europe/Vilnius)</option>
-        <option value="Europe/Berlin">Germany — Berlin (Europe/Berlin)</option>
-      </select>
-      <div id="editTimezoneOffsetNote" style="font-size:0.78rem;color:var(--text-light);margin:6px 0 12px;"></div>
-      <div style="margin-bottom:8px;">
-        <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-weight:500;">
-          <input type="checkbox" id="editAllDay" onchange="toggleAllDay()"> All day
-        </label>
-      </div>
-      <div style="margin-bottom:8px;">
-        <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-weight:500;">
-          <input type="checkbox" id="editDateTbc" onchange="toggleDateTbc()"> Date to be confirmed (TBC)
-        </label>
-      </div>
-      <div id="dateTbcLabelRow" style="display:none;margin-bottom:8px;">
-        <label>Approximate date hint <small style="color:var(--text-light);">(e.g. "October 2026")</small></label>
-        <input type="text" id="editDateTbcLabel" placeholder="e.g. October 2026">
-      </div>
-      <label id="labelStart">Start Date *</label>
-      <input type="datetime-local" id="editStart" oninput="updateTimezoneOffsetNote()">
-      <label id="labelEnd">End Date *</label>
-      <input type="datetime-local" id="editEnd">
-      <div id="recurrenceSection">
-        <label>Recurrence</label>
-        <select id="editRecurrenceType" onchange="toggleRecurrenceFields()">
-          <option value="">Punctual (one-off)</option>
-          <option value="weekly">Weekly</option>
-          <option value="biweekly">Every 2 weeks</option>
-          <option value="monthly_nth">Monthly (nth weekday)</option>
-        </select>
-        <div id="recurrenceDetails" style="display:none;margin-top:8px;padding:10px;border:1px solid var(--border);border-radius:var(--radius);background:#f9f9fb;">
-          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-            <div id="recMonthlyNthGroup" style="display:none;">
-              <label style="margin:0;font-size:0.82rem;">Occurrence</label>
-              <select id="editRecNth" style="width:auto;">
-                <option value="1">First</option><option value="2">Second</option>
-                <option value="3">Third</option><option value="4">Fourth</option>
-                <option value="-1">Last</option>
-              </select>
-            </div>
-            <div>
-              <label style="margin:0;font-size:0.82rem;">Day of week</label>
-              <select id="editRecWeekday" style="width:auto;">
-                <option value="0">Monday</option><option value="1">Tuesday</option>
-                <option value="2">Wednesday</option><option value="3">Thursday</option>
-                <option value="4">Friday</option><option value="5">Saturday</option>
-                <option value="6">Sunday</option>
-              </select>
-            </div>
-            <div>
-              <label style="margin:0;font-size:0.82rem;">Repeat until *</label>
-              <input type="date" id="editRecUntil" style="width:auto;">
-            </div>
-          </div>
-          <p style="font-size:0.75rem;color:var(--text-light);margin-top:6px;">Start/end times above apply to all occurrences.</p>
-        </div>
-      </div>
-      <label>Registration Link</label>
-      <input type="url" id="editLink" placeholder="https://...">
-      <label>Deadline for partners to confirm participation</label>
-      <input type="date" id="editPartnerDeadline">
-      <label>Expected participants from each partner</label>
-      <div id="editExpectedParticipants" class="expected-grid"></div>
-      <label>Relevant deliverable/milestone/KPI</label>
-      <input type="text" id="editDeliverable">
-      <label>Goals and outcomes</label>
-      <textarea id="editGoals"></textarea>
-      <label>Detailed event programme</label>
-      <textarea id="editProgramme"></textarea>
-      <label>Practical information</label>
-      <textarea id="editPractical"></textarea>
-      <label>Necessary forms or documents to register participants</label>
-      <textarea id="editRegDocs"></textarea>
-      <label>External participants or speakers</label>
-      <textarea id="editExternalParticipants"></textarea>
 
-      <details id="virtualComponentsSection" style="display:none;margin:12px 0;border:1px solid #e2e8f0;border-radius:6px;padding:8px 12px;">
-        <summary style="cursor:pointer;font-weight:600;font-size:0.85rem;color:#2D3876;">Virtual Components (pre/post event)</summary>
-        <div style="margin-top:8px;">
-          <label style="font-size:0.82rem;font-weight:600;">Pre-event virtual component</label>
-          <input type="text" id="editVirtualPreName" placeholder="Name, e.g. 'Online preparation session'">
-          <div style="display:flex;gap:8px;">
-            <div style="flex:1;"><label style="font-size:0.75rem;">Start</label><input type="datetime-local" id="editVirtualPreStart"></div>
-            <div style="flex:1;"><label style="font-size:0.75rem;">End</label><input type="datetime-local" id="editVirtualPreEnd"></div>
+      <!-- Stage 1 (Agora: "Event info to be filled in during planning stage") -->
+      <details class="stage" open>
+        <summary>Event info to be filled in during planning stage</summary>
+        <div class="stage-body">
+          <label>Name *</label>
+          <input type="text" id="editName" required>
+          <label>Category/ies *</label>
+          <div id="editCategories" style="display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));align-items:start;gap:6px 12px;margin-bottom:8px;"></div>
+          <label>Publish status</label>
+          <select id="editPublishStatus">
+            <option value="">— Not set —</option>
+            <option value="Planning Stage">Planning Stage</option>
+            <option value="Confirmed Stage">Confirmed Stage</option>
+            <option value="Event Finished">Event Finished</option>
+          </select>
+          <label>Timezone</label>
+          <select id="editTimezone" onchange="tzManuallySet = true; updateTimezoneOffsetNote()">
+            <option value="Europe/Madrid" selected>Spain — Madrid (Europe/Madrid)</option>
+            <option value="Europe/Paris">France — Paris (Europe/Paris)</option>
+            <option value="Europe/Rome">Italy — Rome (Europe/Rome)</option>
+            <option value="Europe/Amsterdam">Netherlands — Amsterdam (Europe/Amsterdam)</option>
+            <option value="Europe/Helsinki">Finland — Helsinki (Europe/Helsinki)</option>
+            <option value="Europe/Tirane">Albania — Tirana (Europe/Tirane)</option>
+            <option value="Europe/Vilnius">Lithuania — Vilnius (Europe/Vilnius)</option>
+            <option value="Europe/Berlin">Germany — Berlin (Europe/Berlin)</option>
+          </select>
+          <div id="editTimezoneOffsetNote" style="font-size:0.78rem;color:var(--text-light);margin:6px 0 12px;"></div>
+          <div style="margin-bottom:8px;">
+            <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-weight:500;">
+              <input type="checkbox" id="editAllDay" onchange="toggleAllDay()"> All day
+            </label>
           </div>
-          <input type="url" id="editVirtualPreUrl" placeholder="Meeting URL">
-          <hr style="margin:10px 0;border:none;border-top:1px solid #e2e8f0;">
-          <label style="font-size:0.82rem;font-weight:600;">Post-event virtual component</label>
-          <input type="text" id="editVirtualPostName" placeholder="Name, e.g. 'Follow-up discussion'">
-          <div style="display:flex;gap:8px;">
-            <div style="flex:1;"><label style="font-size:0.75rem;">Start</label><input type="datetime-local" id="editVirtualPostStart"></div>
-            <div style="flex:1;"><label style="font-size:0.75rem;">End</label><input type="datetime-local" id="editVirtualPostEnd"></div>
+          <div style="margin-bottom:8px;">
+            <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-weight:500;">
+              <input type="checkbox" id="editDateTbc" onchange="toggleDateTbc()"> Date to be confirmed (TBC)
+            </label>
           </div>
-          <input type="url" id="editVirtualPostUrl" placeholder="Meeting URL">
+          <div id="dateTbcLabelRow" style="display:none;margin-bottom:8px;">
+            <label>Approximate date hint <small style="color:var(--text-light);">(e.g. "October 2026")</small></label>
+            <input type="text" id="editDateTbcLabel" placeholder="e.g. October 2026">
+          </div>
+          <label id="labelStart">Start Date *</label>
+          <input type="datetime-local" id="editStart" oninput="updateTimezoneOffsetNote()">
+          <label id="labelEnd">End Date *</label>
+          <input type="datetime-local" id="editEnd">
+          <div id="recurrenceSection">
+            <label>Recurrence</label>
+            <select id="editRecurrenceType" onchange="toggleRecurrenceFields()">
+              <option value="">Punctual (one-off)</option>
+              <option value="weekly">Weekly</option>
+              <option value="biweekly">Every 2 weeks</option>
+              <option value="monthly_nth">Monthly (nth weekday)</option>
+            </select>
+            <div id="recurrenceDetails" style="display:none;margin-top:8px;padding:10px;border:1px solid var(--border);border-radius:var(--radius);background:#f9f9fb;">
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                <div id="recMonthlyNthGroup" style="display:none;">
+                  <label style="margin:0;font-size:0.82rem;">Occurrence</label>
+                  <select id="editRecNth" style="width:auto;">
+                    <option value="1">First</option><option value="2">Second</option>
+                    <option value="3">Third</option><option value="4">Fourth</option>
+                    <option value="-1">Last</option>
+                  </select>
+                </div>
+                <div>
+                  <label style="margin:0;font-size:0.82rem;">Day of week</label>
+                  <select id="editRecWeekday" style="width:auto;">
+                    <option value="0">Monday</option><option value="1">Tuesday</option>
+                    <option value="2">Wednesday</option><option value="3">Thursday</option>
+                    <option value="4">Friday</option><option value="5">Saturday</option>
+                    <option value="6">Sunday</option>
+                  </select>
+                </div>
+                <div>
+                  <label style="margin:0;font-size:0.82rem;">Repeat until *</label>
+                  <input type="date" id="editRecUntil" style="width:auto;">
+                </div>
+              </div>
+              <p style="font-size:0.75rem;color:var(--text-light);margin-top:6px;">Start/end times above apply to all occurrences.</p>
+            </div>
+          </div>
+          <label>Organizing University/ies *</label>
+          <div id="editUniversities" style="display:flex;flex-wrap:wrap;gap:6px 12px;margin-bottom:8px;"></div>
+          <label>Main organiser name</label>
+          <input type="text" id="editMainOrganiser">
+          <label>Main organiser email</label>
+          <input type="email" id="editMainOrganiserEmail">
+          <label>Main contact person for UNINOVIS local team</label>
+          <select id="editMainContact"></select>
+          <div class="field-hint">Lists Directory members from the organizing university/ies.</div>
+          <div id="placeGroup">
+            <label>Place</label>
+            <input type="text" id="editPlace" placeholder="Venue, City, Country">
+          </div>
+          <div id="meetingUrlGroup" style="display:none;">
+            <label>Meeting URL</label>
+            <input type="url" id="editMeetingUrl" placeholder="https://meet.uninovis.eu/...">
+          </div>
+          <label>UNINOVIS Group/s</label>
+          <div class="ms-dropdown" id="grpDropdown">
+            <button type="button" class="ms-toggle" id="grpToggle" onclick="toggleGroupDropdown()">— None —</button>
+            <div id="editUninovisGroups" class="group-checklist ms-panel"></div>
+          </div>
+          <label>Relevant deliverable/milestone/KPI</label>
+          <input type="text" id="editDeliverable">
+          <label>Description</label>
+          <textarea id="editDesc"></textarea>
+          <label>Target audience</label>
+          <input type="text" id="editTargetAudience">
+          <div style="margin-top:12px;">
+            <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-weight:500;margin:0;">
+              <input type="checkbox" id="editIsBip" onchange="toggleBipFields()"> Is this a BIP?
+            </label>
+          </div>
+          <label>Registration Link</label>
+          <input type="url" id="editLink" placeholder="https://...">
+          <label>Link to more information</label>
+          <input type="url" id="editInfoLink" placeholder="https://...">
+          <label>Link to submission</label>
+          <input type="url" id="editSubmissionLink" placeholder="https://...">
         </div>
       </details>
 
-      <div id="participantsSection" class="participants-section">
-        <h4>Participants (from Directory)</h4>
-        <div class="part-add-row">
-          <select id="partGroupSelect"><option value="">-- Add group --</option></select>
-          <button class="btn-sm primary" onclick="addGroup()">Add Group</button>
+      <!-- Stage 2 (Agora: "Event info to be filled in once the event is confirmed") -->
+      <details class="stage" open>
+        <summary>Event info to be filled in once the event is confirmed</summary>
+        <div class="stage-body">
+          <div>
+            <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-weight:500;margin:0;">
+              <input type="checkbox" id="editValidated"> Validated
+            </label>
+          </div>
+          <label>Type *</label>
+          <select id="editType" onchange="toggleTypeFields()">
+            <option value="Physical">Physical</option>
+            <option value="Virtual">Virtual</option>
+            <option value="Blended">Blended</option>
+          </select>
+          <label>Deadline for partners to confirm participation</label>
+          <input type="date" id="editPartnerDeadline">
+          <label>Expected participants from each partner</label>
+          <div id="editExpectedParticipants" class="expected-grid"></div>
+          <label>Selection process for participants</label>
+          <textarea id="editSelectionProcess"></textarea>
+          <label>Registration deadline for participants</label>
+          <input type="date" id="editRegistrationDeadline">
+          <label>Requirements to participate</label>
+          <textarea id="editRequirements"></textarea>
+          <label>Goals and outcomes</label>
+          <textarea id="editGoals"></textarea>
+          <label>Detailed event programme</label>
+          <textarea id="editProgramme"></textarea>
+          <label>Practical information</label>
+          <textarea id="editPractical"></textarea>
+          <label>ECTS</label>
+          <input type="number" id="editEcts" min="0" step="0.5">
+          <label>Transcript of Records policy</label>
+          <textarea id="editTranscriptPolicy"></textarea>
+          <label>Clarify Learning Agreement/Mobility Agreement process (EWP or not, contact details, main contacts for signing agreements and certificates of presence or participation)</label>
+          <textarea id="editLearningAgreement"></textarea>
+          <label>Necessary forms or documents to register participants</label>
+          <textarea id="editRegDocs"></textarea>
+          <label>Sponsors</label>
+          <textarea id="editSponsors"></textarea>
+          <label>Structure of the event</label>
+          <textarea id="editStructure"></textarea>
+          <div id="bipFields" class="bip-block" style="display:none;">
+            <label>BIP code</label>
+            <input type="text" id="editBipCode">
+            <div class="bip-dates">
+              <div><label>Start of the Physical Component of the BIP</label><input type="datetime-local" id="editBipPhysicalStart"></div>
+              <div><label>End of the Physical Component of the BIP</label><input type="datetime-local" id="editBipPhysicalEnd"></div>
+              <div><label>Start of the Virtual Component of the BIP</label><input type="datetime-local" id="editBipVirtualStart"></div>
+              <div><label>End of the Virtual Component of the BIP</label><input type="datetime-local" id="editBipVirtualEnd"></div>
+              <div><label>Start of the Virtual Follow-up Component of the BIP</label><input type="datetime-local" id="editBipFollowupStart"></div>
+              <div><label>End of the Virtual Follow-up Component of the BIP</label><input type="datetime-local" id="editBipFollowupEnd"></div>
+            </div>
+            <div class="field-hint">In the event's timezone. The calendar shows these components instead of one continuous span.</div>
+          </div>
+          <label>External participants or speakers</label>
+          <textarea id="editExternalParticipants"></textarea>
+
+          <div id="participantsSection" class="participants-section">
+            <h4>Participants (from Directory)</h4>
+            <div class="part-add-row">
+              <select id="partGroupSelect"><option value="">-- Add group --</option></select>
+              <button class="btn-sm primary" onclick="addGroup()">Add Group</button>
+            </div>
+            <div class="part-group-tags" id="partGroupTags"></div>
+            <div class="part-add-row">
+              <input type="text" class="part-search" id="partSearch" placeholder="Search person by name..." oninput="filterPersonList()">
+            </div>
+            <div class="part-list" id="partPersonList"></div>
+            <div style="margin-top:8px;">
+              <span style="font-size:0.78rem;color:var(--text-light);" id="partCount">0 participants</span>
+            </div>
+          </div>
         </div>
-        <div class="part-group-tags" id="partGroupTags"></div>
-        <div class="part-add-row">
-          <input type="text" class="part-search" id="partSearch" placeholder="Search person by name..." oninput="filterPersonList()">
+      </details>
+
+      <!-- Stage 3 (Agora: "Event info to be filled in after the event") -->
+      <details class="stage" open>
+        <summary>Event info to be filled in after the event</summary>
+        <div class="stage-body">
+          <label>Maximum Number of Participants</label>
+          <input type="number" id="editMaxParticipants" min="0" step="1">
+          <label>Communication materials (photo authorizations, uploading photos...)</label>
+          <textarea id="editCommunicationMaterials"></textarea>
+          <label>Quality Assurance/evaluation/survey</label>
+          <textarea id="editQualityAssurance"></textarea>
         </div>
-        <div class="part-list" id="partPersonList"></div>
-        <div style="margin-top:8px;">
-          <span style="font-size:0.78rem;color:var(--text-light);" id="partCount">0 participants</span>
-        </div>
-      </div>
+      </details>
     </div>
     <div class="modal-footer">
       <button class="btn" onclick="closeEdit()">Cancel</button>
@@ -1390,7 +1462,7 @@ function renderList() {
     const eType = ev.event_type || 'Physical';
     const isCat = ev.source === 'catalogue';
     const rowCls = isCat ? ' class="is-catalogue"' : '';
-    const loc = eType === 'Virtual' ? (ev.meeting_url || '') : (ev.place || '');
+    const loc = eType === 'Virtual' ? (ev.meeting_url || '') : (ev.place || ev.meeting_url || '');
     const locDisplay = loc.length > 40 ? loc.slice(0, 40) + '...' : loc;
     html += `<tr${rowCls} onclick="showDetail(${jsArg(ev.id)})">`;
     const tz = evTZ(ev);
@@ -1473,113 +1545,202 @@ function groupLabel(gid) {
 }
 
 // -- Detail modal ------------------------------------------------------------
-function detailText(label, value, multiline) {
-  if (!value) return '';
-  return `<div class="detail-field"><div class="dl">${esc(label)}</div><div class="dv${multiline ? ' multiline' : ''}">${esc(value)}</div></div>`;
+// Internal and Agora-synced events are shown with the same three stages and
+// fields as the Agora form; empty fields stay visible as "Not provided yet".
+const NOT_PROVIDED = '<span class="dv-empty">Not provided yet</span>';
+
+// Plain text with its http(s) links made clickable; everything else escaped.
+function linkify(text) {
+  const s = String(text == null ? '' : text);
+  const re = /https?:\/\/[^\s<>"'\])]+/g;
+  let out = '', last = 0, m;
+  while ((m = re.exec(s))) {
+    const url = m[0].replace(/[.,;:!?]+$/, '');
+    out += esc(s.slice(last, m.index)) + `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(url)}</a>`;
+    last = m.index + url.length;
+    re.lastIndex = last;
+  }
+  return out + esc(s.slice(last));
 }
 
-function detailContact(personId) {
-  if (!personId) return '';
-  const u = dirUsers.find(x => x.id === personId);
-  const v = u
+function dRow(label, html, multiline) {
+  return `<div class="detail-field"><div class="dl">${esc(label)}</div><div class="dv${multiline ? ' multiline' : ''}">${html || NOT_PROVIDED}</div></div>`;
+}
+function dText(label, value, multiline) {
+  const v = value == null ? '' : String(value).trim();
+  return dRow(label, v ? linkify(v) : '', multiline && v);
+}
+function dLink(label, url) {
+  const v = String(url || '').trim();
+  if (!v) return dRow(label, '');
+  const href = isHttpUrl(v) || /^mailto:/i.test(v);
+  return dRow(label, href ? `<a href="${esc(v)}" target="_blank" rel="noopener">${esc(v.replace(/^mailto:/i, ''))}</a>` : esc(v));
+}
+function dEmail(label, email) {
+  const v = String(email || '').trim();
+  return dRow(label, /^[^\s@]+@[^\s@]+$/.test(v) ? `<a href="mailto:${esc(v)}">${esc(v)}</a>` : (v ? esc(v) : ''));
+}
+function dYesNo(label, value) { return dRow(label, value ? 'Yes' : 'No'); }
+// A deadline: "YYYY-MM-DD" on internal events; Agora may send a UTC date-time.
+function dDeadline(label, v, ev) {
+  if (!v) return dRow(label, '');
+  return dRow(label, v.length === 10 ? fmtDateTZ(v + 'T00:00:00', evTZ(ev), true) : fmtDateTZ(v, evTZ(ev)));
+}
+function dDateTime(label, v, ev) { return dRow(label, v ? fmtDateTZ(v, evTZ(ev)) : ''); }
+function dStage(title, inner) {
+  return `<details class="stage" open><summary>${esc(title)}</summary><div class="stage-body">${inner}</div></details>`;
+}
+
+// BIP fields show when the event is a BIP, or already has BIP data (Agora's
+// "Is this a BIP?" is often left unticked on events that have BIP dates).
+function showBipFields(ev) {
+  return !!ev.is_bip || !!ev.bip_code || Object.keys(BIP_DATE_INPUTS).some(k => ev[k]);
+}
+
+// Organizing University/ies: Agora's hosting institution for synced events
+// (their `universities` also holds the co-organisers, for the filters).
+function hostingUnis(ev) {
+  return ev.source === 'catalogue' ? (ev.hosting_universities || []) : eventUnis(ev);
+}
+
+function detailContactHtml(ev) {
+  if (ev.source === 'catalogue') return ev.main_contact_text ? linkify(ev.main_contact_text) : '';
+  if (!ev.main_contact) return '';
+  const u = dirUsers.find(x => x.id === ev.main_contact);
+  return u
     ? `${esc(u.first_name)} ${esc(u.family_name)} <span class="dpi-uni">(${esc(u.university)})</span>${u.email ? ' &mdash; <span style="font-size:0.8rem;">' + esc(u.email) + '</span>' : ''}`
     : '<em>Person no longer in the Directory</em>';
-  return `<div class="detail-field"><div class="dl">Main contact person for UNINOVIS local team</div><div class="dv">${v}</div></div>`;
 }
 
-function detailGroups(ev) {
+function detailGroupsHtml(ev) {
+  if (ev.source === 'catalogue') return ev.work_package ? linkify(ev.work_package) : '';
   const labels = eventGroupIds(ev).map(groupLabel);
   // A legacy group name that no longer matches a Directory unit is still shown.
   if (!labels.length && ev.uninovis_group) labels.push(ev.uninovis_group);
-  return detailText('UNINOVIS Group/s', labels.join(', '));
+  return esc(labels.join(', '));
 }
 
-function detailExpected(expected) {
+function detailExpectedHtml(expected) {
   const entries = Object.entries(expected || {}).filter(([, n]) => n > 0);
   if (!entries.length) return '';
   const total = entries.reduce((s, [, n]) => s + n, 0);
-  return `<div class="detail-field"><div class="dl">Expected participants from each partner</div><div class="dv">${entries.map(([u, n]) => esc(u) + ': ' + esc(n)).join(' &middot; ')} <span class="dpi-uni">(total ${total})</span></div></div>`;
+  return `${entries.map(([u, n]) => esc(u) + ': ' + esc(n)).join(' &middot; ')} <span class="dpi-uni">(total ${total})</span>`;
+}
+
+function detailParticipantsHtml(ev) {
+  const parts = resolveParticipants(ev);
+  const gids = ev.participant_groups || [];
+  let html = '';
+  if (gids.length) html += '<div style="margin-bottom:4px;font-size:0.8rem;color:var(--text-light);">Groups: ' + gids.map(g => '<strong>' + esc(groupLabel(g)) + '</strong>').join(', ') + '</div>';
+  if (parts.length) {
+    html += '<div class="detail-part-list">';
+    parts.sort((a,b) => a.family_name.localeCompare(b.family_name)).forEach(u => {
+      html += `<div class="detail-part-item">${esc(u.first_name)} ${esc(u.family_name)} <span class="dpi-uni">(${esc(u.university)})</span> &mdash; <span style="font-size:0.8rem;">${esc(u.email)}</span></div>`;
+    });
+    html += '</div>';
+    html += `<div style="margin-top:8px;"><button class="btn-copy-emails" onclick="copyEmails(${jsArg(ev.id)})">Copy all emails</button><span class="copy-feedback" id="copyFeedback"></span></div>`;
+  }
+  return dRow('Participants (' + parts.length + ')', html);
 }
 
 function showDetail(id) {
   const ev = events.find(e => e.id === id);
   if (!ev) return;
-  const isCatDetail = ev.source === 'catalogue';
-  document.getElementById('detailTitle').textContent = isCatDetail ? catalogueLabel(ev) : ev.name;
+  const isCat = ev.source === 'catalogue';
+  document.getElementById('detailTitle').textContent = isCat ? catalogueLabel(ev) : ev.name;
   const eType = ev.event_type || 'Physical';
-  const typeIcon = eType === 'Virtual' ? '&#128187; Virtual' : '&#127970; Physical';
-  let html = `
-    <div class="detail-field"><div class="dl">Category/ies</div><div class="dv">${(ev.categories && ev.categories.length ? ev.categories : (ev.category ? [ev.category] : [])).map(c => `<span class="event-chip ${CAT_CSS_CLASS(c)}" style="display:inline-block;cursor:default;margin:0 4px 4px 0;">${esc(c)}</span>`).join('')}</div></div>
-    ${ev.source === 'catalogue' ? '<div class="detail-field"><div class="dl">Source</div><div class="dv"><span class="catalogue-badge">Synchronised from Agora Event Catalogue</span></div></div>' : ''}
-    <div class="detail-field"><div class="dl">Organizing University/ies</div><div class="dv">${eventUnis(ev).join(', ') ? esc(eventUnis(ev).join(', ')) : '<em>Not specified</em>'}</div></div>
-    ${detailContact(ev.main_contact)}
-    ${detailText('Main organiser of the event (name and email)', ev.main_organiser)}
-    ${detailGroups(ev)}
-    <div class="detail-field"><div class="dl">Type</div><div class="dv">${typeIcon}</div></div>
-  `;
+  const typeLabel = { Virtual: '&#128187; Virtual', Physical: '&#127970; Physical', Blended: '&#127970;&#128187; Blended' }[eType] || esc(eType);
+  const cats = ev.categories && ev.categories.length ? ev.categories : (ev.category ? [ev.category] : []);
+
+  let html = '';
+  if (isCat) html += dRow('Source', '<span class="catalogue-badge">Synchronised from Agora Event Catalogue</span>');
   if (ev.component_type) {
     const compLabel = ev.component_type === 'pre' ? 'Pre-event virtual component' : 'Post-event virtual component';
     const parentEv = events.find(e => e.id === ev.linked_event);
-    html += `<div class="detail-field"><div class="dl">Component</div><div class="dv">${compLabel} of <strong>${esc(parentEv ? parentEv.name : ev.linked_event)}</strong></div></div>`;
-  }
-  if (eType === 'Physical' && ev.place) html += `<div class="detail-field"><div class="dl">Place</div><div class="dv">${esc(ev.place)}</div></div>`;
-  if (eType === 'Virtual' && ev.meeting_url) html += `<div class="detail-field"><div class="dl">Meeting URL</div><div class="dv">${isHttpUrl(ev.meeting_url) ? `<a href="${esc(ev.meeting_url)}" target="_blank" rel="noopener">${esc(ev.meeting_url)}</a>` : esc(ev.meeting_url)}</div></div>`;
-
-  const descHtml = ev.description ? esc(ev.description) : '<em>No description</em>';
-  html += `
-    <div class="detail-field"><div class="dl">Description</div><div class="dv">${descHtml}</div></div>
-    <div class="detail-field"><div class="dl">Start</div><div class="dv">${ev.date_tbc ? tbcDateDisplay(ev) : fmtDateTZ(ev.start_date, evTZ(ev), ev.all_day)}${ev.all_day && !ev.date_tbc ? ' <span class="tbc-badge">All day</span>' : ''}</div></div>
-    <div class="detail-field"><div class="dl">End</div><div class="dv">${ev.date_tbc ? (ev.end_date ? fmtDateTZ(ev.end_date, evTZ(ev), ev.all_day) + ' <span class="tbc-badge">TBC</span>' : '<span class="tbc-badge">TBC</span>') : fmtDateTZ(ev.end_date, evTZ(ev), ev.all_day)}</div></div>
-  `;
-  if (ev.registration_link) html += `<div class="detail-field"><div class="dl">Registration</div><div class="dv">${isHttpUrl(ev.registration_link) ? `<a href="${esc(ev.registration_link)}" target="_blank" rel="noopener">${esc(ev.registration_link)}</a>` : esc(ev.registration_link)}</div></div>`;
-  if (ev.partner_confirmation_deadline) html += `<div class="detail-field"><div class="dl">Deadline for partners to confirm participation</div><div class="dv">${fmtDateTZ(ev.partner_confirmation_deadline + 'T00:00:00', evTZ(ev), true)}</div></div>`;
-  html += detailExpected(ev.expected_participants);
-  html += detailText('Relevant deliverable/milestone/KPI', ev.relevant_deliverable);
-  html += detailText('Goals and outcomes', ev.goals_outcomes, true);
-  html += detailText('Detailed event programme', ev.detailed_programme, true);
-  html += detailText('Practical information', ev.practical_information, true);
-  html += detailText('Necessary forms or documents to register participants', ev.registration_documents, true);
-  html += detailText('External participants or speakers', ev.external_participants, true);
-
-  // Agora-specific extra dates
-  if (ev.source === 'catalogue') {
-    if (ev.x_virtual_start) html += `<div class="detail-field"><div class="dl">Virtual component</div><div class="dv">${fmtDateTZ(ev.x_virtual_start, evTZ(ev))} &rarr; ${ev.x_virtual_end ? fmtDateTZ(ev.x_virtual_end, evTZ(ev)) : '?'}</div></div>`;
-    if (ev.x_physical_start) html += `<div class="detail-field"><div class="dl">Physical component</div><div class="dv">${fmtDateTZ(ev.x_physical_start, evTZ(ev))} &rarr; ${ev.x_physical_end ? fmtDateTZ(ev.x_physical_end, evTZ(ev)) : '?'}</div></div>`;
-    if (ev.x_posterior_start) html += `<div class="detail-field"><div class="dl">Posterior component</div><div class="dv">${fmtDateTZ(ev.x_posterior_start, evTZ(ev))} &rarr; ${ev.x_posterior_end ? fmtDateTZ(ev.x_posterior_end, evTZ(ev)) : '?'}</div></div>`;
+    html += dRow('Component', `${compLabel} of <strong>${esc(parentEv ? parentEv.name : ev.linked_event)}</strong>`);
   }
 
-  if (ev.source !== 'catalogue') {
-    const parts = resolveParticipants(ev);
-    const gids = ev.participant_groups || [];
-    html += '<div class="detail-field"><div class="dl">Participants (' + parts.length + ')</div><div class="dv">';
-    if (gids.length) html += '<div style="margin-bottom:4px;font-size:0.8rem;color:var(--text-light);">Groups: ' + gids.map(g => '<strong>' + esc(groupLabel(g)) + '</strong>').join(', ') + '</div>';
-    if (parts.length) {
-      html += '<div class="detail-part-list">';
-      parts.sort((a,b) => a.family_name.localeCompare(b.family_name)).forEach(u => {
-        html += `<div class="detail-part-item">${esc(u.first_name)} ${esc(u.family_name)} <span class="dpi-uni">(${esc(u.university)})</span> &mdash; <span style="font-size:0.8rem;">${esc(u.email)}</span></div>`;
-      });
-      html += '</div>';
-      html += `<div style="margin-top:8px;"><button class="btn-copy-emails" onclick="copyEmails(${jsArg(ev.id)})">Copy all emails</button><span class="copy-feedback" id="copyFeedback"></span></div>`;
-    } else {
-      html += '<em style="font-size:0.85rem;">No participants assigned</em>';
-    }
-    html += '</div></div>';
-  }
-
+  // -- Stage 1 ---------------------------------------------------------------
+  let s1 = '';
+  s1 += dRow('Category/ies', cats.map(c => `<span class="event-chip ${CAT_CSS_CLASS(c)}" style="display:inline-block;cursor:default;margin:0 4px 4px 0;">${esc(c)}</span>`).join(''));
+  s1 += dText('Publish status', ev.publish_status);
+  s1 += dRow('Start Date', `${ev.date_tbc ? tbcDateDisplay(ev) : fmtDateTZ(ev.start_date, evTZ(ev), ev.all_day)}${ev.all_day && !ev.date_tbc ? ' <span class="tbc-badge">All day</span>' : ''}`);
+  s1 += dRow('End Date', ev.date_tbc ? (ev.end_date ? fmtDateTZ(ev.end_date, evTZ(ev), ev.all_day) + ' <span class="tbc-badge">TBC</span>' : '<span class="tbc-badge">TBC</span>') : fmtDateTZ(ev.end_date, evTZ(ev), ev.all_day));
   if (ev.series_id) {
     const cnt = events.filter(e => e.series_id === ev.series_id).length;
-    html += `<div class="detail-field"><div class="dl">Recurring</div><div class="dv">Part of a series (${cnt} events)</div></div>`;
+    s1 += dRow('Recurring', `Part of a series (${cnt} events)`);
   }
+  s1 += dText('Organizing University/ies', hostingUnis(ev).join(', '));
+  s1 += dText('Main organiser name', ev.main_organiser);
+  s1 += dEmail('Main organiser email', ev.main_organiser_email);
+  s1 += dRow('Main contact person for UNINOVIS local team', detailContactHtml(ev));
+  if (eType !== 'Virtual') s1 += dText('Place', ev.place);
+  // Agora has no meeting URL field, so it is only shown for internal events.
+  if (eType !== 'Physical' && !isCat) s1 += dLink('Meeting URL', ev.meeting_url);
+  s1 += dRow('UNINOVIS Group/s', detailGroupsHtml(ev));
+  s1 += dText('Relevant deliverable/milestone/KPI', ev.relevant_deliverable);
+  s1 += dText('Description', ev.description, true);
+  s1 += dText('Target audience', ev.target_audience);
+  s1 += dYesNo('Is this a BIP?', ev.is_bip);
+  s1 += dLink('Registration Link', ev.registration_link);
+  s1 += dLink('Link to more information', ev.info_link);
+  s1 += dLink('Link to submission', ev.submission_link);
+  html += dStage('Event info to be filled in during planning stage', s1);
 
-  if (ev.source !== 'catalogue' && !ev.linked_event) {
+  // -- Stage 2 ---------------------------------------------------------------
+  let s2 = '';
+  s2 += dYesNo('Validated', ev.validated);
+  // Co-organisers only exist on Agora events.
+  if (isCat) s2 += dText('Co-organisers', (ev.co_organisers || []).join(', '));
+  s2 += dRow('Type', typeLabel);
+  s2 += dDeadline('Deadline for partners to confirm participation', ev.partner_confirmation_deadline, ev);
+  s2 += dRow('Expected participants from each partner', detailExpectedHtml(ev.expected_participants));
+  s2 += dText('Selection process for participants', ev.selection_process, true);
+  s2 += dDeadline('Registration deadline for participants', ev.registration_deadline, ev);
+  s2 += dText('Requirements to participate', ev.requirements, true);
+  s2 += dText('Goals and outcomes', ev.goals_outcomes, true);
+  s2 += dText('Detailed event programme', ev.detailed_programme, true);
+  s2 += dText('Practical information', ev.practical_information, true);
+  s2 += dText('ECTS', ev.ects);
+  s2 += dText('Transcript of Records policy', ev.transcript_policy, true);
+  s2 += dText('Clarify Learning Agreement/Mobility Agreement process (EWP or not, contact details, main contacts for signing agreements and certificates of presence or participation)', ev.learning_agreement, true);
+  s2 += dText('Necessary forms or documents to register participants', ev.registration_documents, true);
+  s2 += dText('Sponsors', ev.sponsors, true);
+  s2 += dText('Structure of the event', ev.structure, true);
+  if (showBipFields(ev)) {
+    s2 += '<div class="bip-block">';
+    s2 += dText('BIP code', ev.bip_code);
+    s2 += dDateTime('Start of the Physical Component of the BIP', ev.bip_physical_start, ev);
+    s2 += dDateTime('End of the Physical Component of the BIP', ev.bip_physical_end, ev);
+    s2 += dDateTime('Start of the Virtual Component of the BIP', ev.bip_virtual_start, ev);
+    s2 += dDateTime('End of the Virtual Component of the BIP', ev.bip_virtual_end, ev);
+    s2 += dDateTime('Start of the Virtual Follow-up Component of the BIP', ev.bip_followup_start, ev);
+    s2 += dDateTime('End of the Virtual Follow-up Component of the BIP', ev.bip_followup_end, ev);
+    s2 += '</div>';
+  }
+  // Tracker-only fields (Agora has no equivalent).
+  if (!isCat) {
+    s2 += dText('External participants or speakers', ev.external_participants, true);
+    s2 += detailParticipantsHtml(ev);
+  }
+  html += dStage('Event info to be filled in once the event is confirmed', s2);
+
+  // -- Stage 3 ---------------------------------------------------------------
+  let s3 = '';
+  s3 += dText('Maximum Number of Participants', ev.max_participants);
+  s3 += dText('Communication materials (photo authorizations, uploading photos...)', ev.communication_materials, true);
+  s3 += dText('Quality Assurance/evaluation/survey', ev.quality_assurance, true);
+  html += dStage('Event info to be filled in after the event', s3);
+
+  if (!isCat && !ev.linked_event) {
     // A series' tasks are linked to its first occurrence.
     const seriesFirst = ev.series_id ? events.filter(e => e.series_id === ev.series_id).sort((a, b) => (a.start_date || '').localeCompare(b.start_date || ''))[0] : null;
     const taskEventId = seriesFirst ? seriesFirst.id : ev.id;
-    html += `<div class="detail-field"><div class="dl">Tasks</div><div class="dv"><a href="/project-management/?event=${encodeURIComponent(taskEventId)}">View this event's tasks in Project Management</a></div></div>`;
+    html += dRow('Tasks', `<a href="/project-management/?event=${encodeURIComponent(taskEventId)}">View this event's tasks in Project Management</a>`);
   }
 
   const isOwner = ev.created_by === authUsername;
-  const canModify = (isOwner || isSuperuser) && ev.source !== 'catalogue';
+  const canModify = (isOwner || isSuperuser) && !isCat;
   if (canModify) {
     html += '<div class="detail-actions">';
     html += `<button class="btn btn-primary" onclick="closeDetail();openEdit(${jsArg(ev.id)})">Edit this event</button>`;
@@ -1608,8 +1769,14 @@ function closeDetail() { document.getElementById('detailModal').classList.remove
 // -- Edit modal --------------------------------------------------------------
 function toggleTypeFields() {
   const t = document.getElementById('editType').value;
-  document.getElementById('placeGroup').style.display = t === 'Physical' ? '' : 'none';
-  document.getElementById('meetingUrlGroup').style.display = t === 'Virtual' ? '' : 'none';
+  // Blended events have both a physical place and an online meeting.
+  document.getElementById('placeGroup').style.display = t !== 'Virtual' ? '' : 'none';
+  document.getElementById('meetingUrlGroup').style.display = t !== 'Physical' ? '' : 'none';
+}
+
+// BIP code and component dates only show for BIPs.
+function toggleBipFields() {
+  document.getElementById('bipFields').style.display = document.getElementById('editIsBip').checked ? '' : 'none';
 }
 
 function toggleRecurrenceFields() {
@@ -1807,22 +1974,58 @@ function readExpectedParticipants() {
   return out;
 }
 
+// Event field -> form input, for the plain text/date/select/number fields.
+// Keep in sync with EXTRA_TEXT_FIELDS in event_tracker.py.
 const EXTRA_TEXT_INPUTS = {
+  // Stage 1
+  publish_status: 'editPublishStatus',
   main_organiser: 'editMainOrganiser',
+  main_organiser_email: 'editMainOrganiserEmail',
   relevant_deliverable: 'editDeliverable',
+  target_audience: 'editTargetAudience',
+  info_link: 'editInfoLink',
+  submission_link: 'editSubmissionLink',
+  // Stage 2
   partner_confirmation_deadline: 'editPartnerDeadline',
+  selection_process: 'editSelectionProcess',
+  registration_deadline: 'editRegistrationDeadline',
+  requirements: 'editRequirements',
   goals_outcomes: 'editGoals',
   detailed_programme: 'editProgramme',
   practical_information: 'editPractical',
+  ects: 'editEcts',
+  transcript_policy: 'editTranscriptPolicy',
+  learning_agreement: 'editLearningAgreement',
   registration_documents: 'editRegDocs',
+  sponsors: 'editSponsors',
+  structure: 'editStructure',
+  bip_code: 'editBipCode',
   external_participants: 'editExternalParticipants',
+  // Stage 3
+  max_participants: 'editMaxParticipants',
+  communication_materials: 'editCommunicationMaterials',
+  quality_assurance: 'editQualityAssurance',
 };
 
-// Fill the planning fields from an event (or blank them for a new one).
+// BIP component dates (datetime-local inputs, stored as "YYYY-MM-DDTHH:MM:00").
+const BIP_DATE_INPUTS = {
+  bip_physical_start: 'editBipPhysicalStart',
+  bip_physical_end: 'editBipPhysicalEnd',
+  bip_virtual_start: 'editBipVirtualStart',
+  bip_virtual_end: 'editBipVirtualEnd',
+  bip_followup_start: 'editBipFollowupStart',
+  bip_followup_end: 'editBipFollowupEnd',
+};
+
+// Fill the staged fields from an event (or blank them for a new one).
 // Call after the university checkboxes are set: the contact list depends on them.
 function fillExtraFields(ev) {
   ev = ev || {};
   Object.entries(EXTRA_TEXT_INPUTS).forEach(([k, id]) => { document.getElementById(id).value = ev[k] || ''; });
+  Object.entries(BIP_DATE_INPUTS).forEach(([k, id]) => { document.getElementById(id).value = ev[k] ? ev[k].slice(0, 16) : ''; });
+  document.getElementById('editIsBip').checked = !!ev.is_bip;
+  document.getElementById('editValidated').checked = !!ev.validated;
+  toggleBipFields();
   renderGroupChecklist(eventGroupIds(ev));
   renderContactSelect(ev.main_contact || '');
   renderExpectedParticipants(ev.expected_participants || {});
@@ -1831,6 +2034,9 @@ function fillExtraFields(ev) {
 function readExtraFields() {
   const out = {};
   Object.entries(EXTRA_TEXT_INPUTS).forEach(([k, id]) => { out[k] = document.getElementById(id).value.trim(); });
+  Object.entries(BIP_DATE_INPUTS).forEach(([k, id]) => { const v = document.getElementById(id).value; out[k] = v ? v + ':00' : ''; });
+  out.is_bip = document.getElementById('editIsBip').checked;
+  out.validated = document.getElementById('editValidated').checked;
   out.uninovis_groups = [...document.querySelectorAll('#editUninovisGroups .grp-cb:checked')].map(cb => cb.value);
   out.main_contact = document.getElementById('editMainContact').value;
   out.expected_participants = readExpectedParticipants();
@@ -1964,10 +2170,6 @@ function openEdit(id) {
     uniContainer.querySelectorAll('.uni-cb').forEach(cb => { cb.checked = false; });
     catContainer.querySelectorAll('.cat-cb').forEach(cb => { cb.checked = false; });
     fillExtraFields(null);
-    ['editVirtualPreName','editVirtualPreStart','editVirtualPreEnd','editVirtualPreUrl',
-     'editVirtualPostName','editVirtualPostStart','editVirtualPostEnd','editVirtualPostUrl'].forEach(id => {
-      document.getElementById(id).value = '';
-    });
     editParticipants = []; editPartGroups = [];
     document.getElementById('recurrenceSection').style.display = '';
     document.getElementById('editRecurrenceType').value = '';
@@ -2009,14 +2211,6 @@ async function saveEvent() {
     ...readExtraFields(),
     participants: editParticipants,
     participant_groups: editPartGroups,
-    virtual_pre_name: document.getElementById('editVirtualPreName').value.trim(),
-    virtual_pre_start: document.getElementById('editVirtualPreStart').value ? document.getElementById('editVirtualPreStart').value + ':00' : '',
-    virtual_pre_end: document.getElementById('editVirtualPreEnd').value ? document.getElementById('editVirtualPreEnd').value + ':00' : '',
-    virtual_pre_url: document.getElementById('editVirtualPreUrl').value.trim(),
-    virtual_post_name: document.getElementById('editVirtualPostName').value.trim(),
-    virtual_post_start: document.getElementById('editVirtualPostStart').value ? document.getElementById('editVirtualPostStart').value + ':00' : '',
-    virtual_post_end: document.getElementById('editVirtualPostEnd').value ? document.getElementById('editVirtualPostEnd').value + ':00' : '',
-    virtual_post_url: document.getElementById('editVirtualPostUrl').value.trim(),
   };
   if (!body.name) { alert('Name is required.'); return; }
   if (!body.universities.length) { alert('Please select at least one organizing university.'); return; }
@@ -2191,10 +2385,10 @@ function eventDays(ev) {
   // BIP-style events (physical + pre-event virtual + post-event virtual
   // components) count each component's span separately and sum them, rather
   // than spanning the gaps between components like a single continuous event.
-  if (ev.x_physical_start || ev.x_virtual_start || ev.x_posterior_start) {
-    return componentDays(ev.x_physical_start, ev.x_physical_end) +
-           componentDays(ev.x_virtual_start, ev.x_virtual_end) +
-           componentDays(ev.x_posterior_start, ev.x_posterior_end);
+  if (showBipFields(ev) && (ev.bip_physical_start || ev.bip_virtual_start || ev.bip_followup_start)) {
+    return componentDays(ev.bip_physical_start, ev.bip_physical_end) +
+           componentDays(ev.bip_virtual_start, ev.bip_virtual_end) +
+           componentDays(ev.bip_followup_start, ev.bip_followup_end);
   }
   if (!ev.start_date || !ev.end_date) return 0;
   return Math.max(1, Math.round((new Date(ev.end_date) - new Date(ev.start_date)) / 86400000) + 1);

@@ -9,6 +9,7 @@ via POST /api/catalogue/sync.
 
 import ast
 import csv
+import html as html_lib
 import io
 import json
 import os
@@ -85,6 +86,33 @@ _EVENT_TYPE_MAP = {
     "Summer School": "Summer School",
     "Workshop":      "Workshop",
 }
+
+# Options shared by internal events and Agora (x_eventstatus / x_format).
+PUBLISH_STATUSES = ("Planning Stage", "Confirmed Stage", "Event Finished")
+EVENT_FORMATS    = ("Physical", "Virtual", "Blended")
+
+# BIP component dates (Agora x_physicaldatebip*, x_virtualcomponentdate*,
+# x_posteriorcomponent*), as (start key, end key, calendar label).
+BIP_COMPONENTS = (
+    ("bip_virtual_start",  "bip_virtual_end",  "Virtual Component"),
+    ("bip_physical_start", "bip_physical_end", "Physical Component"),
+    ("bip_followup_start", "bip_followup_end", "Virtual Follow-up Component"),
+)
+BIP_DATE_FIELDS = tuple(k for s, e, _ in BIP_COMPONENTS for k in (s, e))
+
+# Agora "Expected participants from <partner>" fields → university code.
+# Agora has no TAMK field, so TAMK's number is only kept in the tracker.
+_AGORA_EXPECTED = {
+    "x_kkparticipants":    "KK",
+    "x_thwsparticipants":  "THWS",
+    "x_thuasparticipants": "THUAS",
+    "x_udclv":             "UDCLV",
+    "x_uspnparticipants":  "USPN",
+    "x_utparticipants":    "UT",
+    "x_umaparticipants":   "UMA",
+}
+
+AGORA_BASE_URL = "https://uninovis.widening.eu"
 
 
 # ---------------------------------------------------------------------------
@@ -382,44 +410,131 @@ def _extract_event_type(raw_event_type) -> str:
     return _EVENT_TYPE_MAP.get(name, "Other public events")
 
 
-def _html_to_plain(html: str) -> str:
-    """Strip HTML tags for plain text description preview."""
-    if not html or html == "False":
+def _abs_agora_url(url: str) -> str:
+    """Agora (Odoo) HTML uses site-relative links such as /web/image/..."""
+    url = (url or "").strip()
+    return AGORA_BASE_URL + url if url.startswith("/") else url
+
+
+def _html_to_text(raw: str) -> str:
+    """Turn Agora's HTML into plain text, keeping paragraphs, list items and
+    link targets (written as "text (url)") so nothing useful is lost. The
+    result is shown as escaped text, never as HTML."""
+    if not raw or raw == "False":
         return ""
+    s = str(raw)
+    if "<" not in s:
+        return html_lib.unescape(s).strip()
     # Drop <script>/<style> blocks (tags + content) first, so embedded JS/CSS
-    # is discarded rather than leaking through as visible text once the
-    # surrounding tags are stripped below.
-    html = re.sub(r'<(script|style)\b[^>]*>.*?</\1>', ' ', html, flags=re.IGNORECASE | re.DOTALL)
-    return re.sub(r'<[^>]+>', ' ', html).replace('&nbsp;', ' ').strip()
+    # is discarded rather than leaking through as visible text.
+    s = re.sub(r'<(script|style)\b[^>]*>.*?</\1>', ' ', s, flags=re.IGNORECASE | re.DOTALL)
+
+    def _link(m):
+        href = _abs_agora_url(html_lib.unescape(m.group(1)))
+        text = re.sub(r'<[^>]+>', '', m.group(2)).strip()
+        if not href.lower().startswith(("http://", "https://", "mailto:")):
+            return text
+        return f"{text} ({href})" if text and html_lib.unescape(text) != href else href
+
+    def _img(m):
+        src = _abs_agora_url(html_lib.unescape(m.group(1)))
+        return f" [Image: {src}] " if src.lower().startswith(("http://", "https://")) else " "
+
+    s = re.sub(r'<a\b[^>]*?href=["\']([^"\']*)["\'][^>]*>(.*?)</a>', _link, s, flags=re.IGNORECASE | re.DOTALL)
+    s = re.sub(r'<img\b[^>]*?src=["\']([^"\']*)["\'][^>]*>', _img, s, flags=re.IGNORECASE)
+    s = re.sub(r'<br\s*/?>', '\n', s, flags=re.IGNORECASE)
+    s = re.sub(r'<li\b[^>]*>', '\n• ', s, flags=re.IGNORECASE)
+    s = re.sub(r'</(p|div|li|ul|ol|h[1-6]|tr|table|blockquote)>', '\n', s, flags=re.IGNORECASE)
+    s = html_lib.unescape(re.sub(r'<[^>]+>', '', s))
+    lines = [re.sub(r'[ \t ]+', ' ', line).strip() for line in s.split('\n')]
+    return re.sub(r'\n{3,}', '\n\n', '\n'.join(lines)).strip()
+
+
+def _agora_names(raw_value) -> list[str]:
+    """Names of a many2one / many2many value ("{'name': ...}" or a list of them)."""
+    parsed = _parse_agora_field(raw_value)
+    if isinstance(parsed, dict):
+        parsed = [parsed]
+    if not isinstance(parsed, list):
+        return []
+    return [str(p.get("name", "")).strip() for p in parsed if isinstance(p, dict) and p.get("name")]
+
+
+def _agora_text(raw_value) -> str:
+    """Any Agora value as display text: relational values give their names,
+    HTML becomes plain text, Odoo's False/empty becomes ""."""
+    if raw_value is None or raw_value is False or str(raw_value).strip() in ("", "False", "[]"):
+        return ""
+    s = str(raw_value).strip()
+    if s.startswith(("{", "[")):
+        names = _agora_names(s)
+        if names:
+            return ", ".join(names)
+    return _html_to_text(s)
+
+
+def _agora_number(raw_value) -> str:
+    """Odoo integer/float as text; Odoo's 0 default means "not filled in"."""
+    try:
+        n = float(str(raw_value))
+    except (TypeError, ValueError):
+        return ""
+    if n <= 0:
+        return ""
+    return str(int(n)) if n == int(n) else str(n)
+
+
+def _agora_option(raw_value, options) -> str:
+    """The first relational name that matches one of `options` (case-insensitive),
+    else the first name as-is, else ""."""
+    names = _agora_names(raw_value)
+    for n in names:
+        for opt in options:
+            if n.lower() == opt.lower():
+                return opt
+    return names[0] if names else ""
+
+
+def bip_segments(ev: dict) -> list:
+    """Calendar ranges of an internal BIP's components (empty if not a BIP)."""
+    if not ev.get("is_bip"):
+        return []
+    return [
+        {"start": ev[s], "end": ev.get(e) or ev[s], "label": label}
+        for s, e, label in BIP_COMPONENTS if ev.get(s)
+    ]
 
 
 def _agora_item_to_event(item: dict) -> dict:
-    """Convert one Agora catalogue item to our event format."""
+    """Convert one Agora catalogue item to our event format.
+
+    Every field of the Agora "Event Catalogue" form is carried over under the
+    event tracker's own key, so synced and internal events share one layout.
+    x_selectionprocess is deliberately not synced (x_eventselectionprocess is).
+    """
     fields = item.get("fields", {})
     catalogue_id = item.get("id")
     name = fields.get("name") or fields.get("display_name") or "(Untitled)"
     category = _extract_event_type(fields.get("x_event_type"))
-    unis = _extract_unis(fields.get("x_partners"))
-    description_html = fields.get("x_description", "")
-    if not description_html or description_html == "False":
-        description_html = ""
-    reg_link = fields.get("x_link", "")
-    if not reg_link or reg_link == "False":
-        reg_link = ""
-    image = fields.get("x_image", "")
-    if not image or image == "False":
-        image = ""
 
-    # BIP component dates: virtual (mandatory-ish) + physical + posterior (optional)
-    virt_start = _agora_date(fields.get("x_virtualcomponentdatestart"))
-    virt_end   = _agora_date(fields.get("x_virtualcomponentdateend"))
-    phys_start = _agora_date(fields.get("x_physicaldatebipstart"))
-    phys_end   = _agora_date(fields.get("x_physicaldatebipend"))
-    post_start = _agora_date(fields.get("x_posteriorcomponentstart"))
-    post_end   = _agora_date(fields.get("x_posteriorcomponentend"))
+    # Co-organisers exist only on Agora events (internal events don't use them).
+    # Hosting institution first, then co-organisers: together they drive the
+    # calendar's university filters and colours.
+    hosting = _extract_unis(fields.get("x_leadinstitution"))
+    co_organisers = _extract_unis(fields.get("x_partners"))
+    unis = hosting + [u for u in co_organisers if u not in hosting]
 
-    component_starts = [d for d in (virt_start, phys_start, post_start) if d]
-    component_ends = [d for d in (virt_end, phys_end, post_end) if d]
+    # BIP component dates: virtual + physical + virtual follow-up
+    bip = {
+        "bip_virtual_start":  _agora_date(fields.get("x_virtualcomponentdatestart")),
+        "bip_virtual_end":    _agora_date(fields.get("x_virtualcomponentdateend")),
+        "bip_physical_start": _agora_date(fields.get("x_physicaldatebipstart")),
+        "bip_physical_end":   _agora_date(fields.get("x_physicaldatebipend")),
+        "bip_followup_start": _agora_date(fields.get("x_posteriorcomponentstart")),
+        "bip_followup_end":   _agora_date(fields.get("x_posteriorcomponentend")),
+    }
+    component_starts = [bip[s] for s, _, _ in BIP_COMPONENTS if bip[s]]
+    component_ends = [bip[e] for _, e, _ in BIP_COMPONENTS if bip[e]]
     if component_starts or component_ends:
         # BIP component fields take priority over x_date/x_end_date
         start = min(component_starts) if component_starts else None
@@ -430,64 +545,98 @@ def _agora_item_to_event(item: dict) -> dict:
 
     # Discrete date ranges the event actually occupies (so the calendar can
     # highlight just those days instead of filling the gap between components).
-    date_segments = []
-    if virt_start:
-        date_segments.append({"start": virt_start, "end": virt_end or virt_start, "label": "Virtual component"})
-    if phys_start:
-        date_segments.append({"start": phys_start, "end": phys_end or phys_start, "label": "Physical component"})
-    if post_start:
-        date_segments.append({"start": post_start, "end": post_end or post_start, "label": "Posterior component"})
+    date_segments = [
+        {"start": bip[s], "end": bip[e] or bip[s], "label": label}
+        for s, e, label in BIP_COMPONENTS if bip[s]
+    ]
     if not date_segments and start:
         date_segments.append({"start": start, "end": end or start, "label": ""})
 
-    # Determine if physical or virtual (BIPs have both components)
-    if phys_start and virt_start:
-        event_type = "Physical"  # main event is physical; virtual component noted in description
-    elif virt_start:
-        event_type = "Virtual"
-    else:
-        event_type = "Physical"
+    # Delivery format from Agora; when it isn't filled in, infer it from
+    # which BIP components have dates.
+    event_type = _agora_option(fields.get("x_format"), EVENT_FORMATS)
+    if event_type not in EVENT_FORMATS:
+        if bip["bip_physical_start"] and bip["bip_virtual_start"]:
+            event_type = "Blended"
+        elif bip["bip_virtual_start"]:
+            event_type = "Virtual"
+        else:
+            event_type = "Physical"
 
-    place = ""
-    meeting_url = ""
+    expected = {}
+    for agora_key, code in _AGORA_EXPECTED.items():
+        n = _agora_number(fields.get(agora_key))
+        if n:
+            expected[code] = int(float(n))
+
+    is_bip = str(fields.get("x_isbip", "")).lower() == "true" or category == "BIP"
+    target_audience = _agora_text(fields.get("x_eventtargetaudience")) or ", ".join(_agora_names(fields.get("x_target_group")))
 
     return {
         "id": f"cat{catalogue_id}",
         "catalogue_id": catalogue_id,
         "source": "catalogue",
+        "created_by": "agora_catalogue",
+        "visibility": "shared",
+        "participants": [],
+        "participant_groups": [],
+        "uninovis_groups": [],
+        "series_id": "",
+        "timezone": "UTC",  # Agora (Odoo) returns datetimes in UTC
+        "meeting_url": "",
+
+        # -- Stage 1: planning --------------------------------------------
         "name": name,
-        "description": _html_to_plain(description_html),
         "category": category,
         "categories": [category] if category else [],
-        "university": unis[0] if unis else "",
-        "universities": unis,
-        "uninovis_groups": [],
-        "event_type": event_type,
-        "place": place,
-        "meeting_url": meeting_url,
-        "timezone": "UTC",  # Agora (Odoo) returns datetimes in UTC
+        "publish_status": _agora_option(fields.get("x_eventstatus"), PUBLISH_STATUSES),
         "start_date": start,
         "end_date": end if end else start,
         "date_segments": date_segments,
-        "registration_link": reg_link,
-        "image": image,
-        "visibility": "shared",
         "date_tbc": not bool(start),
         "date_tbc_label": "" if start else "TBC",
-        "participants": [],
-        "participant_groups": [],
-        "series_id": "",
-        "created_by": "agora_catalogue",
-        # Extra Agora-specific info
-        "x_virtual_start": virt_start,
-        "x_virtual_end":   virt_end,
-        "x_physical_start": phys_start,
-        "x_physical_end":   phys_end,
-        "x_posterior_start": post_start,
-        "x_posterior_end":   post_end,
-        "x_programme": fields.get("x_programme", ""),
-        "x_target_group": _parse_agora_field(fields.get("x_target_group")),
-        "x_number_of_participants": fields.get("x_numberofparticipants", "0"),
+        "hosting_universities": hosting,
+        "university": unis[0] if unis else "",
+        "universities": unis,
+        "main_organiser": _agora_text(fields.get("x_mainorganisername")),
+        "main_organiser_email": _agora_text(fields.get("x_mainorganiseremail")),
+        "main_contact": "",
+        "main_contact_text": _agora_text(fields.get("x_uninoviscontact")),
+        "place": _agora_text(fields.get("x_location")),
+        "work_package": _agora_text(fields.get("x_workpackage")),
+        "relevant_deliverable": _agora_text(fields.get("x_kpi")),
+        "description": _html_to_text(fields.get("x_description", "")),
+        "target_audience": target_audience,
+        "is_bip": is_bip,
+        "registration_link": _agora_text(fields.get("x_link")),
+        "info_link": _agora_text(fields.get("x_linkinfo")),
+        "submission_link": _agora_text(fields.get("x_link_to_submission")),
+
+        # -- Stage 2: once the event is confirmed ---------------------------
+        "validated": str(fields.get("validated", "")).lower() == "true",
+        "co_organisers": co_organisers,
+        "event_type": event_type,
+        "partner_confirmation_deadline": _agora_date(fields.get("x_deadlineforparticipation")),
+        "expected_participants": expected,
+        "selection_process": _agora_text(fields.get("x_eventselectionprocess")),
+        "registration_deadline": _agora_date(fields.get("x_registrationdeadline")),
+        "requirements": _agora_text(fields.get("x_requirements")),
+        "goals_outcomes": _agora_text(fields.get("x_goals")),
+        "detailed_programme": _agora_text(fields.get("x_programme")),
+        "practical_information": _agora_text(fields.get("x_eventinfo")),
+        "ects": _agora_number(fields.get("x_ects")),
+        "transcript_policy": _agora_text(fields.get("x_eventtranscript")),
+        "learning_agreement": _agora_text(fields.get("x_learningagreementforevent")),
+        "registration_documents": _agora_text(fields.get("x_necessaryforms")),
+        "sponsors": _agora_text(fields.get("x_sponsors")),
+        "bip_code": _agora_text(fields.get("x_bipcode")),
+        "structure": _agora_text(fields.get("x_structure")),
+        **bip,
+
+        # -- Stage 3: after the event --------------------------------------
+        "max_participants": _agora_number(fields.get("x_numberofparticipants")),
+        "communication_materials": _agora_text(fields.get("x_eventcomms")),
+        "quality_assurance": _agora_text(fields.get("x_eventqa")),
     }
 
 
@@ -624,16 +773,44 @@ class EventBody(BaseModel):
     # Directory unit ids (top-level units and subunits). Older events carry a
     # single unit name in `uninovis_group` instead; it is dropped on the next save.
     uninovis_groups: list[str] = []
-    main_organiser: str = ""
+    # -- Stage 1: planning
+    publish_status: str = ""  # one of PUBLISH_STATUSES, or blank
+    main_organiser: str = ""  # name; older events hold "name and email" here
+    main_organiser_email: str = ""
     main_contact: str = ""  # Directory person id
     relevant_deliverable: str = ""
+    target_audience: str = ""
+    is_bip: bool = False
+    info_link: str = ""
+    submission_link: str = ""
+    # -- Stage 2: once the event is confirmed
+    validated: bool = False
     partner_confirmation_deadline: str = ""  # YYYY-MM-DD
     expected_participants: dict[str, int] = {}  # university code -> expected count
+    selection_process: str = ""
+    registration_deadline: str = ""  # YYYY-MM-DD
+    requirements: str = ""
     goals_outcomes: str = ""
     detailed_programme: str = ""
     practical_information: str = ""
+    ects: str = ""
+    transcript_policy: str = ""
+    learning_agreement: str = ""
     registration_documents: str = ""
+    sponsors: str = ""
+    structure: str = ""
+    bip_code: str = ""
+    bip_physical_start: str = ""
+    bip_physical_end: str = ""
+    bip_virtual_start: str = ""
+    bip_virtual_end: str = ""
+    bip_followup_start: str = ""
+    bip_followup_end: str = ""
     external_participants: str = ""
+    # -- Stage 3: after the event
+    max_participants: str = ""
+    communication_materials: str = ""
+    quality_assurance: str = ""
     event_type: str = "Physical"
     place: str = ""
     meeting_url: str = ""
@@ -641,7 +818,6 @@ class EventBody(BaseModel):
     start_date: str = ""
     end_date: str = ""
     registration_link: str = ""
-    image: str = ""
     participants: list[str] = []
     participant_groups: list[str] = []
     date_tbc: bool = False
@@ -649,16 +825,8 @@ class EventBody(BaseModel):
     all_day: bool = False
     recurrence: Optional[dict] = None
     series_id: Optional[str] = None
-    virtual_pre_name: str = ""
-    virtual_pre_start: str = ""
-    virtual_pre_end: str = ""
-    virtual_pre_url: str = ""
-    virtual_post_name: str = ""
-    virtual_post_start: str = ""
-    virtual_post_end: str = ""
-    virtual_post_url: str = ""
 
-    @field_validator("meeting_url", "registration_link", "virtual_pre_url", "virtual_post_url")
+    @field_validator("meeting_url", "registration_link", "info_link", "submission_link")
     @classmethod
     def _validate_url(cls, v):
         if v and not v.lower().startswith(("http://", "https://")):
@@ -668,18 +836,35 @@ class EventBody(BaseModel):
 
 # Free-text event details shared by the form, the API and JSON/TSV import.
 EXTRA_TEXT_FIELDS = (
-    "main_organiser", "relevant_deliverable", "partner_confirmation_deadline",
-    "goals_outcomes", "detailed_programme", "practical_information",
-    "registration_documents", "external_participants",
+    # Stage 1
+    "publish_status", "main_organiser", "main_organiser_email", "relevant_deliverable",
+    "target_audience", "info_link", "submission_link",
+    # Stage 2
+    "partner_confirmation_deadline", "selection_process", "registration_deadline",
+    "requirements", "goals_outcomes", "detailed_programme", "practical_information",
+    "ects", "transcript_policy", "learning_agreement", "registration_documents",
+    "sponsors", "structure", "bip_code", *BIP_DATE_FIELDS, "external_participants",
+    # Stage 3
+    "max_participants", "communication_materials", "quality_assurance",
 )
+EXTRA_BOOL_FIELDS = ("is_bip", "validated")
+# Link fields: only http(s) links are stored (see _valid_url_or_blank).
+URL_FIELDS = {"meeting_url", "registration_link", "info_link", "submission_link"}
+# Only shown and kept for BIPs: cleared when "Is this a BIP?" is off.
+BIP_ONLY_FIELDS = ("bip_code", *BIP_DATE_FIELDS)
 
 
 def _extra_fields(body: EventBody) -> dict:
-    """The planning fields every manual event carries, as stored on the event."""
+    """The staged fields every manual event carries, as stored on the event."""
     out = {k: getattr(body, k).strip() for k in EXTRA_TEXT_FIELDS}
     out["uninovis_groups"] = [g for g in body.uninovis_groups if g]
     out["main_contact"] = body.main_contact
     out["expected_participants"] = {u: n for u, n in body.expected_participants.items() if n}
+    out["is_bip"] = body.is_bip
+    out["validated"] = body.validated
+    if not body.is_bip:
+        out.update({k: "" for k in BIP_ONLY_FIELDS})
+    out["date_segments"] = bip_segments(out)
     return out
 
 
@@ -707,7 +892,6 @@ def _build_event(body: EventBody, start_date: str, end_date: str, series_id: str
         "start_date": start_date,
         "end_date": end_date,
         "registration_link": body.registration_link,
-        "image": body.image,
         "visibility": "shared",
         "date_tbc": body.date_tbc,
         "date_tbc_label": body.date_tbc_label,
@@ -717,67 +901,6 @@ def _build_event(body: EventBody, start_date: str, end_date: str, series_id: str
         "series_id": series_id,
         "created_by": username,
     }
-
-
-def _build_virtual_components(body: EventBody, parent_id: str, username: str) -> list:
-    components = []
-    unis = body.universities if body.universities else ([body.university] if body.university else [])
-    cats = body.categories if body.categories else ([body.category] if body.category else [])
-    if body.virtual_pre_name and body.virtual_pre_start:
-        components.append({
-            "id": "evt" + str(uuid.uuid4())[:8],
-            "name": body.virtual_pre_name,
-            "description": f"Virtual component (before {body.name})",
-            "category": cats[0] if cats else "",
-            "categories": cats,
-            "university": unis[0] if unis else "",
-            "universities": unis,
-            "event_type": "Virtual",
-            "place": "",
-            "meeting_url": body.virtual_pre_url,
-            "timezone": body.timezone,
-            "start_date": body.virtual_pre_start,
-            "end_date": body.virtual_pre_end or body.virtual_pre_start,
-            "registration_link": body.registration_link,
-            "image": "",
-            "visibility": "shared",
-            "date_tbc": False,
-            "date_tbc_label": "",
-            "participants": body.participants,
-            "participant_groups": body.participant_groups,
-            "series_id": "",
-            "created_by": username,
-            "linked_event": parent_id,
-            "component_type": "pre",
-        })
-    if body.virtual_post_name and body.virtual_post_start:
-        components.append({
-            "id": "evt" + str(uuid.uuid4())[:8],
-            "name": body.virtual_post_name,
-            "description": f"Virtual component (after {body.name})",
-            "category": cats[0] if cats else "",
-            "categories": cats,
-            "university": unis[0] if unis else "",
-            "universities": unis,
-            "event_type": "Virtual",
-            "place": "",
-            "meeting_url": body.virtual_post_url,
-            "timezone": body.timezone,
-            "start_date": body.virtual_post_start,
-            "end_date": body.virtual_post_end or body.virtual_post_start,
-            "registration_link": body.registration_link,
-            "image": "",
-            "visibility": "shared",
-            "date_tbc": False,
-            "date_tbc_label": "",
-            "participants": body.participants,
-            "participant_groups": body.participant_groups,
-            "series_id": "",
-            "created_by": username,
-            "linked_event": parent_id,
-            "component_type": "post",
-        })
-    return components
 
 
 EXTERNAL_CATEGORIES = {
@@ -802,20 +925,46 @@ def _validate_event(body: EventBody, data: dict):
     for u in unis:
         if u not in data["universities"]:
             raise HTTPException(400, f"Unknown university: {u}")
-    if body.event_type not in ("Virtual", "Physical"):
-        raise HTTPException(400, "event_type must be 'Virtual' or 'Physical'")
+    if body.event_type not in EVENT_FORMATS:
+        raise HTTPException(400, "Type must be 'Physical', 'Virtual' or 'Blended'")
     if not body.date_tbc and (not body.start_date or not body.end_date):
         raise HTTPException(400, "Start and end dates are required unless date_tbc is true")
-    if body.partner_confirmation_deadline:
-        try:
-            datetime.strptime(body.partner_confirmation_deadline, "%Y-%m-%d")
-        except ValueError:
-            raise HTTPException(400, "Deadline for partners to confirm participation must be a date (YYYY-MM-DD)")
+    for value, label in (
+        (body.partner_confirmation_deadline, "Deadline for partners to confirm participation"),
+        (body.registration_deadline, "Registration deadline for participants"),
+    ):
+        if value:
+            try:
+                datetime.strptime(value, "%Y-%m-%d")
+            except ValueError:
+                raise HTTPException(400, f"{label} must be a date (YYYY-MM-DD)")
     for u, n in body.expected_participants.items():
         if u not in data["universities"]:
             raise HTTPException(400, f"Expected participants: unknown university {u}")
         if n < 0:
             raise HTTPException(400, f"Expected participants for {u} cannot be negative")
+    if body.publish_status and body.publish_status not in PUBLISH_STATUSES:
+        raise HTTPException(400, "Publish status must be one of: " + ", ".join(PUBLISH_STATUSES))
+    if body.max_participants.strip() and not body.max_participants.strip().isdigit():
+        raise HTTPException(400, "Maximum Number of Participants must be a whole number")
+    if body.ects.strip():
+        try:
+            if float(body.ects) < 0:
+                raise ValueError
+        except ValueError:
+            raise HTTPException(400, "ECTS must be a number (0 or more)")
+    if body.is_bip:
+        for s, e, label in BIP_COMPONENTS:
+            start, end = getattr(body, s), getattr(body, e)
+            try:
+                start_dt = datetime.fromisoformat(start) if start else None
+                end_dt = datetime.fromisoformat(end) if end else None
+            except ValueError:
+                raise HTTPException(400, f"{label} of the BIP: dates must be date-times (YYYY-MM-DDTHH:MM)")
+            if end_dt and not start_dt:
+                raise HTTPException(400, f"{label} of the BIP: an end needs a start")
+            if start_dt and end_dt and end_dt < start_dt:
+                raise HTTPException(400, f"{label} of the BIP ends before it starts")
 
 
 def _store_event(ev: dict, username: str):
@@ -859,9 +1008,6 @@ def create_event(body: EventBody, session: dict = Depends(_require_editor)):
     else:
         ev = _build_event(body, body.start_date, body.end_date, "", session["username"])
         _store_event(ev, session["username"])
-        components = _build_virtual_components(body, ev["id"], session["username"])
-        for comp in components:
-            _store_event(comp, session["username"])
         tasks_created = _pm.on_event_created(ev, session["username"])
         return {**ev, "tasks_created": tasks_created}
 
@@ -883,7 +1029,7 @@ def _update_ev_fields(ev: dict, body: EventBody):
     ev["start_date"] = body.start_date
     ev["end_date"] = body.end_date
     ev["registration_link"] = body.registration_link
-    ev["image"] = body.image
+    ev.pop("image", None)  # events no longer carry an image
     ev["participants"] = body.participants
     ev["participant_groups"] = body.participant_groups
     ev["visibility"] = "shared"
@@ -934,7 +1080,7 @@ def update_series(series_id: str, body: EventBody, session: dict = Depends(_requ
             ev["meeting_url"] = body.meeting_url
             ev["timezone"] = body.timezone
             ev["registration_link"] = body.registration_link
-            ev["image"] = body.image
+            ev.pop("image", None)  # events no longer carry an image
             ev["participants"] = body.participants
             ev["participant_groups"] = body.participant_groups
             ev["all_day"] = body.all_day
@@ -983,14 +1129,21 @@ TSV_FIELDS = [
     "id", "name", "description", "category", "university", "event_type",
     "timezone", "place", "meeting_url", "start_date", "end_date",
     "registration_link", "date_tbc", "date_tbc_label", "all_day", "series_id", "created_by",
-    *EXTRA_TEXT_FIELDS,
+    *EXTRA_TEXT_FIELDS, *EXTRA_BOOL_FIELDS,
 ]
-TSV_BOOL_FIELDS = {"date_tbc", "all_day"}
+TSV_BOOL_FIELDS = {"date_tbc", "all_day", *EXTRA_BOOL_FIELDS}
 
 
 def _import_extra(item: dict, universities: list) -> dict:
-    """The planning fields present in an import row, with wrong types dropped."""
+    """The staged fields present in an import row, with wrong types dropped."""
     out = {k: str(item[k]).strip() for k in EXTRA_TEXT_FIELDS if item.get(k) is not None}
+    for k in URL_FIELDS & set(out):
+        out[k] = _valid_url_or_blank(out[k])
+    for k in EXTRA_BOOL_FIELDS:
+        if isinstance(item.get(k), bool):
+            out[k] = item[k]
+        elif isinstance(item.get(k), str) and item[k].strip():
+            out[k] = _tsv_bool(item[k])
     if isinstance(item.get("main_contact"), (str, int)):
         out["main_contact"] = str(item["main_contact"])
     if isinstance(item.get("uninovis_groups"), list):
@@ -1060,7 +1213,7 @@ def _generate_ics(events_list: list) -> str:
         if ev.get("source") == "catalogue":
             desc_parts.append("Source: UNINOVIS Event Catalogue")
         lines.append(f"DESCRIPTION:{_ical_escape(chr(10).join(desc_parts))}")
-        if ev.get("event_type") == "Physical" and ev.get("place"):
+        if ev.get("event_type") in ("Physical", "Blended") and ev.get("place"):
             lines.append(f"LOCATION:{_ical_escape(ev['place'])}")
         if ev.get("registration_link"):
             lines.append(f"URL:{ev['registration_link']}")
@@ -1306,6 +1459,7 @@ async def import_json(file: UploadFile = File(...), session: dict = Depends(_req
                                 v = _valid_url_or_blank(v)
                             ev[k] = v
                     ev.update(_import_extra(item, data["universities"]))
+                    ev["date_segments"] = bip_segments(ev)
                     break
             result.updated += 1
         else:
@@ -1324,7 +1478,6 @@ async def import_json(file: UploadFile = File(...), session: dict = Depends(_req
                 "start_date": item.get("start_date", ""),
                 "end_date": item.get("end_date", ""),
                 "registration_link": _valid_url_or_blank(item.get("registration_link", "")),
-                "image": item.get("image", ""),
                 "date_tbc": item.get("date_tbc", False),
                 "date_tbc_label": item.get("date_tbc_label", ""),
                 "all_day": bool(item.get("all_day", False)),
@@ -1333,6 +1486,7 @@ async def import_json(file: UploadFile = File(...), session: dict = Depends(_req
                 "series_id": item.get("series_id", ""),
                 "created_by": session["username"],
             }
+            ev["date_segments"] = bip_segments(ev)
             data["events"].append(ev)
             existing_ids.add(ev["id"])
             added_events.append(ev)
@@ -1390,11 +1544,12 @@ async def import_tsv(file: UploadFile = File(...), session: dict = Depends(_requ
                             continue
                         if k in row and row[k]:
                             v = row[k]
-                            if k in ("meeting_url", "registration_link"):
+                            if k in URL_FIELDS:
                                 v = _valid_url_or_blank(v)
                             elif k in TSV_BOOL_FIELDS:
                                 v = _tsv_bool(v)
                             ev[k] = v
+                    ev["date_segments"] = bip_segments(ev)
                     break
             result.updated += 1
         else:
@@ -1413,7 +1568,6 @@ async def import_tsv(file: UploadFile = File(...), session: dict = Depends(_requ
                 "start_date": row.get("start_date", ""),
                 "end_date": row.get("end_date", ""),
                 "registration_link": _valid_url_or_blank(row.get("registration_link", "")),
-                "image": "",
                 "date_tbc": _tsv_bool(row.get("date_tbc", "")),
                 "date_tbc_label": row.get("date_tbc_label", ""),
                 "all_day": _tsv_bool(row.get("all_day", "")),
@@ -1422,6 +1576,7 @@ async def import_tsv(file: UploadFile = File(...), session: dict = Depends(_requ
                 "series_id": row.get("series_id", ""),
                 "created_by": session["username"],
             }
+            ev["date_segments"] = bip_segments(ev)
             data["events"].append(ev)
             existing_ids.add(ev["id"])
             added_events.append(ev)

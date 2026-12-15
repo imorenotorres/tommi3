@@ -351,10 +351,11 @@ def missing_event_fields(ev: dict) -> list[str]:
         missing.append("Organising university")
     if ev.get("date_tbc") or not ev.get("start_date") or not ev.get("end_date"):
         missing.append("Confirmed dates")
-    if ev.get("event_type", "Physical") == "Physical":
-        if not (ev.get("place") or "").strip():
-            missing.append("Place")
-    elif not (ev.get("meeting_url") or "").strip():
+    # Blended events have both a physical place and an online part.
+    event_type = ev.get("event_type", "Physical")
+    if event_type in ("Physical", "Blended") and not (ev.get("place") or "").strip():
+        missing.append("Place")
+    if event_type in ("Virtual", "Blended") and not (ev.get("meeting_url") or "").strip():
         missing.append("Meeting URL")
     return missing
 
