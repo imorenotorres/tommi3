@@ -162,6 +162,13 @@ def _log_eulalia_event(event_type: str, data: dict):
         pass
 
 
+# ── Eulalia: in-memory heartbeat registry ─────────────────────────────
+import time as _hb_time
+_eulalia_active_sessions: dict = {}   # {tab_id: last_seen_monotonic}
+_EULALIA_SESSION_TIMEOUT = 120        # seconds without heartbeat → inactive
+_EULALIA_SAMPLE_INTERVAL = 300        # seconds between history snapshots (5 min)
+
+
 # Configuración
 SCRIPT_DIR = Path(__file__).parent
 AGENTS_PATH = SCRIPT_DIR.parent / "agents"  # tommi/agents/
@@ -180,6 +187,30 @@ app = FastAPI(
 _su = ensure_superuser()
 logger = logging.getLogger("tommi")
 logger.info(f"Superuser ready: {_su}")
+
+
+@app.on_event("startup")
+async def _start_eulalia_session_sampler():
+    """Background task: snapshot active Eulalia sessions every 5 minutes to disk."""
+    import asyncio as _asyncio
+
+    async def _sampler():
+        hist_path = LOGS_DIR / "eulalia_sessions_history.jsonl"
+        while True:
+            await _asyncio.sleep(_EULALIA_SAMPLE_INTERVAL)
+            now = _hb_time.monotonic()
+            stale = [tid for tid, v in list(_eulalia_active_sessions.items()) if now - v["last_seen"] > _EULALIA_SESSION_TIMEOUT]
+            for tid in stale:
+                _eulalia_active_sessions.pop(tid, None)
+            estudiantes = sum(1 for v in _eulalia_active_sessions.values() if not v.get("is_docente"))
+            entry = {"timestamp": datetime.now().isoformat(), "active_sessions": estudiantes}
+            try:
+                with open(hist_path, "a", encoding="utf-8") as f:
+                    f.write(json.dumps(entry) + "\n")
+            except Exception:
+                pass
+
+    _asyncio.create_task(_sampler())
 
 # Auth middleware — protects /api/* routes (except /api/auth/login)
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -3447,6 +3478,80 @@ async def lali_get_contenido_seccion(
 _LALI_CONFIG_PATH = _LALI_DIR / "transcripcion_config.json"
 
 
+@app.post("/api/public-agent/eulalia/heartbeat")
+async def eulalia_heartbeat(request: Request):
+    """Record that a browser tab is still open. Called every 30 s from the frontend."""
+    body = await request.json()
+    tab_id = body.get("tab_id", "")
+    if tab_id:
+        _tutores_token = _get_tutores_token(request)
+        _session = tutores_get_session(_tutores_token) if _tutores_token else None
+        _eulalia_active_sessions[tab_id] = {
+            "last_seen": _hb_time.monotonic(),
+            "is_docente": tutores_is_docente(_session),
+        }
+    return {"ok": True}
+
+
+@app.get("/api/public-agent/eulalia/active-sessions")
+async def eulalia_active_sessions_count(request: Request):
+    """Return the number of active Eulalia student tabs (docente only). Docentes excluded."""
+    _tutores_token = _get_tutores_token(request)
+    _session = tutores_get_session(_tutores_token) if _tutores_token else None
+    if not tutores_is_docente(_session):
+        raise HTTPException(status_code=403, detail="Solo docentes")
+    now = _hb_time.monotonic()
+    stale = [tid for tid, v in list(_eulalia_active_sessions.items()) if now - v["last_seen"] > _EULALIA_SESSION_TIMEOUT]
+    for tid in stale:
+        _eulalia_active_sessions.pop(tid, None)
+    estudiantes = sum(1 for v in _eulalia_active_sessions.values() if not v.get("is_docente"))
+    docentes = sum(1 for v in _eulalia_active_sessions.values() if v.get("is_docente"))
+    return {"active_sessions": estudiantes, "active_docentes": docentes}
+
+
+@app.get("/api/public-agent/eulalia/sessions-history")
+async def eulalia_sessions_history(request: Request, desde: str = None, hasta: str = None, max_points: int = None):
+    """Return the historical active-session snapshots (docente only).
+
+    Optional query params:
+      desde=2026-12-14T10:00   — include entries on or after this ISO datetime prefix
+      hasta=2026-12-14T18:00   — include entries on or before this ISO datetime prefix
+      max_points=200            — downsample response to at most N evenly-spaced entries
+    """
+    _tutores_token = _get_tutores_token(request)
+    _session = tutores_get_session(_tutores_token) if _tutores_token else None
+    if not tutores_is_docente(_session):
+        raise HTTPException(status_code=403, detail="Solo docentes")
+
+    hist_path = LOGS_DIR / "eulalia_sessions_history.jsonl"
+    if not hist_path.exists():
+        return {"entries": [], "sample_interval_minutes": _EULALIA_SAMPLE_INTERVAL // 60}
+
+    entries = []
+    with open(hist_path, encoding="utf-8") as f:
+        for line in f:
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                e = json.loads(line)
+                ts = e.get("timestamp", "")
+                if desde and ts < desde:
+                    continue
+                if hasta and ts > hasta + "z":
+                    continue
+                entries.append(e)
+            except Exception:
+                pass
+
+    # Uniform downsampling so large ranges don't send thousands of points to the browser
+    if max_points and max_points > 0 and len(entries) > max_points:
+        step = len(entries) / max_points
+        entries = [entries[int(i * step)] for i in range(max_points)]
+
+    return {"entries": entries, "sample_interval_minutes": _EULALIA_SAMPLE_INTERVAL // 60}
+
+
 @app.post("/api/public-agent/eulalia/evaluar-definicion")
 async def lali_evaluar_definicion(request: Request):
     """Evaluate a student's definition of a concept using LLM with a closed rubric."""
@@ -3528,6 +3633,8 @@ INSTRUCCIONES:
         result = json.loads(llm_text)
 
         # Log the interaction (anonymous)
+        aprobados = sum(1 for c in result.get("criterios", []) if c.get("cumplido"))
+        total_criterios = len(result.get("criterios", []))
         try:
             log_path = _LALI_DIR / "data" / "redaccion_log.json"
             log_entry = {
@@ -3536,8 +3643,8 @@ INSTRUCCIONES:
                 "definicion": definicion_alumno,
                 "criterios": result.get("criterios", []),
                 "comentario_general": result.get("comentario_general", ""),
-                "aprobados": sum(1 for c in result.get("criterios", []) if c.get("cumplido")),
-                "total_criterios": len(result.get("criterios", [])),
+                "aprobados": aprobados,
+                "total_criterios": total_criterios,
             }
             logs = []
             if log_path.exists():
@@ -3546,6 +3653,25 @@ INSTRUCCIONES:
             log_path.write_text(json.dumps(logs, indent=2, ensure_ascii=False), encoding="utf-8")
         except Exception:
             pass  # Don't fail the response if logging fails
+
+        # Also log to eulalia_conversations.log so exercise usage is visible alongside chat activity
+        try:
+            _tutores_token = _get_tutores_token(request)
+            _session = tutores_get_session(_tutores_token) if _tutores_token else None
+            _req_username = _session.get("username") if _session else None
+            _client_ip = request.headers.get("x-forwarded-for", request.client.host if request.client else "proxy")
+            log_conversation(
+                client_ip=_client_ip,
+                agent_id="eulalia",
+                agent_name="Eulalia",
+                question=f"[ejercicio_redaccion] {concepto}",
+                response=f"{aprobados}/{total_criterios} criterios cumplidos",
+                username=_req_username,
+                extra={"category": "ejercicio_redaccion", "concepto": concepto,
+                       "aprobados": aprobados, "total_criterios": total_criterios},
+            )
+        except Exception:
+            pass
 
         return result
     except json.JSONDecodeError:
@@ -5420,7 +5546,7 @@ async def public_agent_chat_stream(
                 response=full_response,
                 session_id=new_session_id or session_id or "",
                 transparency_level=None,
-                username=None,
+                username=req_username,
                 extra=response_metadata if response_metadata else None,
             )
             yield "event: done\ndata: complete\n\n"

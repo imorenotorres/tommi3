@@ -409,6 +409,14 @@ details[open] > summary .sub-arrow { transform: rotate(90deg); }
                             <button onclick="exportValoracionDocente()" style="padding:6px 10px;background:#fff;color:#7c3aed;border:1px solid #7c3aed;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer;font-family:inherit;">📥 Exportar</button>
                         </div>
 
+                        <!-- Sesiones activas (docente) -->
+                        <details style="margin-bottom:8px;" id="sessions-panel">
+                            <summary style="font-size:12px;font-weight:600;color:#92400e;cursor:pointer;padding:6px 0;">📊 Sesiones activas</summary>
+                            <div style="padding:6px 0;" id="sessions-panel-content">
+                                <div style="color:#94a3b8;font-size:12px;font-style:italic;">Expandir para cargar datos.</div>
+                            </div>
+                        </details>
+
                         <!-- Generador de informes de errores -->
                         <details style="margin-bottom:8px;">
                             <summary style="font-size:12px;font-weight:600;color:#92400e;cursor:pointer;padding:6px 0;">🔍 Generar informes de errores</summary>
@@ -1524,7 +1532,7 @@ function updateSidebar() {
             html += '<div style="padding:4px 12px;"><div class="tema-label">Espectrogramas de ejemplo</div>';
             ['vocales','oclusivas_sordas','oclusivas_sonoras','fricativas','africada','nasales','lateral_vibrante'].forEach(function(g) {
                 var names = {vocales:'Vocales',oclusivas_sordas:'Oclusivas sordas',oclusivas_sonoras:'Oclusivas sonoras',fricativas:'Fricativas',africada:'Africada',nasales:'Nasales',lateral_vibrante:'Lateral y vibrante'};
-                html += '<button class="tema-link" style="font-weight:600;" onclick="showChatAndSend(\'espectrogramas\');mostrarEspectrogramas(\'' + g + '\')">' + names[g] + '</button>';
+                html += '<button class="tema-link" style="font-weight:600;" onclick="mostrarEspectrogramas(\'' + g + '\')">' + names[g] + '</button>';
             });
             html += '</div>';
         }
@@ -2377,6 +2385,121 @@ function requestExercise() {
 sendBtn.addEventListener('click', function() { sendMessage(messageInput.value); });
 messageInput.addEventListener('keydown', function(e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(messageInput.value); } });
 messageInput.addEventListener('input', function() { messageInput.style.height = 'auto'; messageInput.style.height = Math.min(messageInput.scrollHeight, 120) + 'px'; });
+
+// ── Panel de sesiones activas (docente) ──
+var _sessionsRange = '24h';
+
+function loadSessionsData(range) {
+    if (range) _sessionsRange = range;
+    var el = document.getElementById('sessions-panel-content');
+    if (!el) return;
+    el.innerHTML = '<div style="color:#94a3b8;font-size:12px;text-align:center;padding:16px 0;">Cargando...</div>';
+    var rangeMs = {'1h':3600000,'6h':21600000,'24h':86400000,'7d':604800000,'30d':2592000000,'4m':10368000000};
+    var desde = new Date(Date.now() - (rangeMs[_sessionsRange] || rangeMs['24h'])).toISOString();
+    Promise.all([
+        fetch(authUrl('/api/public-agent/' + AGENT_ID + '/active-sessions')).then(function(r) { return r.json(); }),
+        fetch(authUrl('/api/public-agent/' + AGENT_ID + '/sessions-history?desde=' + encodeURIComponent(desde) + '&max_points=200')).then(function(r) { return r.json(); })
+    ]).then(function(results) {
+        var live = results[0];
+        var hist = results[1];
+        var entries = hist.entries || [];
+        var html = '';
+        // Contador en tiempo real
+        html += '<div style="display:flex;align-items:baseline;justify-content:center;gap:5px;padding:4px 0 2px;">';
+        html += '<span style="font-size:32px;font-weight:700;color:#4250b3;">' + (live.active_sessions || 0) + '</span>';
+        html += '<span style="font-size:11px;color:#64748b;">ahora</span>';
+        html += '</div>';
+        // Selector de rango
+        var ranges = [['1h','1h'],['6h','6h'],['24h','24h'],['7d','7d'],['30d','30d'],['4m','4m']];
+        html += '<div style="display:flex;gap:3px;margin:6px 0;">';
+        ranges.forEach(function(r) {
+            var active = r[0] === _sessionsRange;
+            html += '<button onclick="loadSessionsData(\'' + r[0] + '\')" style="flex:1;padding:3px 2px;font-size:10px;font-weight:' + (active ? '700' : '400') + ';background:' + (active ? '#4250b3' : '#f1f5f9') + ';color:' + (active ? '#fff' : '#64748b') + ';border:1px solid ' + (active ? '#4250b3' : '#e2e8f0') + ';border-radius:4px;cursor:pointer;font-family:inherit;">' + r[1] + '</button>';
+        });
+        html += '</div>';
+        // Gráfico SVG
+        if (entries.length > 1) {
+            html += _renderSessionsChart(entries, live.active_sessions || 0);
+        } else {
+            html += '<div style="font-size:11px;color:#94a3b8;font-style:italic;text-align:center;padding:12px 0;">Sin datos para este período.<br>El servidor guarda muestras cada ' + (hist.sample_interval_minutes || 5) + ' min.</div>';
+        }
+        html += '<button onclick="loadSessionsData()" style="margin-top:6px;padding:3px 10px;font-size:10px;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:4px;cursor:pointer;font-family:inherit;">↻ Actualizar</button>';
+        el.innerHTML = html;
+    }).catch(function() {
+        el.innerHTML = '<div style="color:#dc2626;font-size:12px;">Error al cargar los datos.</div>';
+    });
+}
+
+function _renderSessionsChart(entries, liveCount) {
+    var W = 258, H = 90;
+    var padL = 22, padR = 6, padT = 6, padB = 18;
+    var cW = W - padL - padR, cH = H - padT - padB;
+    var maxVal = Math.max(1, liveCount || 0, entries.reduce(function(m, e) { return Math.max(m, e.active_sessions || 0); }, 0));
+    var t0 = new Date(entries[0].timestamp).getTime();
+    var tNow = Date.now();
+    var tRange = tNow - t0 || 1;
+    var pts = entries.map(function(e) {
+        var x = (padL + ((new Date(e.timestamp).getTime() - t0) / tRange) * cW).toFixed(1);
+        var y = (padT + cH - ((e.active_sessions || 0) / maxVal) * cH).toFixed(1);
+        return [x, y];
+    });
+    // Punto en vivo (ahora)
+    var liveX = (padL + cW).toFixed(1);
+    var liveY = (padT + cH - (liveCount / maxVal) * cH).toFixed(1);
+    var poly = pts.map(function(p) { return p[0] + ',' + p[1]; }).join(' ');
+    var area = padL + ',' + (padT + cH) + ' ' + poly + ' ' + (padL + cW) + ',' + (padT + cH);
+    // Líneas de cuadrícula
+    var grid = '';
+    [0, 0.5, 1].forEach(function(f) {
+        var gy = (padT + cH - f * cH).toFixed(1);
+        grid += '<line x1="' + padL + '" y1="' + gy + '" x2="' + (padL + cW) + '" y2="' + gy + '" stroke="#e2e8f0" stroke-width="0.8"/>';
+        grid += '<text x="' + (padL - 3) + '" y="' + (parseFloat(gy) + 3) + '" text-anchor="end" font-size="7" fill="#94a3b8">' + Math.round(maxVal * f) + '</text>';
+    });
+    // Etiquetas eje X
+    var fmtX = function(ts) {
+        var d = new Date(ts);
+        var rangeMs = {'1h':3600000,'6h':21600000,'24h':86400000,'7d':604800000,'30d':2592000000,'4m':10368000000};
+        var ms = rangeMs[_sessionsRange] || rangeMs['24h'];
+        if (ms <= 86400000) return d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2);
+        return ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2);
+    };
+    var lastSnap = pts[pts.length - 1];
+    var xLabels = '<text x="' + padL + '" y="' + (H - 2) + '" text-anchor="start" font-size="7" fill="#94a3b8">' + fmtX(entries[0].timestamp) + '</text>';
+    xLabels += '<text x="' + (padL + cW) + '" y="' + (H - 2) + '" text-anchor="end" font-size="7" fill="#16a34a">ahora</text>';
+    var svg = '<svg width="100%" viewBox="0 0 ' + W + ' ' + H + '" style="display:block;">';
+    svg += '<rect x="' + padL + '" y="' + padT + '" width="' + cW + '" height="' + cH + '" fill="#f8fafc" rx="2"/>';
+    svg += grid;
+    svg += '<polygon points="' + area + '" fill="#4250b3" fill-opacity="0.12"/>';
+    svg += '<polyline points="' + poly + '" fill="none" stroke="#4250b3" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>';
+    // Línea discontinua desde último snapshot hasta el punto en vivo
+    svg += '<line x1="' + lastSnap[0] + '" y1="' + lastSnap[1] + '" x2="' + liveX + '" y2="' + liveY + '" stroke="#16a34a" stroke-width="1.5" stroke-dasharray="3,3"/>';
+    // Punto en vivo (círculo verde abierto)
+    svg += '<circle cx="' + liveX + '" cy="' + liveY + '" r="3" fill="#fff" stroke="#16a34a" stroke-width="1.5"/>';
+    svg += xLabels;
+    svg += '</svg>';
+    return svg;
+}
+
+(function() {
+    var panel = document.getElementById('sessions-panel');
+    if (panel) panel.addEventListener('toggle', function() { if (this.open) loadSessionsData(); });
+})();
+
+// ── Heartbeat: notifica al servidor que esta pestaña sigue abierta ──
+(function() {
+    var _hbTabId = (sessionId || '') || Math.random().toString(36).slice(2) + Date.now().toString(36);
+    function _sendHeartbeat() {
+        var id = sessionId || _hbTabId;
+        fetch(authUrl('/api/public-agent/' + AGENT_ID + '/heartbeat'), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ tab_id: id }),
+            keepalive: true
+        }).catch(function() {});
+    }
+    _sendHeartbeat();
+    setInterval(_sendHeartbeat, 30000);
+})();
 
 // Iconos de información
 function loadIcons() {

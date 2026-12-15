@@ -190,6 +190,44 @@ def _dispatch_alofono(peticion: dict) -> str:
 
 
 # ═══════════════════════════════════════════════════════════════════════
+# DETECCIÓN Y RESPUESTA SOBRE ESPECTROGRAMAS
+# ═══════════════════════════════════════════════════════════════════════
+
+def _es_pregunta_espectrograma(msg: str) -> bool:
+    """Detecta preguntas sobre espectrogramas."""
+    return bool(re.search(r'espectrograma', msg.lower()))
+
+
+_RESPUESTA_ESPECTROGRAMA = """\
+## Espectrograma
+
+Un **espectrograma** es una representación gráfica del sonido que muestra:
+- **Eje X**: tiempo
+- **Eje Y**: frecuencia (Hz)
+- **Eje Z**: energía/intensidad (representada como escala de grises: más oscuro = más energía)
+
+### Tipos de espectrograma
+
+| | **Banda ancha** | **Banda estrecha** |
+|---|---|---|
+| Filtro | Ancho | Estrecho |
+| Resolución | Buena **resolución temporal** | Buena **resolución frecuencial** |
+| Lo que se ve | **Formantes** claramente delimitados | Cada **armónico** por separado |
+| Uso habitual | Análisis de transiciones y estructura consonántica | Análisis de la estructura armónica |
+
+### Cómo seleccionar el tipo en Praat
+
+1. Abre tu espectrograma en Praat
+2. Selecciona **Spectrogram settings** en el menú **Spectrum**
+3. En la casilla **Window Length (s)**:
+   - Banda ancha → `0.005`
+   - Banda estrecha → `0.03`
+
+> Por defecto Praat usa banda ancha.
+"""
+
+
+# ═══════════════════════════════════════════════════════════════════════
 # DETECCIÓN DE TRANSCRIPCIONES
 # ═══════════════════════════════════════════════════════════════════════
 
@@ -729,6 +767,10 @@ class BaseTutorFonetica(SimpleVectorlessMixin, SimpleRAGMixin, BaseRAGAgent):
         if peticion_alofono:
             return _dispatch_alofono(peticion_alofono)
 
+        # 4b. Spectrogram query
+        if _es_pregunta_espectrograma(user_message):
+            return _RESPUESTA_ESPECTROGRAMA
+
         # 5. Check phonological error request
         peticion = detectar_peticion_errores(user_message)
         if peticion:
@@ -895,6 +937,14 @@ class BaseTutorFonetica(SimpleVectorlessMixin, SimpleRAGMixin, BaseRAGAgent):
             yield ("procedural_banner", _banner_verified_es(
                 "Información generada desde el inventario de alófonos (verificada, sin IA)."))
             yield _dispatch_alofono(peticion_alofono)
+            return
+
+        # 4b. Spectrogram query
+        if _es_pregunta_espectrograma(user_message):
+            yield ("metadata", {"response_type": "programmatic", "category": "espectrograma"})
+            yield ("procedural_banner", _banner_verified_es(
+                "Contenido extraído directamente de los apuntes del Tema 4 (sin IA)."))
+            yield _RESPUESTA_ESPECTROGRAMA
             return
 
         # 5. Phonological error request
