@@ -199,10 +199,11 @@ async def _start_eulalia_session_sampler():
         while True:
             await _asyncio.sleep(_EULALIA_SAMPLE_INTERVAL)
             now = _hb_time.monotonic()
-            stale = [tid for tid, t in list(_eulalia_active_sessions.items()) if now - t > _EULALIA_SESSION_TIMEOUT]
+            stale = [tid for tid, v in list(_eulalia_active_sessions.items()) if now - v["last_seen"] > _EULALIA_SESSION_TIMEOUT]
             for tid in stale:
                 _eulalia_active_sessions.pop(tid, None)
-            entry = {"timestamp": datetime.now().isoformat(), "active_sessions": len(_eulalia_active_sessions)}
+            estudiantes = sum(1 for v in _eulalia_active_sessions.values() if not v.get("is_docente"))
+            entry = {"timestamp": datetime.now().isoformat(), "active_sessions": estudiantes}
             try:
                 with open(hist_path, "a", encoding="utf-8") as f:
                     f.write(json.dumps(entry) + "\n")
@@ -3483,22 +3484,29 @@ async def eulalia_heartbeat(request: Request):
     body = await request.json()
     tab_id = body.get("tab_id", "")
     if tab_id:
-        _eulalia_active_sessions[tab_id] = _hb_time.monotonic()
+        _tutores_token = _get_tutores_token(request)
+        _session = tutores_get_session(_tutores_token) if _tutores_token else None
+        _eulalia_active_sessions[tab_id] = {
+            "last_seen": _hb_time.monotonic(),
+            "is_docente": tutores_is_docente(_session),
+        }
     return {"ok": True}
 
 
 @app.get("/api/public-agent/eulalia/active-sessions")
 async def eulalia_active_sessions_count(request: Request):
-    """Return the number of active Eulalia browser tabs (docente only)."""
+    """Return the number of active Eulalia student tabs (docente only). Docentes excluded."""
     _tutores_token = _get_tutores_token(request)
     _session = tutores_get_session(_tutores_token) if _tutores_token else None
     if not tutores_is_docente(_session):
         raise HTTPException(status_code=403, detail="Solo docentes")
     now = _hb_time.monotonic()
-    stale = [tid for tid, t in list(_eulalia_active_sessions.items()) if now - t > _EULALIA_SESSION_TIMEOUT]
+    stale = [tid for tid, v in list(_eulalia_active_sessions.items()) if now - v["last_seen"] > _EULALIA_SESSION_TIMEOUT]
     for tid in stale:
         _eulalia_active_sessions.pop(tid, None)
-    return {"active_sessions": len(_eulalia_active_sessions)}
+    estudiantes = sum(1 for v in _eulalia_active_sessions.values() if not v.get("is_docente"))
+    docentes = sum(1 for v in _eulalia_active_sessions.values() if v.get("is_docente"))
+    return {"active_sessions": estudiantes, "active_docentes": docentes}
 
 
 @app.get("/api/public-agent/eulalia/sessions-history")
