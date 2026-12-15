@@ -1067,12 +1067,19 @@ function fixedOffsetMinutes(tz) {
 // How far ahead of UTC an IANA zone is, in minutes, AT a given instant — the
 // IANA database (via Intl) already knows the correct DST rule for that exact
 // date, so unlike the fixed table above this is never wrong for CET vs CEST.
-function ianaOffsetMinutes(timeZone, refUtcInstant) {
-  const parts = new Intl.DateTimeFormat('en-US', {
+// Building an Intl.DateTimeFormat is slow (far slower than using one), and
+// this runs for every event on every day drawn, so keep one per zone.
+const _tzFormatters = {};
+function tzFormatter(timeZone) {
+  return _tzFormatters[timeZone] || (_tzFormatters[timeZone] = new Intl.DateTimeFormat('en-US', {
     timeZone, hourCycle: 'h23',
     year: 'numeric', month: '2-digit', day: '2-digit',
     hour: '2-digit', minute: '2-digit', second: '2-digit',
-  }).formatToParts(refUtcInstant).reduce((acc, p) => { if (p.type !== 'literal') acc[p.type] = p.value; return acc; }, {});
+  }));
+}
+
+function ianaOffsetMinutes(timeZone, refUtcInstant) {
+  const parts = tzFormatter(timeZone).formatToParts(refUtcInstant).reduce((acc, p) => { if (p.type !== 'literal') acc[p.type] = p.value; return acc; }, {});
   const asUTC = Date.UTC(+parts.year, +parts.month - 1, +parts.day, +parts.hour, +parts.minute, +parts.second);
   return Math.round((asUTC - refUtcInstant.getTime()) / 60000);
 }
@@ -1108,24 +1115,50 @@ function eventSegments(ev) {
   return [];
 }
 
-function segmentCoveringDate(ev, date) {
-  const d = new Date(date); d.setHours(12,0,0,0);
+// The viewer's local days a segment occupies: [start of first day, end of last day].
+function segmentDayRange(ev, seg) {
   // All-day/TBC events have no meaningful clock time — keep them pinned to
   // the same calendar date for every viewer instead of letting a timezone
   // conversion shift them onto an adjacent day.
   const useInstant = !ev.all_day && !ev.date_tbc;
   const tz = evTZ(ev);
+  const s = useInstant ? toInstant(seg.start, tz) : new Date(seg.start);
+  const en = useInstant ? toInstant(seg.end || seg.start, tz) : new Date(seg.end || seg.start);
+  // A timed event ending exactly at 00:00 doesn't occupy that next day.
+  if (useInstant && en > s && en.getHours() === 0 && en.getMinutes() === 0) en.setTime(en.getTime() - 1);
+  s.setHours(0,0,0,0);
+  en.setHours(23,59,59,999);
+  return [s, en];
+}
+
+function segmentCoveringDate(ev, date) {
+  const d = new Date(date); d.setHours(12,0,0,0);
   for (const seg of eventSegments(ev)) {
     if (!seg.start) continue;
-    const s = useInstant ? toInstant(seg.start, tz) : new Date(seg.start);
-    const en = useInstant ? toInstant(seg.end || seg.start, tz) : new Date(seg.end || seg.start);
-    // A timed event ending exactly at 00:00 doesn't occupy that next day.
-    if (useInstant && en > s && en.getHours() === 0 && en.getMinutes() === 0) en.setTime(en.getTime() - 1);
-    s.setHours(0,0,0,0);
-    en.setHours(23,59,59,999);
+    const [s, en] = segmentDayRange(ev, seg);
     if (d >= s && d <= en) return seg;
   }
   return null;
+}
+
+// Days ("y-m-d", local) in [from, to] on which any of evts takes place.
+// Walks each event's own days once, instead of testing every event per day.
+function daysWithEvents(evts, from, to) {
+  const days = new Set();
+  evts.forEach(ev => {
+    eventSegments(ev).forEach(seg => {
+      if (!seg.start) return;
+      const [s, en] = segmentDayRange(ev, seg);
+      if (isNaN(s) || isNaN(en)) return;
+      const d = new Date(Math.max(s, from)); d.setHours(12,0,0,0);
+      const last = Math.min(en, to);
+      while (d <= last) {
+        days.add(d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate());
+        d.setDate(d.getDate() + 1);
+      }
+    });
+  });
+  return days;
 }
 
 function eventsOnDate(date) {
@@ -1388,6 +1421,7 @@ function renderYear() {
   const today = new Date(); today.setHours(0,0,0,0);
   const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   const days = rotateForWeekStart(['M','T','W','T','F','S','S']);
+  const dotDays = daysWithEvents(filteredEvents(), new Date(year, 0, 1), new Date(year, 11, 31, 23, 59, 59, 999));
   let html = '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:0 24px 24px;">';
   for (let m = 0; m < 12; m++) {
     html += '<div style="background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:10px;overflow:hidden;">';
@@ -1401,7 +1435,7 @@ function renderYear() {
     for (let d = 1; d <= daysInMonth; d++) {
       const dt = new Date(year, m, d);
       const isToday = sameDay(dt, today);
-      const hasDot = eventsOnDate(dt).length > 0;
+      const hasDot = dotDays.has(year + '-' + m + '-' + d);
       const bg = isToday ? 'background:var(--primary);color:#fff;border-radius:50%;' : '';
       html += `<div style="position:relative;padding:2px 0;${bg}cursor:pointer;" onclick="currentDate=new Date(${year},${m},${d});document.querySelectorAll('.view-group .view-btn').forEach(x=>x.classList.toggle('active',x.dataset.view==='day'));document.getElementById('btnListToggle').classList.remove('active');document.getElementById('btnListToggle').textContent='List view';currentView='day';prevCalView='day';listPeriod='day';render();">${d}`;
       if (hasDot) html += '<div style="position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:4px;height:4px;border-radius:50%;background:#ea4335;"></div>';
