@@ -2462,7 +2462,7 @@ function loadSessionsData(range) {
         html += '</div>';
         // Gráfico SVG
         if (entries.length > 1) {
-            html += _renderSessionsChart(entries);
+            html += _renderSessionsChart(entries, live.active_sessions || 0);
         } else {
             html += '<div style="font-size:11px;color:#94a3b8;font-style:italic;text-align:center;padding:12px 0;">Sin datos para este período.<br>El servidor guarda muestras cada ' + (hist.sample_interval_minutes || 5) + ' min.</div>';
         }
@@ -2473,19 +2473,22 @@ function loadSessionsData(range) {
     });
 }
 
-function _renderSessionsChart(entries) {
+function _renderSessionsChart(entries, liveCount) {
     var W = 258, H = 90;
     var padL = 22, padR = 6, padT = 6, padB = 18;
     var cW = W - padL - padR, cH = H - padT - padB;
-    var maxVal = Math.max(1, entries.reduce(function(m, e) { return Math.max(m, e.active_sessions || 0); }, 0));
+    var maxVal = Math.max(1, liveCount || 0, entries.reduce(function(m, e) { return Math.max(m, e.active_sessions || 0); }, 0));
     var t0 = new Date(entries[0].timestamp).getTime();
-    var t1 = new Date(entries[entries.length - 1].timestamp).getTime();
-    var tRange = t1 - t0 || 1;
+    var tNow = Date.now();
+    var tRange = tNow - t0 || 1;
     var pts = entries.map(function(e) {
         var x = (padL + ((new Date(e.timestamp).getTime() - t0) / tRange) * cW).toFixed(1);
         var y = (padT + cH - ((e.active_sessions || 0) / maxVal) * cH).toFixed(1);
         return [x, y];
     });
+    // Punto en vivo (ahora)
+    var liveX = (padL + cW).toFixed(1);
+    var liveY = (padT + cH - (liveCount / maxVal) * cH).toFixed(1);
     var poly = pts.map(function(p) { return p[0] + ',' + p[1]; }).join(' ');
     var area = padL + ',' + (padT + cH) + ' ' + poly + ' ' + (padL + cW) + ',' + (padT + cH);
     // Líneas de cuadrícula
@@ -2503,16 +2506,18 @@ function _renderSessionsChart(entries) {
         if (ms <= 86400000) return d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2);
         return ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2);
     };
+    var lastSnap = pts[pts.length - 1];
     var xLabels = '<text x="' + padL + '" y="' + (H - 2) + '" text-anchor="start" font-size="7" fill="#94a3b8">' + fmtX(entries[0].timestamp) + '</text>';
-    xLabels += '<text x="' + (padL + cW) + '" y="' + (H - 2) + '" text-anchor="end" font-size="7" fill="#94a3b8">' + fmtX(entries[entries.length - 1].timestamp) + '</text>';
-    // Punto final
-    var lp = pts[pts.length - 1];
+    xLabels += '<text x="' + (padL + cW) + '" y="' + (H - 2) + '" text-anchor="end" font-size="7" fill="#16a34a">ahora</text>';
     var svg = '<svg width="100%" viewBox="0 0 ' + W + ' ' + H + '" style="display:block;">';
     svg += '<rect x="' + padL + '" y="' + padT + '" width="' + cW + '" height="' + cH + '" fill="#f8fafc" rx="2"/>';
     svg += grid;
     svg += '<polygon points="' + area + '" fill="#4250b3" fill-opacity="0.12"/>';
     svg += '<polyline points="' + poly + '" fill="none" stroke="#4250b3" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>';
-    svg += '<circle cx="' + lp[0] + '" cy="' + lp[1] + '" r="2.5" fill="#4250b3"/>';
+    // Línea discontinua desde último snapshot hasta el punto en vivo
+    svg += '<line x1="' + lastSnap[0] + '" y1="' + lastSnap[1] + '" x2="' + liveX + '" y2="' + liveY + '" stroke="#16a34a" stroke-width="1.5" stroke-dasharray="3,3"/>';
+    // Punto en vivo (círculo verde abierto)
+    svg += '<circle cx="' + liveX + '" cy="' + liveY + '" r="3" fill="#fff" stroke="#16a34a" stroke-width="1.5"/>';
     svg += xLabels;
     svg += '</svg>';
     return svg;
