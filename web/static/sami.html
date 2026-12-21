@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sami — Assistant TSA</title>
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+<script src="https://cdn.jsdelivr.net/npm/marked@15.0.7/marked.min.js" integrity="sha384-H+hy9ULve6xfxRkWIh/YOtvDdpXgV2fmAGQkIDTxIgZwNoaoBal14Di2YTMR6MzR" crossorigin="anonymous"></script>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: system-ui, -apple-system, sans-serif; height: 100vh; display: flex; flex-direction: column; background: #f8fafc; color: #1e293b; }
+
+/* Token gate overlay */
+#token-gate {
+    position: fixed; inset: 0; background: rgba(15,23,42,0.85);
+    display: flex; align-items: center; justify-content: center; z-index: 1000;
+}
+#token-gate.hidden { display: none; }
+.token-box {
+    background: #fff; border-radius: 12px; padding: 32px 36px;
+    max-width: 400px; width: 90%; text-align: center;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+}
+.token-box h2 { font-size: 22px; color: #0f766e; margin-bottom: 6px; }
+.token-box p { font-size: 14px; color: #64748b; margin-bottom: 24px; line-height: 1.5; }
+.token-input {
+    width: 100%; padding: 10px 14px; border: 1px solid #cbd5e1;
+    border-radius: 8px; font-size: 15px; margin-bottom: 10px;
+    font-family: inherit; outline: none;
+}
+.token-input:focus { border-color: #0d9488; box-shadow: 0 0 0 3px rgba(13,148,136,0.15); }
+.token-btn {
+    width: 100%; padding: 10px; background: #0d9488; color: #fff;
+    border: none; border-radius: 8px; font-size: 15px; font-weight: 600;
+    cursor: pointer; font-family: inherit;
+}
+.token-btn:hover { background: #0f766e; }
+#token-error { color: #dc2626; font-size: 13px; margin-top: 8px; min-height: 18px; }
+
+/* Nav */
+.nav { background: #0d9488; padding: 10px 20px; display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+.nav-brand { color: #fff; font-weight: 700; font-size: 20px; text-decoration: none; }
+.nav-subtitle { color: rgba(255,255,255,0.75); font-size: 13px; }
+
+/* Layout */
+.layout { flex: 1; display: flex; overflow: hidden; }
+
+/* Sidebar */
+.sidebar {
+    width: 280px; min-width: 280px; background: #0d9488; color: #e2e8f0;
+    display: flex; flex-direction: column; overflow-y: auto; flex-shrink: 0;
+}
+.sidebar-content { padding: 16px; display: flex; flex-direction: column; gap: 12px; flex: 1; }
+.sidebar-desc { font-size: 13px; color: rgba(255,255,255,0.85); line-height: 1.6; }
+.sidebar-desc strong { color: #fff; }
+
+.examples-panel details { background: #fff; border-radius: 8px; overflow: hidden; }
+.examples-panel summary {
+    padding: 10px 12px; cursor: pointer; font-weight: 600; font-size: 13px;
+    color: #1e293b; user-select: none;
+}
+.examples-panel summary:hover { background: #f1f5f9; }
+.example-btn {
+    display: block; width: 100%; padding: 8px 12px; margin: 0;
+    background: #fff; border: none; border-bottom: 1px solid #e2e8f0;
+    color: #000; font-size: 13px; text-align: left; cursor: pointer;
+    transition: background 0.15s; line-height: 1.4;
+}
+.example-btn:last-child { border-bottom: none; }
+.example-btn:hover { background: #f0fdfa; }
+
+.sidebar-footer {
+    padding: 12px 16px; font-size: 10px; color: rgba(255,255,255,0.45);
+    border-top: 1px solid rgba(255,255,255,0.1); line-height: 1.5;
+}
+
+/* Main chat */
+.main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+.chat-messages {
+    flex: 1; overflow-y: auto; padding: 20px;
+    display: flex; flex-direction: column; gap: 16px;
+}
+.message { display: flex; gap: 10px; }
+.message.user { flex-direction: row-reverse; }
+.bubble {
+    max-width: 75%; padding: 10px 14px; border-radius: 12px;
+    font-size: 14px; line-height: 1.6;
+}
+.message.user .bubble { background: #0d9488; color: #fff; border-radius: 12px 12px 2px 12px; }
+.message.agent .bubble { background: #fff; border: 1px solid #e2e8f0; border-radius: 2px 12px 12px 12px; }
+.message.agent .bubble p { margin-bottom: 8px; }
+.message.agent .bubble p:last-child { margin-bottom: 0; }
+.message.agent .bubble ul, .message.agent .bubble ol { padding-left: 18px; margin-bottom: 8px; }
+.message.agent .bubble strong { font-weight: 600; }
+.avatar {
+    width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 700;
+}
+.message.agent .avatar { background: #ccfbf1; color: #0f766e; }
+.message.user .avatar { background: #0d9488; color: #fff; }
+
+.typing { display: flex; gap: 4px; padding: 10px 14px; }
+.typing span { width: 7px; height: 7px; background: #94a3b8; border-radius: 50%; animation: bounce 1.2s infinite; }
+.typing span:nth-child(2) { animation-delay: 0.2s; }
+.typing span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes bounce { 0%,60%,100% { transform: translateY(0); } 30% { transform: translateY(-6px); } }
+
+/* Input area */
+.input-area { padding: 12px 20px 16px; border-top: 1px solid #e2e8f0; background: #fff; flex-shrink: 0; }
+.input-row { display: flex; gap: 8px; align-items: flex-end; }
+#message-input {
+    flex: 1; padding: 10px 14px; border: 1px solid #cbd5e1; border-radius: 10px;
+    font-size: 14px; font-family: inherit; resize: none; outline: none;
+    max-height: 120px; line-height: 1.5;
+}
+#message-input:focus { border-color: #0d9488; box-shadow: 0 0 0 3px rgba(13,148,136,0.15); }
+#send-btn {
+    padding: 10px 18px; background: #0d9488; color: #fff; border: none;
+    border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer;
+    font-family: inherit; flex-shrink: 0;
+}
+#send-btn:hover { background: #0f766e; }
+#send-btn:disabled { background: #94a3b8; cursor: not-allowed; }
+.disclaimer { font-size: 11px; color: #94a3b8; text-align: center; margin-top: 6px; }
+
+@media (max-width: 640px) {
+    .sidebar { display: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- Token gate -->
+<div id="token-gate">
+    <div class="token-box">
+        <h2>Sami — سامي</h2>
+        <p>Assistant de soutien pedagogique TSA<br>Entrez le code d'acces pour continuer.</p>
+        <input type="password" id="token-input" class="token-input" placeholder="Code d'acces..." autocomplete="off">
+        <button class="token-btn" onclick="validateToken()">Acceder</button>
+        <div id="token-error"></div>
+    </div>
+</div>
+
+<!-- Nav -->
+<nav class="nav">
+    <span class="nav-brand">Sami — سامي</span>
+    <span class="nav-subtitle">Assistant de soutien pedagogique TSA</span>
+    <a href="/static/sami_guide.html" target="_blank" style="margin-left:auto;background:rgba(255,255,255,0.15);color:#fff;border:1px solid rgba(255,255,255,0.4);border-radius:6px;padding:5px 12px;font-size:12px;text-decoration:none;">Guide</a>
+    <button onclick="doLogout()" style="background:rgba(255,255,255,0.15);color:#fff;border:1px solid rgba(255,255,255,0.4);border-radius:6px;padding:5px 12px;font-size:12px;cursor:pointer;font-family:inherit;">Se d&eacute;connecter</button>
+</nav>
+
+<!-- Layout -->
+<div class="layout">
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <div class="sidebar-content">
+            <div class="sidebar-desc">
+                <strong>Sami</strong> est un assistant specialise dans le <strong>Trouble du Spectre Autistique (TSA)</strong> pour les enseignants du secondaire en Algerie et en Tunisie.<br><br>
+                Posez vos questions en <strong>francais</strong> ou en <strong>darija</strong>.
+            </div>
+
+            <div class="examples-panel">
+                <details open>
+                    <summary>🟢 Textes reglementaires</summary>
+                    <button class="example-btn" onclick="sendMessage(this.textContent)">Quelle loi oblige les ecoles algeriennes a accueillir les eleves autistes ?</button>
+                    <button class="example-btn" onclick="sendMessage(this.textContent)">Quels sont les droits des eleves handicapes selon la loi tunisienne ?</button>
+                    <button class="example-btn" onclick="sendMessage(this.textContent)">Qu'est-ce que la Declaration de Salamanque ?</button>
+                    <button class="example-btn" onclick="sendMessage(this.textContent)">Quelle est la definition officielle du TSA selon l'OMS ?</button>
+                </details>
+                <details open>
+                    <summary>🟡 Guide pratique TSA</summary>
+                    <button class="example-btn" onclick="sendMessage(this.textContent)">Comment structurer ma classe pour un eleve autiste ?</button>
+                    <button class="example-btn" onclick="sendMessage(this.textContent)">Quels supports visuels puis-je utiliser en classe ?</button>
+                    <button class="example-btn" onclick="sendMessage(this.textContent)">L'eleve a des crises quand on change la routine. Comment prevenir ?</button>
+                    <button class="example-btn" onclick="sendMessage(this.textContent)">Comment adapter mes evaluations pour un eleve TSA ?</button>
+                </details>
+                <details open>
+                    <summary>🔴 Au-dela du guide</summary>
+                    <button class="example-btn" onclick="sendMessage(this.textContent)">Quelle est la prevalence du TSA selon les etudes epidemiologiques ?</button>
+                    <button class="example-btn" onclick="sendMessage(this.textContent)">Comment fonctionne la therapie cognitivo-comportementale pour le TSA ?</button>
+                </details>
+            </div>
+        </div>
+        <div class="sidebar-footer">
+            Propuls&eacute; par Universidad de M&aacute;laga pour EQUIP-Autist<br>
+            Projet Capacity Building &mdash; 2026
+        </div>
+    </div>
+
+    <!-- Main chat -->
+    <div class="main">
+        <div class="chat-messages" id="chat-messages">
+            <!-- Welcome message inserted by JS -->
+        </div>
+        <div class="input-area">
+            <div class="input-row">
+                <textarea id="message-input" rows="1"
+                    placeholder="Posez votre question en francais ou en darija..."></textarea>
+                <button id="send-btn" onclick="sendMessage(document.getElementById('message-input').value)">Envoyer</button>
+            </div>
+            <div class="disclaimer">Sami peut faire des erreurs. Verifiez les informations importantes aupres de specialistes TSA.</div>
+        </div>
+    </div>
+</div>
+
+<script>
+var AGENT_ID = 'sami';
+var SESSION_ID = (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : Math.random().toString(36).slice(2);
+var isLoading = false;
+
+var messageInput = document.getElementById('message-input');
+var sendBtn = document.getElementById('send-btn');
+var chatMessages = document.getElementById('chat-messages');
+
+// ── Token gate ──────────────────────────────────────────────────────────────
+
+function validateToken() {
+    var token = document.getElementById('token-input').value.trim();
+    if (!token) return;
+    document.getElementById('token-error').textContent = '';
+    fetch('/api/sami/check-access?token=' + encodeURIComponent(token))
+        .then(function(r) {
+            if (r.ok) {
+                document.getElementById('token-gate').classList.add('hidden');
+                showWelcome();
+            } else {
+                document.getElementById('token-error').textContent = 'Code incorrect. Contactez le responsable du projet.';
+            }
+        })
+        .catch(function() {
+            document.getElementById('token-error').textContent = 'Erreur de connexion. Verifiez votre connexion et reessayez.';
+        });
+}
+
+document.getElementById('token-input').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') validateToken();
+});
+
+// ── Welcome message ──────────────────────────────────────────────────────────
+
+function showWelcome() {
+    var welcome = "Bonjour, je suis **Sami**. Je suis ici pour vous aider a mieux comprendre et accompagner vos eleves autistes en classe. Posez-moi vos questions en francais ou en darija.\n\nمرحبا، أنا **سامي**. أنا هنا باش نعاونك تفهم وتساعد الطلاب ديالك اللي عندهم التوحد.";
+    addMessage(welcome, 'agent');
+}
+
+// ── Chat ─────────────────────────────────────────────────────────────────────
+
+function addMessage(text, role) {
+    var msg = document.createElement('div');
+    msg.className = 'message ' + role;
+    var avatar = document.createElement('div');
+    avatar.className = 'avatar';
+    avatar.textContent = role === 'agent' ? 'S' : 'M';
+    var bubble = document.createElement('div');
+    bubble.className = 'bubble';
+    if (role === 'user') {
+        bubble.textContent = text;
+    } else {
+        bubble.innerHTML = marked.parse(text);
+    }
+    msg.appendChild(avatar);
+    msg.appendChild(bubble);
+    chatMessages.appendChild(msg);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+    return bubble;
+}
+
+function sendMessage(message) {
+    message = (message || '').trim();
+    if (!message || isLoading) return;
+    isLoading = true;
+    sendBtn.disabled = true;
+    messageInput.value = '';
+    messageInput.style.height = 'auto';
+
+    addMessage(message, 'user');
+
+    // Create agent bubble upfront
+    var agentBubble = addMessage('', 'agent');
+    agentBubble.innerHTML = '<span style="color:#94a3b8;font-style:italic;">...</span>';
+
+    var params = new URLSearchParams({ message: message, session_id: SESSION_ID });
+    var eventSource = new EventSource('/api/public-agent/' + AGENT_ID + '/chat/stream?' + params);
+    var bannerHtml = '';
+    var badgeHtml = '';
+    var responseText = '';
+
+    eventSource.addEventListener('session', function(e) { SESSION_ID = e.data; });
+    eventSource.addEventListener('status', function(e) {
+        agentBubble.innerHTML = '<span style="color:#94a3b8;font-style:italic;">' + e.data + '</span>';
+    });
+    eventSource.addEventListener('procedural_banner', function(e) {
+        bannerHtml = e.data.replace(/\\n/g, '\n');
+        agentBubble.innerHTML = bannerHtml;
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+    });
+    eventSource.addEventListener('badge', function(e) {
+        badgeHtml = e.data.replace(/\\n/g, '\n');
+        agentBubble.innerHTML = bannerHtml + badgeHtml + marked.parse(responseText);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+    });
+    eventSource.addEventListener('replace_banner', function(e) {
+        bannerHtml = e.data.replace(/\\n/g, '\n');
+        agentBubble.innerHTML = bannerHtml + badgeHtml + marked.parse(responseText);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+    });
+    eventSource.onmessage = function(e) {
+        responseText += e.data.replace(/\\n/g, '\n');
+        agentBubble.innerHTML = bannerHtml + badgeHtml + marked.parse(responseText);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+    };
+    eventSource.addEventListener('done', function() {
+        eventSource.close();
+        agentBubble.innerHTML = bannerHtml + badgeHtml + marked.parse(responseText);
+        isLoading = false;
+        sendBtn.disabled = false;
+        messageInput.focus();
+    });
+    eventSource.addEventListener('error', function() {
+        eventSource.close();
+        if (!responseText) agentBubble.innerHTML = '<span style="color:#dc2626;">Erreur de connexion. Veuillez reessayer.</span>';
+        isLoading = false;
+        sendBtn.disabled = false;
+    });
+}
+
+messageInput.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage(messageInput.value);
+    }
+});
+messageInput.addEventListener('input', function() {
+    messageInput.style.height = 'auto';
+    messageInput.style.height = Math.min(messageInput.scrollHeight, 120) + 'px';
+});
+
+function doLogout() {
+    chatMessages.innerHTML = '';
+    SESSION_ID = (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : Math.random().toString(36).slice(2);
+    document.getElementById('token-gate').classList.remove('hidden');
+    document.getElementById('token-input').value = '';
+    document.getElementById('token-error').textContent = '';
+}
+</script>
+</body>
+</html>

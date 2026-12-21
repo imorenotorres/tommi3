@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Guide Sami — Assistant TSA</title>
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: system-ui, -apple-system, sans-serif; background: #f8fafc; color: #1e293b; }
+
+.nav { background: #0d9488; padding: 10px 20px; display: flex; align-items: center; gap: 12px; }
+.nav-brand { color: #fff; font-weight: 700; font-size: 20px; text-decoration: none; }
+.nav-back { margin-left: auto; background: rgba(255,255,255,0.15); color: #fff;
+    border: 1px solid rgba(255,255,255,0.4); border-radius: 6px;
+    padding: 5px 12px; font-size: 12px; cursor: pointer; text-decoration: none; }
+.nav-back:hover { background: rgba(255,255,255,0.25); }
+
+.content { max-width: 780px; margin: 40px auto; padding: 0 24px 60px; }
+
+h1 { font-size: 26px; color: #0f766e; margin-bottom: 6px; }
+.subtitle { color: #64748b; font-size: 15px; margin-bottom: 36px; }
+
+h2 { font-size: 18px; color: #0f766e; margin: 32px 0 12px;
+    border-bottom: 2px solid #ccfbf1; padding-bottom: 6px; }
+
+p { font-size: 14px; line-height: 1.7; color: #334155; margin-bottom: 10px; }
+
+/* Banners */
+.banners { display: flex; flex-direction: column; gap: 12px; margin: 16px 0; }
+.banner {
+    padding: 12px 16px; border-radius: 6px; font-size: 14px; line-height: 1.6;
+}
+.banner-green { background: #d4edda; border-left: 4px solid #28a745; }
+.banner-yellow { background: #fff3cd; border-left: 4px solid #ffc107; }
+.banner-red { background: #f8d7da; border-left: 4px solid #dc3545; }
+.banner strong { display: block; margin-bottom: 4px; }
+.banner .source-type { font-size: 12px; color: #64748b; margin-top: 6px; }
+
+/* Steps */
+.steps { display: flex; flex-direction: column; gap: 0; margin: 16px 0; }
+.step { display: flex; gap: 16px; padding: 16px 0; border-bottom: 1px solid #e2e8f0; }
+.step:last-child { border-bottom: none; }
+.step-num {
+    min-width: 32px; height: 32px; background: #0d9488; color: #fff;
+    border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 14px; flex-shrink: 0; margin-top: 2px;
+}
+.step-body h3 { font-size: 15px; color: #1e293b; margin-bottom: 4px; }
+.step-body p { margin-bottom: 0; }
+.step-duration {
+    display: inline-block; margin-bottom: 6px; font-size: 12px; font-weight: 600;
+    color: #0f766e; background: #ccfbf1; border-radius: 4px; padding: 2px 8px;
+}
+.phases-table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 14px; }
+.phases-table th { background: #0d9488; color: #fff; padding: 10px 12px; text-align: left; font-size: 13px; }
+.phases-table th:first-child { width: 36px; text-align: center; }
+.phases-table th:nth-child(3) { width: 115px; }
+.phases-table th:nth-child(4) { width: 130px; }
+.phases-table td { padding: 12px 14px; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
+.phases-table tr:last-child td { border-bottom: none; }
+.phases-table tr:nth-child(even) td { background: #f8fafc; }
+.phase-num { display: inline-flex; align-items: center; justify-content: center;
+    width: 28px; height: 28px; background: #0d9488; color: #fff;
+    border-radius: 50%; font-weight: 700; font-size: 13px; }
+.phase-title { font-weight: 600; color: #1e293b; margin-bottom: 4px; }
+.phase-desc { font-size: 13px; color: #64748b; line-height: 1.6; }
+.role-badge { display: inline-block; padding: 3px 10px; border-radius: 10px; font-size: 12px; font-weight: 600; }
+.badge-pedago { background: #dcfce7; color: #166534; }
+.badge-tech { background: #dbeafe; color: #1e40af; }
+.parallel-note { font-size: 12px; color: #64748b; margin-bottom: 12px; font-style: italic; }
+
+/* Prerequisites */
+.prereqs { display: flex; flex-direction: column; gap: 10px; margin: 16px 0; }
+.prereq {
+    background: #fff; border: 1px solid #e2e8f0; border-radius: 8px;
+    padding: 12px 16px; font-size: 14px; line-height: 1.6;
+}
+.prereq strong { color: #0f766e; display: block; margin-bottom: 2px; }
+
+.note {
+    background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 8px;
+    padding: 12px 16px; font-size: 13px; color: #0f766e; margin-top: 16px; line-height: 1.6;
+}
+.toc { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px 20px; margin-bottom: 28px; }
+.toc h3 { font-size: 13px; color: #0f766e; font-weight: 700; margin-bottom: 8px; }
+.toc ol { padding-left: 18px; margin: 0; }
+.toc li { font-size: 13px; margin-bottom: 4px; }
+.toc a { color: #0d9488; text-decoration: none; }
+.toc a:hover { text-decoration: underline; }
+.cost-items { display: flex; flex-direction: column; gap: 10px; margin: 16px 0; }
+.cost-item { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px 16px; font-size: 14px; line-height: 1.6; }
+.cost-item strong { display: block; margin-bottom: 2px; color: #1e293b; }
+.cost-badge { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 4px; margin-bottom: 4px; }
+.badge-infra { background: #dbeafe; color: #1e40af; }
+.badge-peda { background: #dcfce7; color: #166534; }
+.badge-api { background: #f3e8ff; color: #6b21a8; }
+.risks { display: flex; flex-direction: column; gap: 10px; margin: 16px 0; }
+.risk { background: #fff; border: 1px solid #e2e8f0; border-left: 4px solid #dc3545; border-radius: 8px; padding: 12px 16px; font-size: 14px; line-height: 1.6; }
+.risk strong { display: block; color: #1e293b; margin-bottom: 4px; }
+.mitigation { font-size: 13px; color: #15803d; margin-top: 6px; padding-top: 6px; border-top: 1px solid #f0fdf4; }
+.mitigation::before { content: "Mitigation : "; font-weight: 700; }
+.total-box {
+    background: #ccfbf1; border: 2px solid #0d9488; border-radius: 8px;
+    padding: 14px 20px; margin-top: 16px; display: flex;
+    justify-content: space-between; align-items: center; gap: 16px;
+}
+.total-box span { font-size: 14px; color: #0f766e; }
+.total-box strong { font-size: 22px; color: #0d9488; white-space: nowrap; }
+.verdict { background: #fff7ed; border: 2px solid #f97316; border-radius: 8px; padding: 16px 20px; margin: 16px 0; display: flex; gap: 16px; align-items: flex-start; }
+.verdict-icon { font-size: 28px; flex-shrink: 0; }
+.verdict-body strong { display: block; font-size: 15px; color: #c2410c; margin-bottom: 6px; }
+.verdict-body p { margin-bottom: 0; }
+.solution { font-size: 13px; color: #15803d; margin-top: 6px; padding-top: 6px; border-top: 1px solid #f0fdf4; }
+.solution::before { content: "Solution : "; font-weight: 700; }
+.part-header { background: #0d9488; border-radius: 8px; padding: 16px 20px; margin: 48px 0 28px; }
+.part-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; color: rgba(255,255,255,0.75); margin-bottom: 4px; }
+.part-title { font-size: 18px; font-weight: 700; color: #fff; line-height: 1.3; }
+.part-desc { font-size: 13px; color: rgba(255,255,255,0.85); margin-top: 4px; }
+.toc-part { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #0d9488; margin: 12px 0 4px; }
+</style>
+</head>
+<body>
+
+<nav class="nav">
+    <span class="nav-brand">Sami — سامي</span>
+    <a href="/sami" class="nav-back">Retour à Sami</a>
+</nav>
+
+<div class="content">
+
+    <h1>Sami — Présentation et analyse critique</h1>
+    <p class="subtitle">Guide pratique du prototype · Analyse pour un projet Erasmus Capacity Building</p>
+
+    <div class="toc">
+        <h3>Table des matières</h3>
+        <div class="toc-part">Partie I — Guide pratique</div>
+        <ol>
+            <li><a href="#s1">Qu'est-ce que Sami ?</a></li>
+            <li><a href="#s2">Trois types d'information, trois niveaux de fiabilité</a></li>
+            <li><a href="#s3">Prérequis pour déployer un agent comme Sami</a></li>
+            <li><a href="#s4">Étapes pour développer un agent destiné aux enseignants</a></li>
+            <li><a href="#s5">Architecture du système</a></li>
+            <li><a href="#s6">Coûts et durabilité</a></li>
+            <li><a href="#s7">Risques et mitigations</a></li>
+        </ol>
+        <div class="toc-part">Partie II — Capacity Building</div>
+        <ol start="8">
+            <li><a href="#s8">Sami est-il suffisant pour un capacity building ?</a></li>
+            <li><a href="#s9">De l'outil à la formation : comment développer le projet</a></li>
+        </ol>
+    </div>
+
+    <div class="part-header">
+        <div class="part-label">Partie I</div>
+        <div class="part-title">Guide pratique</div>
+        <div class="part-desc">Fonctionnement de Sami, prérequis techniques, étapes de développement, architecture, coûts et risques.</div>
+    </div>
+
+    <!-- WHAT IS SAMI -->
+    <h2 id="s1">1. Qu'est-ce que Sami ?</h2>
+    <p>
+        Sami est une <strong>démonstration</strong> de ce que pourrait offrir un agent institutionnel
+        d'accompagnement pédagogique pour les enseignants du secondaire qui ont des élèves présentant
+        un Trouble du Spectre Autistique (TSA). Il répond en français ou en darija et couvre des questions
+        pratiques sur la gestion de classe, les adaptations pédagogiques, la réglementation en Algérie et
+        en Tunisie, et les caractéristiques du TSA.
+    </p>
+    <p>
+        Dans sa version actuelle, Sami est un prototype à usage de démonstration et de recherche.
+        Il n'a pas vocation à remplacer l'avis de spécialistes TSA ni des services d'accompagnement officiels.
+    </p>
+
+    <!-- THREE TYPES OF INFORMATION -->
+    <h2 id="s2">2. Trois types d'information, trois niveaux de fiabilité</h2>
+    <p>
+        Sami distingue trois sources d'information et signale explicitement laquelle il utilise
+        pour chaque réponse à travers un bandeau coloré.
+    </p>
+
+    <div class="banners">
+        <div class="banner banner-green">
+            <strong>🟢 Données vérifiées — Texte réglementaire officiel, sans IA</strong>
+            Lois et conventions internationales servies directement depuis une base de données vérifiée,
+            sans intervention de l'intelligence artificielle. Les textes incluent la Convention des Nations
+            Unies relative aux droits des personnes handicapées (Art. 24), la Déclaration de Salamanque,
+            la loi algérienne 02-09, la loi tunisienne 2005-83 et la définition OMS/CIM-11 du TSA.
+            <div class="source-type">Source : base réglementaire locale — aucune génération par IA</div>
+        </div>
+        <div class="banner banner-yellow">
+            <strong>🟡 IA documentée — Réponse basée sur le guide pratique TSA</strong>
+            L'IA génère la réponse en s'appuyant sur des extraits pertinents du guide pratique TSA
+            intégré au système. Le contenu reste ancré dans une documentation spécialisée,
+            mais il s'agit d'une synthèse produite par un modèle de langage.
+            <div class="source-type">Source : guide pratique TSA — réponse générée par IA avec contexte documentaire</div>
+        </div>
+        <div class="banner banner-red">
+            <strong>🔴 IA générale — Sujet non couvert par le guide</strong>
+            La question posée n'est pas couverte par le guide pratique. Sami répond à partir de ses
+            connaissances générales. La réponse peut être utile, mais elle doit être vérifiée
+            auprès de spécialistes TSA avant toute application.
+            <div class="source-type">Source : connaissance générale du modèle — vérification recommandée</div>
+        </div>
+    </div>
+
+    <!-- PREREQUISITES -->
+    <h2 id="s3">3. Prérequis pour déployer un agent comme Sami</h2>
+    <p>Avant d'envisager le développement et le déploiement d'un agent institutionnel, deux prérequis techniques sont indispensables :</p>
+
+    <div class="prereqs">
+        <div class="prereq">
+            <strong>Serveur avec accès internet complet et système de gestion des utilisateurs</strong>
+            Un serveur hébergeant la plateforme (par exemple TOMMI ou un équivalent) avec un accès
+            internet complet, un système d'authentification des utilisateurs (inscription, connexion,
+            rôles enseignant / administrateur) et des mécanismes de journalisation des interactions
+            pour assurer la traçabilité et la sécurité des données.
+        </div>
+        <div class="prereq">
+            <strong>Compte auprès d'un fournisseur d'IA (Mistral ou équivalent)</strong>
+            L'agent repose sur un modèle de langage accessible via API. Un compte actif auprès d'un
+            fournisseur tel que Mistral AI (recommandé pour le français et le darija), OpenAI ou un
+            modèle open-source auto-hébergé est nécessaire, avec une clé d'API configurée sur le serveur.
+        </div>
+    </div>
+
+    <!-- DEVELOPMENT STEPS -->
+    <h2 id="s4">4. Étapes pour développer un agent destiné aux enseignants</h2>
+    <p class="parallel-note">Les phases 1 et 3 sont principalement pédagogiques ; les phases 2 et 4 sont techniques. Les phases 1 et 2 peuvent être menées en parallèle par des équipes distinctes.</p>
+
+    <table class="phases-table">
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Étape</th>
+                <th>Durée estimée</th>
+                <th>Responsable</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td style="text-align:center"><span class="phase-num">1</span></td>
+                <td>
+                    <div class="phase-title">Collecte et validation des données</div>
+                    <div class="phase-desc">Identifier et structurer les sources documentaires : guides pratiques TSA validés,
+                    textes réglementaires nationaux (Algérie, Tunisie), ressources pédagogiques adaptées
+                    au secondaire. Faire valider le contenu par des spécialistes TSA et des inspecteurs
+                    pédagogiques avant toute intégration. Collecter des questions réelles d'enseignants
+                    pour alimenter la base d'exemples et orienter le contenu du guide.</div>
+                </td>
+                <td><span class="step-duration">2 à 3 mois</span></td>
+                <td><span class="role-badge badge-pedago">Pédagogues</span></td>
+            </tr>
+            <tr>
+                <td style="text-align:center"><span class="phase-num">2</span></td>
+                <td>
+                    <div class="phase-title">Tests techniques internes</div>
+                    <div class="phase-desc">Vérifier le bon fonctionnement des trois niveaux de fiabilité (bandeaux vert / jaune / rouge),
+                    tester la précision de la récupération documentaire (BM25 ou équivalent) sur un ensemble
+                    de questions représentatives, et simuler des profils d'enseignants variés pour détecter
+                    les lacunes du guide et les réponses inadéquates de l'IA. <em>Peut être menée en parallèle avec la phase 1.</em></div>
+                </td>
+                <td><span class="step-duration">1 mois</span></td>
+                <td><span class="role-badge badge-tech">Équipe technique</span></td>
+            </tr>
+            <tr>
+                <td style="text-align:center"><span class="phase-num">3</span></td>
+                <td>
+                    <div class="phase-title">Test avec des enseignants réels (phase pilote)</div>
+                    <div class="phase-desc">Déployer l'agent auprès d'un groupe restreint d'enseignants volontaires dans un cadre
+                    contrôlé. Recueillir des retours structurés sur la pertinence des réponses, la clarté
+                    des indicateurs de fiabilité, l'adéquation au contexte de classe et les besoins non
+                    couverts. Itérer sur le guide documentaire et le prompt système en fonction des retours.</div>
+                </td>
+                <td><span class="step-duration">2 à 4 mois</span></td>
+                <td><span class="role-badge badge-pedago">Pédagogues</span></td>
+            </tr>
+            <tr>
+                <td style="text-align:center"><span class="phase-num">4</span></td>
+                <td>
+                    <div class="phase-title">Déploiement final</div>
+                    <div class="phase-desc">Mettre en ligne l'agent sur le serveur institutionnel avec accès authentifié pour les
+                    enseignants, système de journalisation des interactions (anonymisées), mécanisme de
+                    signalement des réponses incorrectes, et procédure de mise à jour régulière du guide
+                    documentaire. Prévoir un accompagnement initial (tutoriel, guide utilisateur) et
+                    une supervision par des référents TSA pour valider la qualité des réponses dans la durée.</div>
+                </td>
+                <td><span class="step-duration">1 semaine</span></td>
+                <td><span class="role-badge badge-tech">Équipe technique</span></td>
+            </tr>
+        </tbody>
+    </table>
+
+    <div class="total-box">
+        <span>Durée totale estimée (phases 1 et 2 en parallèle) :</span>
+        <strong>4 à 7 mois</strong>
+    </div>
+
+    <h2 id="s5">5. Architecture du système</h2>
+    <p>Le schéma ci-dessous illustre les trois composantes du système et les flux de données entre elles.</p>
+
+    <svg viewBox="0 0 700 380" xmlns="http://www.w3.org/2000/svg" style="width:100%;border-radius:8px;overflow:hidden;display:block;margin-top:12px;">
+      <defs>
+        <marker id="arr-teal" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+          <polygon points="0 0, 8 3, 0 6" fill="#0d9488"/>
+        </marker>
+        <marker id="arr-purple" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+          <polygon points="0 0, 8 3, 0 6" fill="#7c3aed"/>
+        </marker>
+        <marker id="arr-amber" markerWidth="6" markerHeight="5" refX="5" refY="2.5" orient="auto">
+          <polygon points="0 0, 6 2.5, 0 5" fill="#f59e0b"/>
+        </marker>
+      </defs>
+
+      <!-- Sea -->
+      <rect width="700" height="380" fill="#bae6fd"/>
+
+      <!-- Morocco (geographic context) -->
+      <path d="M 328,221 L 258,218 L 183,218 L 150,235 L 100,265 L 50,315 L 0,370 L 0,380 L 223,380 L 270,305 L 328,221 Z"
+            fill="#e5e7eb" stroke="#9ca3af" stroke-width="1"/>
+
+      <!-- Spain + Portugal (Iberian Peninsula) -->
+      <path d="M 95,118 L 321,111 L 477,124 L 449,138 L 350,187 L 210,209 L 159,195 L 99,195 L 92,174 L 95,118 Z"
+            fill="#ffedd5" stroke="#f97316" stroke-width="1.5"/>
+
+      <!-- France -->
+      <path d="M 239,47 L 331,31 L 445,13 L 630,44 L 614,109 L 477,124 L 325,111 L 239,47 Z"
+            fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+
+      <!-- Algeria -->
+      <path d="M 328,221 L 362,213 L 398,210 L 430,204 L 477,199 L 544,199 L 591,204 L 626,197 L 646,191 L 660,290 L 680,380 L 223,380 L 270,305 L 328,221 Z"
+            fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+
+      <!-- Country labels -->
+      <text x="450" y="315" text-anchor="middle" font-size="18" font-weight="bold" fill="#92400e" opacity="0.3">ALGÉRIE</text>
+      <text x="425" y="75" text-anchor="middle" font-size="13" font-weight="bold" fill="#166534" opacity="0.5">FRANCE</text>
+      <text x="262" y="162" text-anchor="middle" font-size="12" font-weight="bold" fill="#9a3412" opacity="0.5">ESPAGNE</text>
+      <text x="490" y="175" text-anchor="middle" font-size="10" fill="#1e3a8a" opacity="0.75" font-style="italic">Mer Méditerranée</text>
+
+      <!-- ORAN — Serveur TOMMI -->
+      <rect x="337" y="192" width="52" height="38" rx="4" fill="#0d9488" stroke="#fff" stroke-width="2.5"/>
+      <line x1="343" y1="202" x2="383" y2="202" stroke="rgba(255,255,255,0.55)" stroke-width="1.5"/>
+      <line x1="343" y1="209" x2="383" y2="209" stroke="rgba(255,255,255,0.55)" stroke-width="1.5"/>
+      <line x1="343" y1="216" x2="383" y2="216" stroke="rgba(255,255,255,0.55)" stroke-width="1.5"/>
+      <circle cx="380" cy="202" r="2.5" fill="#4ade80"/>
+      <circle cx="380" cy="209" r="2.5" fill="#4ade80"/>
+      <circle cx="380" cy="216" r="2.5" fill="#fbbf24"/>
+      <text x="363" y="244" text-anchor="middle" font-size="10" fill="#0f172a" font-weight="700">Oran</text>
+      <text x="363" y="256" text-anchor="middle" font-size="9" fill="#0d9488" font-weight="600">Serveur TOMMI</text>
+
+      <!-- PARIS — Mistral AI -->
+      <rect x="421" y="30" width="68" height="28" rx="14" fill="#7c3aed" stroke="#fff" stroke-width="2.5"/>
+      <text x="455" y="49" text-anchor="middle" font-size="12" fill="#fff" font-weight="700">Mistral</text>
+      <text x="455" y="70" text-anchor="middle" font-size="10" fill="#0f172a" font-weight="700">Paris</text>
+      <text x="455" y="82" text-anchor="middle" font-size="9" fill="#7c3aed" font-weight="600">Fournisseur IA</text>
+
+      <!-- Teachers -->
+      <!-- Tlemcen -->
+      <circle cx="341" cy="240" r="7" fill="#f59e0b" stroke="#fff" stroke-width="1.5"/>
+      <rect x="334" y="247" width="14" height="10" rx="2" fill="#f59e0b" stroke="#fff" stroke-width="1"/>
+      <text x="341" y="270" text-anchor="middle" font-size="8" fill="#0f172a">Tlemcen</text>
+      <!-- Alger -->
+      <circle cx="477" cy="218" r="7" fill="#f59e0b" stroke="#fff" stroke-width="1.5"/>
+      <rect x="470" y="225" width="14" height="10" rx="2" fill="#f59e0b" stroke="#fff" stroke-width="1"/>
+      <text x="477" y="248" text-anchor="middle" font-size="8" fill="#0f172a">Alger</text>
+      <!-- Béjaïa -->
+      <circle cx="544" cy="218" r="7" fill="#f59e0b" stroke="#fff" stroke-width="1.5"/>
+      <rect x="537" y="225" width="14" height="10" rx="2" fill="#f59e0b" stroke="#fff" stroke-width="1"/>
+      <text x="544" y="248" text-anchor="middle" font-size="8" fill="#0f172a">Béjaïa</text>
+      <!-- Constantine -->
+      <circle cx="591" cy="222" r="7" fill="#f59e0b" stroke="#fff" stroke-width="1.5"/>
+      <rect x="584" y="229" width="14" height="10" rx="2" fill="#f59e0b" stroke="#fff" stroke-width="1"/>
+      <text x="591" y="252" text-anchor="middle" font-size="8" fill="#0f172a">Constantine</text>
+      <!-- Annaba -->
+      <circle cx="626" cy="215" r="7" fill="#f59e0b" stroke="#fff" stroke-width="1.5"/>
+      <rect x="619" y="222" width="14" height="10" rx="2" fill="#f59e0b" stroke="#fff" stroke-width="1"/>
+      <text x="626" y="245" text-anchor="middle" font-size="8" fill="#0f172a">Annaba</text>
+
+      <!-- Teacher → Oran dashed lines -->
+      <line x1="341" y1="240" x2="337" y2="230" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arr-amber)" opacity="0.8"/>
+      <line x1="470" y1="225" x2="389" y2="212" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arr-amber)" opacity="0.8"/>
+      <line x1="537" y1="225" x2="389" y2="212" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arr-amber)" opacity="0.8"/>
+      <line x1="584" y1="229" x2="389" y2="213" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arr-amber)" opacity="0.8"/>
+      <line x1="619" y1="222" x2="389" y2="212" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arr-amber)" opacity="0.8"/>
+
+      <!-- Oran ↔ Paris (over Mediterranean) -->
+      <path d="M 389,193 Q 420,120 421,58" stroke="#0d9488" stroke-width="2.5" fill="none" marker-end="url(#arr-teal)"/>
+      <path d="M 421,54 Q 402,132 389,190" stroke="#7c3aed" stroke-width="2" fill="none" stroke-dasharray="6,3" marker-end="url(#arr-purple)"/>
+      <text x="416" y="124" text-anchor="end" font-size="9" fill="#0d9488" font-weight="600">Requête</text>
+      <text x="418" y="145" text-anchor="start" font-size="9" fill="#7c3aed" font-weight="600">Réponse</text>
+
+      <!-- Legend (Sahara central) -->
+      <rect x="318" y="293" width="168" height="82" rx="6" fill="rgba(255,255,255,0.90)" stroke="#e2e8f0" stroke-width="1"/>
+      <text x="402" y="309" text-anchor="middle" font-size="10" fill="#0f172a" font-weight="700">Légende</text>
+      <circle cx="336" cy="322" r="5" fill="#f59e0b" stroke="#fff" stroke-width="1.5"/>
+      <rect x="329" y="328" width="12" height="7" rx="1" fill="#f59e0b" stroke="#fff" stroke-width="1"/>
+      <text x="348" y="333" font-size="9" fill="#0f172a">Enseignant</text>
+      <rect x="329" y="343" width="13" height="9" rx="2" fill="#0d9488" stroke="#fff" stroke-width="1"/>
+      <text x="348" y="352" font-size="9" fill="#0f172a">Serveur TOMMI (Oran)</text>
+      <rect x="329" y="359" width="15" height="9" rx="4" fill="#7c3aed" stroke="#fff" stroke-width="1"/>
+      <text x="348" y="368" font-size="9" fill="#0f172a">Mistral AI (Paris)</text>
+    </svg>
+
+    <!-- COSTS -->
+    <h2 id="s6">6. Coûts et durabilité</h2>
+    <p>Un agent comme Sami repose sur trois composantes de coût, dont deux sont négligeables si un accord institutionnel est en place.</p>
+
+    <div class="cost-items">
+        <div class="cost-item">
+            <span class="cost-badge badge-infra">Infrastructure</span>
+            <strong>Hébergement du serveur TOMMI (Oran)</strong>
+            Le serveur est hébergé par le service informatique d'une institution partenaire (université ou centre de recherche). Ce coût est absorbé dans l'infrastructure existante et ne représente pas de dépense supplémentaire pour le projet une fois l'accord institutionnel établi.
+        </div>
+        <div class="cost-item">
+            <span class="cost-badge badge-peda">Pédagogique</span>
+            <strong>Mise à jour annuelle du contenu</strong>
+            Les guides pratiques TSA et les textes réglementaires doivent être révisés chaque année par l'équipe pédagogique pour maintenir la pertinence et l'exactitude des réponses du bandeau vert et jaune. Ce travail est assuré par le service pédagogique du projet.
+        </div>
+        <div class="cost-item">
+            <span class="cost-badge badge-api">API IA</span>
+            <strong>Abonnement Mistral AI</strong>
+            Avec 100 enseignants posant chacun 100 à 1 000 questions par an, le coût estimé est de <strong>4 à 44 € par an</strong> (tarif Mistral Small, environ 0,04 € pour 1 000 tokens). Un plafond mensuel de dépenses est configuré sur le compte API pour éviter tout dérapage budgétaire.
+        </div>
+    </div>
+
+    <!-- RISKS -->
+    <h2 id="s7">7. Risques et mitigations</h2>
+
+    <div class="risks">
+        <div class="risk">
+            <strong>Qualité insuffisante des réponses faute de mise à jour</strong>
+            Si le guide documentaire n'est pas mis à jour, les réponses du bandeau jaune peuvent devenir obsolètes ou inexactes, notamment sur les aspects réglementaires qui évoluent.
+            <p class="mitigation">Révision annuelle obligatoire du guide par l'équipe pédagogique ; indicateur de date de dernière mise à jour visible dans l'interface.</p>
+        </div>
+        <div class="risk">
+            <strong>Mésusage par les enseignants (acceptation sans vérification des réponses IA)</strong>
+            Les enseignants peuvent être tentés d'appliquer sans recul des réponses affichées avec le bandeau rouge (IA générale), qui ne sont pas ancrées dans une documentation validée et peuvent contenir des erreurs.
+            <p class="mitigation">Consignes d'utilisation claires dès l'accueil ; formation initiale obligatoire ; libellé des bandeaux rédigé pour inciter explicitement à la vérification ; accompagnement par des référents TSA.</p>
+        </div>
+        <div class="risk">
+            <strong>Dérapage des coûts API suite à un usage abusif ou malveillant</strong>
+            Sans protection, un acteur malveillant pourrait générer un volume élevé de requêtes vers l'API Mistral, entraînant une facture imprévue.
+            <p class="mitigation">Plafond mensuel de dépenses strict configuré sur le compte API Mistral ; authentification obligatoire (accès enseignants uniquement) ; journalisation des interactions pour détecter les anomalies.</p>
+        </div>
+    </div>
+
+    <div class="part-header">
+        <div class="part-label">Partie II</div>
+        <div class="part-title">Capacity Building — Analyse critique et perspectives</div>
+        <div class="part-desc">Sami comme point de départ : ce que le prototype démontre, ce qui manque pour un vrai dispositif CB, et comment y parvenir.</div>
+    </div>
+
+    <!-- CAPACITY BUILDING -->
+    <h2 id="s8">8. Sami est-il suffisant pour un capacity building ?</h2>
+    <p>
+        Un projet Erasmus Capacity Building requiert de démontrer que des compétences définies
+        ont été développées chez un nombre identifiable de bénéficiaires, à travers un parcours
+        structuré dont les outputs sont traçables et évaluables par la Commission européenne.
+        Cette exigence impose une évaluation honnête de ce que Sami sait faire — et de ce qu'il
+        ne peut pas faire seul.
+    </p>
+
+    <div class="verdict">
+        <div class="verdict-icon">⚖️</div>
+        <div class="verdict-body">
+            <strong>Sami est un outil d'accompagnement, pas un dispositif de formation</strong>
+            <p>
+                Dans sa forme actuelle, Sami répond aux questions des enseignants mais ne les
+                guide pas à travers un parcours structuré. Il fournit de l'information mais ne
+                mesure pas les acquis. Il produit des réponses mais n'en atteste pas la réception.
+                Pour un CB, ce n'est pas suffisant — mais c'est une base technique solide sur
+                laquelle il est tout à fait possible de construire.
+            </p>
+        </div>
+    </div>
+
+    <p>Quatre lacunes spécifiques distinguent l'outil actuel d'un vrai dispositif CB :</p>
+
+    <div class="risks">
+        <div class="risk">
+            <strong>Pas de parcours pédagogique structuré</strong>
+            L'enseignant pose les questions qui lui viennent à l'esprit, mais ne sait pas
+            ce qu'il n'a pas encore couvert. Un débutant ne sait pas ce qu'il ne sait pas :
+            sans structure, les lacunes restent invisibles.
+            <div class="solution">Organiser le contenu en modules thématiques avec des objectifs d'apprentissage explicites et un indicateur de progression.</div>
+        </div>
+        <div class="risk">
+            <strong>Pas de mesure des acquis</strong>
+            Il n'existe aucun mécanisme d'évaluation des connaissances avant et après l'utilisation
+            de l'outil. Un CB doit pouvoir démontrer un gain de compétences mesurable, chiffré,
+            et attribuable au dispositif.
+            <div class="solution">Ajouter un questionnaire diagnostique initial et une auto-évaluation en fin de parcours, avec comparaison pré/post.</div>
+        </div>
+        <div class="risk">
+            <strong>Pas de traçabilité pour le reporting Erasmus</strong>
+            La Commission exige des données sur les bénéficiaires : nombre d'enseignants
+            formés, heures de formation, compétences couvertes. Les journaux de conversation
+            actuels ne fournissent pas ces données sous une forme exploitable pour le rapport final.
+            <div class="solution">Introduire une couche de suivi par utilisateur authentifié qui génère automatiquement les indicateurs de performance requis.</div>
+        </div>
+        <div class="risk">
+            <strong>Pas de mécanisme de reconnaissance</strong>
+            Aucun certificat, badge ou attestation de participation ne peut être délivré
+            dans l'état actuel. Dans un contexte de formation continue pour enseignants,
+            la reconnaissance formelle est un levier d'engagement essentiel — et une
+            preuve d'impact tangible pour le projet.
+            <div class="solution">Générer automatiquement une attestation nominative à l'issue du parcours complet, listant modules suivis et compétences couvertes.</div>
+        </div>
+    </div>
+
+    <h2 id="s9">9. De l'outil à la formation : comment développer le projet</h2>
+    <p>
+        La bonne nouvelle est que la couche technique de Sami — l'agent RAG, le système
+        de fiabilité à trois niveaux, la base réglementaire — n'a pas besoin d'être
+        reconstruite. Ce qui manque est une <strong>couche pédagogique</strong> qui enveloppe
+        le moteur existant : des modules structurés, un suivi de progression, et des outils
+        d'évaluation. Le prototype existant devient ainsi le <em>moteur</em> du dispositif
+        de formation, et non le dispositif lui-même.
+    </p>
+
+    <p style="font-weight:600; color:#0f766e; margin-top:20px; margin-bottom:10px;">
+        5 modules de formation pour enseignants
+    </p>
+    <div class="prereqs">
+        <div class="prereq">
+            <strong>Module 1 — Comprendre le TSA au secondaire</strong>
+            Caractéristiques de l'autisme à l'adolescence, diversité du spectre,
+            points forts et difficultés spécifiques. Objectif : dissiper les idées reçues
+            et établir une base de compréhension commune avant d'aborder les stratégies.
+        </div>
+        <div class="prereq">
+            <strong>Module 2 — Adapter l'environnement et les supports</strong>
+            Organisation physique de la classe, supports visuels, routines prévisibles,
+            adaptation des consignes et découpage des tâches. Objectif : équiper les
+            enseignants d'outils concrets applicables sans ressources supplémentaires,
+            dans des classes de 25 à 40 élèves.
+        </div>
+        <div class="prereq">
+            <strong>Module 3 — Communication et gestion des comportements</strong>
+            Communication non ambiguë, prévention des crises sensorielles, stratégies
+            de déescalade, lecture du comportement comme communication. Objectif : réduire
+            les situations de rupture en classe et renforcer la confiance de l'enseignant.
+        </div>
+        <div class="prereq">
+            <strong>Module 4 — Collaboration avec les familles et les professionnels</strong>
+            Partenariat avec les parents, coordination avec les services d'appui disponibles,
+            sensibilité aux dynamiques familiales et culturelles du Maghreb, gestion de la
+            stigmatisation. Objectif : inscrire l'inclusion scolaire dans un réseau de soutien.
+        </div>
+        <div class="prereq">
+            <strong>Module 5 — Situations complexes et ressources locales</strong>
+            Élèves sans diagnostic formel, stigmatisation dans le groupe-classe, ressources
+            disponibles en Algérie et en Tunisie, orientation vers les services compétents.
+            Objectif : donner confiance face aux cas les plus difficiles et aux contextes
+            où le soutien spécialisé est limité ou absent.
+        </div>
+    </div>
+
+    <p style="font-weight:600; color:#0f766e; margin-top:24px; margin-bottom:10px;">
+        3 ajouts techniques sur la base du prototype existant
+    </p>
+    <div class="steps">
+        <div class="step">
+            <div class="step-num">1</div>
+            <div class="step-body">
+                <h3>Interface de modules avec suivi de progression</h3>
+                <p>
+                    Chaque module dispose d'une page dédiée présentant ses objectifs,
+                    une série de questions guidées adressées à Sami, et un exercice
+                    d'auto-évaluation final. L'enseignant voit sa progression globale
+                    (modules complétés sur total) et reprend là où il s'est arrêté.
+                    Le moteur conversationnel de Sami reste inchangé ; seule l'interface
+                    encadrante est nouvelle.
+                </p>
+            </div>
+        </div>
+        <div class="step">
+            <div class="step-num">2</div>
+            <div class="step-body">
+                <h3>Questionnaire diagnostique pré/post</h3>
+                <p>
+                    Un questionnaire de 10 à 15 questions administré à l'entrée dans le
+                    dispositif et à l'issue du dernier module permet de mesurer le gain de
+                    connaissances. Les résultats sont agrégés anonymement pour alimenter
+                    les indicateurs d'impact du CB. L'enseignant reçoit un retour
+                    personnalisé identifiant ses points forts et les modules à approfondir
+                    en priorité.
+                </p>
+            </div>
+        </div>
+        <div class="step">
+            <div class="step-num">3</div>
+            <div class="step-body">
+                <h3>Attestation de participation automatisée</h3>
+                <p>
+                    À l'issue du parcours complet, le système génère automatiquement
+                    une attestation nominative listant les modules suivis, les heures
+                    de formation estimées et les compétences couvertes. L'administration
+                    du projet dispose d'un tableau de bord récapitulatif exportable pour
+                    le reporting Erasmus, avec données anonymisées conformément au RGPD.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <div class="note" style="margin-top: 24px;">
+        <strong>En résumé :</strong> le prototype Sami démontre la faisabilité technique
+        et l'adéquation culturelle du projet. Il constitue le <em>moteur</em> du futur
+        dispositif de formation. Le travail de développement restant est principalement
+        pédagogique — conception des modules et des évaluations — et d'interface —
+        parcours guidé, suivi, certificats. Il ne s'agit pas d'une refonte technique,
+        mais d'une extension pédagogique sur une base existante.
+    </div>
+
+    <div class="note">
+        Sami est développé dans le cadre du projet <strong>EQUIP-Autist</strong> avec la plateforme
+        <strong>TOMMI</strong> par l'équipe TIC de UNINOVIS-UMA. Pour toute question technique ou
+        pédagogique, contacter l'équipe projet.
+    </div>
+
+</div>
+</body>
+</html>

@@ -255,8 +255,9 @@ class AuthMiddleware(BaseHTTPMiddleware):
         is_public_search = any(path.endswith(s) for s in ("/publications-search", "/topic-search", "/collaboration-search", "/collaboration-map", "/projects-search", "/project-topic-search", "/publications-map", "/pdf-list", "/filters", "/search", "/filter-map")) and any(f"/{aid}/" in path for aid in ("responsible_ai3", "health_wellbeing_sistems"))
         is_tutores = path.startswith("/api/tutores/")
         is_lali_public = path in ("/api/eulalia/auth-level", "/api/agent/eulalia/transcripcion-config")
+        is_sami_public = path.startswith("/api/sami/")
         is_lti = path.startswith("/lti/")
-        if path.startswith("/api/") and path not in self.PUBLIC_PATHS and "/pdf/" not in path and "/quickguide" not in path and "/agreements-search" not in path and "/agreements-config" not in path and "/interaction-log" not in path and "/public-tools" not in path and "/public-agent/" not in path and "/api/feedback" != path and not is_study and not is_public_search and not is_rag_study2 and not is_tutores and not is_lali_public and not is_lti:
+        if path.startswith("/api/") and path not in self.PUBLIC_PATHS and "/pdf/" not in path and "/quickguide" not in path and "/agreements-search" not in path and "/agreements-config" not in path and "/interaction-log" not in path and "/public-tools" not in path and "/public-agent/" not in path and "/api/feedback" != path and not is_study and not is_public_search and not is_rag_study2 and not is_tutores and not is_lali_public and not is_sami_public and not is_lti:
             token = request.headers.get("Authorization", "").removeprefix("Bearer ").strip()
             if not token:
                 token = request.query_params.get("token", "")
@@ -1729,6 +1730,27 @@ async def betania_municipio_page(municipio: str):
     if municipio not in _PUBLIC_AGENT_IDS:
         raise HTTPException(status_code=404, detail="Agente no encontrado")
     return FileResponse(SCRIPT_DIR / "static" / "betania_chat.html")
+
+
+@app.get("/sami")
+async def sami_page():
+    """Serve the Sami ASD support assistant page."""
+    return FileResponse(SCRIPT_DIR / "static" / "sami.html")
+
+
+@app.get("/geo-duo")
+async def geo_duo_page():
+    """Serve the GéoDuo cooperative geography quiz page."""
+    return FileResponse(SCRIPT_DIR / "static" / "geo_duo.html")
+
+
+@app.get("/api/sami/check-access")
+async def sami_check_access(token: str = Query(...)):
+    """Validate the shared access token for the Sami agent."""
+    expected = os.getenv("SAMI_ACCESS_TOKEN", "sami-asd-2025")
+    if token == expected:
+        return {"ok": True}
+    raise HTTPException(status_code=403, detail="Invalid access token")
 
 
 @app.get("/tutores-virtuales")
@@ -5374,7 +5396,7 @@ async def get_public_tools():
 # ---------------------------------------------------------------------------
 
 # Set of agent IDs that are allowed to be accessed publicly
-_PUBLIC_AGENT_IDS = {"responsible_ai3", "health_wellbeing_sistems", "proyectoseuopeos", "pisha5", "algoria_map", "eulalia", "sonic_composer", "sonic_composer2", "quiron"}
+_PUBLIC_AGENT_IDS = {"responsible_ai3", "health_wellbeing_sistems", "proyectoseuopeos", "pisha5", "algoria_map", "eulalia", "sonic_composer", "sonic_composer2", "quiron", "sami"}
 
 # Auto-discover deployed Betania municipality agents (agents/betania/<municipio>/)
 _BETANIA_AGENTS_DIR = Path(__file__).parent.parent / "agents" / "betania"
